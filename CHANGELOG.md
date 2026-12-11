@@ -2,6 +2,13 @@
 
 ## Unreleased
 
+### Measured
+
+- What stops the remaining apps of the compatibility list, looked at with 0.5.23: VCMI's launcher
+  logs that its OpenGL ES context cannot be made current; PPSSPP draws through Vulkan on Metal,
+  not OpenGL ES as the page said, and stops at its own "Failed to init Vulkan". Nothing was
+  fixed. [Compatibility](docs/compatibility.md) has the corrected table.
+
 ## 0.5.23 — 2026-12-11
 
 ### Fixed

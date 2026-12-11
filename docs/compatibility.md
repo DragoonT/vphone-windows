@@ -21,8 +21,8 @@ first.
 | [iSH](https://github.com/ish-app/ish) | 1.3.3 | UIKit | yes | yes | yes | The Linux shell works. Not a game; kept as the baseline. |
 | [iDOS](https://github.com/litchie/dospad) | 2.1 | OpenGL ES | yes | yes | partly | The on-screen gamepad appears; the DOS screen stays empty. |
 | [DevilutionX](https://github.com/diasurgical/DevilutionX) | 1.5.5 | SDL2 on Metal | yes | yes | yes, from 0.5.23 | From 0.5.23 it draws: without a data file its "Data File Error" box, with the shareware `spawn.mpq` in its Documents folder the main menu (2026-12-11; no game was played). Up to 0.5.22 the screen stayed black: the host refused SDL2's own shader, see below. |
-| [VCMI](https://github.com/vcmi/vcmi) | 1.7.5 | SDL2 | yes | yes | no | Black screen. |
-| [PPSSPP](https://github.com/hrydgard/ppsspp) | 1.20.4 | OpenGL ES | yes | no | no | Aborts on an assertion while its first view loads. |
+| [VCMI](https://github.com/vcmi/vcmi) | 1.7.5 | Qt on OpenGL ES for its launcher, SDL2 for the game | yes | yes | no | Black screen. Its log says `composeAndFlush: makeCurrent() failed` (2026-12-11, 0.5.23): the launcher's OpenGL ES context cannot be used. |
+| [PPSSPP](https://github.com/hrydgard/ppsspp) | 1.20.4 | Vulkan through MoltenVK, so Metal | yes | no | no | Aborts on an assertion while its first view loads. Its view controller is the Metal one, and the assertion at that place in its source is "Failed to init Vulkan" (2026-12-11, 0.5.23). Which step of that fails is not known; the host's log has no refusal. Earlier versions of this page listed it under OpenGL ES. |
 | [Delta](https://github.com/rileytestut/Delta) | 1.6 | OpenGL ES | yes | no | no | Traps in `GameView.init` while its first view loads. |
 
 ## On the iPhone Duo
@@ -57,12 +57,14 @@ So the iPad mini gives the same result as the iPhone 16 for each app, as far as 
 
 ## What stops them
 
-1. **OpenGL ES does not work.** Every app that draws with OpenGL ES fails: two crash where they
-   create their OpenGL view (PPSSPP, Delta), one shows an empty picture (iDOS). The two SDL2
-   games that stay black most likely fail the same way; that is not confirmed. Apps that draw
-   with Metal work, including Vulkan-on-Metal (RetroArch). Apple's OpenGL ES sits on a GPU
-   driver the virtual phone does not have. This is the largest single blocker in this set:
-   five of ten.
+1. **OpenGL ES does not work.** Every app that draws with OpenGL ES fails: one crashes where it
+   creates its OpenGL view (Delta), one shows an empty picture (iDOS), one stays black and logs
+   that its context cannot be made current (VCMI's launcher). Apps that draw with Metal work,
+   including Vulkan-on-Metal (RetroArch). Apple's OpenGL ES sits on a GPU driver the virtual
+   phone does not have; the phone does carry `AppleMetalGLRenderer.bundle`, which draws OpenGL
+   ES through Metal on real devices, and why it is not used here was not looked into. Three of
+   ten. Up to 0.5.22 this page counted five: PPSSPP and DevilutionX were put here by mistake.
+   PPSSPP draws through Vulkan on Metal and fails to set Vulkan up, for a reason not yet known.
    DevilutionX was not one of them. It draws with SDL2's Metal renderer, whose shaders were
    built for iOS 9. iOS brings such a shader up to today's form before the graphics device gets
    it and marks its texture call with a value the host did not know, so the host refused the
