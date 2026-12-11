@@ -97,7 +97,7 @@ Current measurements are in [docs/benchmarks.md](docs/benchmarks.md); the earlie
 See [app and game compatibility](docs/compatibility.md) for the ten apps tried on the test
 machine. All installed. The Metal apps work as far as tested, including RetroArch through
 MoltenVK; OpenGL ES apps do not. Of the two SDL2 apps that stayed black, DevilutionX draws from
-0.5.23 (a new game starts and the town is drawn), and VCMI's launcher fails on OpenGL ES.
+0.5.23 (a new game starts and the character walks through the town), and VCMI's launcher fails on OpenGL ES.
 PPSSPP fails on OpenGL ES on its first start and shows its menu once its backend is Vulkan.
 From 0.3.0 the window automatically sets the launch watchdog scale to 10,
 from the phone's next start; osu! and RetroArch then start. One level of osu! was
