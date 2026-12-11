@@ -55,6 +55,34 @@ watched for 50 seconds through three pictures; nothing was touched and no game w
 
 So the iPad mini gives the same result as the iPhone 16 for each app, as far as 50 seconds show.
 
+### The iPad's own apps, and the same ten again
+
+2026-12-11, installed version 0.5.26, the same iPad mini (iPadOS 27.0.1), same PC, with a game
+running on the PC at the same time. Each of 49 apps was started through the control service, a
+picture was taken 13 seconds later, and the app was then closed. The pictures were looked at; the
+window itself was not.
+
+- The 39 Apple apps that were tried all started and drew their screen: Settings, Safari, Maps,
+  Notes, Photos, Camera, Calendar, Reminders, Clock, Mail, Messages, FaceTime, Contacts, Files,
+  App Store, Music, TV, Podcasts, Books, News, Stocks, Weather, Calculator, Voice Memos, Home,
+  Health, Shortcuts, Freeform, Translate, Measure, Magnifier, Find My, Tips, Photo Booth,
+  Passwords, Journal, Games, Preview and Phone. Most stop at their welcome or sign-in sheet.
+  Messages, FaceTime and Mail ask for an account, Home asks for iCloud, Tips says "Content is
+  Unavailable", and Camera shows its controls over a black picture.
+- Tapped inside seven of them: Settings opened General > About; Calculator gave 56 for 7 x 8;
+  Safari loaded apple.com from its Favorites, with pictures; Clock switched to Stopwatch; Maps drew
+  the map after "Not Now"; Notes went on to its empty list; Weather, given 30 seconds, showed Los
+  Angeles with all its cards.
+- The ten apps of the table: DevilutionX played its opening picture (its data file was still in
+  place), RetroArch, iDOS and Dolphin showed their screens, Mini vMac asked for its ROM, iSH showed
+  its Alpine shell prompt after 30 seconds (empty at 13), and osu! showed its first-run setup after
+  60 seconds (black at 13). VCMI was still black after 40 seconds, PPSSPP ended and Delta did not
+  come to the front, as before.
+- The emulator's log had no fatal line in the whole run.
+
+Not tried: typing, swipes and other gestures, sound, a signed-in Apple account, and playing
+anything.
+
 ## What stops them
 
 1. **OpenGL ES does not work.** Every app that draws with OpenGL ES fails: one crashes where it
