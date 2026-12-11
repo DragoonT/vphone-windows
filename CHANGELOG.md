@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+## 0.5.22 — 2026-12-11
+
 ### Changed
 
 - The first page has **Make an iPad mini** beside the buttons for the iPhone 16 and the iPhone Duo.
@@ -14,6 +16,24 @@
   steady 30, every second refresh of the 60 Hz picture, with the graphics card busy 2 to 3 ms a
   frame, so the limit is the emulated processor's work per frame, not the card. The model list's
   note now says so, and says 2.5 times the iPhone 16's pixels where it said twice. [Benchmarks](docs/benchmarks.md#the-ipad-mini-beside-the-iphone-16).
+
+### Checked
+
+On the test machine (i9-14900F, RTX 4080 SUPER, Windows 11, WSL kernel 6.18), 2026-12-11:
+
+- **The whole creation that 0.5.21 left unchecked.** An iPhone 16 was made from nothing with the
+  0.5.21 tools archive as the maker installs it, by `setup/create-vm.sh` in WSL: 49 min 36 s,
+  with the firmware and the graphics driver already downloaded (restore 19 min 3 s, setting up
+  29 min 34 s). `ssh.tar.gz` was fetched once and kept beside the firmware. The app's windows then
+  copied it to Windows, and the installed 0.5.22 started it: the Home Screen after 723 s (a first start), 0 fatal lines.
+  The creation window's own check was not part of this run: it was started in WSL directly,
+  because the window asks for 60 GiB free on the build environment's drive and the PC had 42 then.
+- The first page opened from source: its buttons are Close, Make an iPhone 16, Make an iPhone Duo,
+  Make an iPad mini, Choose phone folder..., Open an exported phone...; a click on the new one
+  opened the creation window for the iPad and came back with a folder (with a stand-in for the
+  maker, not a real creation).
+
+Not checked: the iPad by hand in the window (mouse, the Rotate items, landscape).
 
 ## 0.5.21 — 2026-12-11
 

@@ -93,6 +93,7 @@ speed and games.
 | Not released | Running speed: registers stay in x86 registers | Measured on 2026-12-11 before building: at most 4% to 6% of the time of opening an app, under the 10% gate. Not built |
 | 0.5.20 | iPad mini (released) | An iPad mini with iPadOS 27.0.1 is made by the maker and reaches its Home Screen on Windows |
 | 0.5.21 | Two maker faults from a user's reports (released) | A stop with "Device did not disconnect" over USB/IP (issue 38); `ssh.tar.gz` kept beside the firmware so a PC without GitHub in WSL can supply it (issue 39) |
+| 0.5.22 | iPad mini on the first page (released) | A button beside the two iPhones; the iPad measured beside the iPhone 16 |
 | Later 0.5.x | More apps | A larger set of unencrypted `.ipa` files is tested and published |
 | Later | Apple TV, OpenGL ES | Experiments first; see below |
 
