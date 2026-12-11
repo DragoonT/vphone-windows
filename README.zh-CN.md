@@ -73,7 +73,7 @@ vphone-windows 是 [vphone-linux](https://github.com/YahiaAngelo/vphone-linux) �
 
 十个应用在测试机上的结果见[应用和游戏兼容性](docs/compatibility.md)(英文)。它们都安装成功。
 Metal 应用在已测试的范围内可以工作,包括通过 MoltenVK 使用 Metal 的 RetroArch;OpenGL ES 应用不能工作。
-两个 SDL2 应用黑屏很可能也是这个原因,但尚未确认。从 0.3.0 起,窗口自动将启动看门狗的倍率设为 10,
+原先黑屏的两个 SDL2 应用中,DevilutionX 从 0.5.23 起可以绘制(能开始新游戏并画出城镇),VCMI 的启动器因 OpenGL ES 失败。PPSSPP 第一次启动因 OpenGL ES 失败,把后端设为 Vulkan 后能显示主界面。从 0.3.0 起,窗口自动将启动看门狗的倍率设为 10,
 从手机下次启动起生效;调整后 osu! 和 RetroArch 都能启动。osu! 的一个关卡已打通,约 54 帧/秒,
 由脚本移动鼠标完成。键盘和手柄可以绑定到屏幕上的位置(见[游戏操作](docs/guide/game-controls.md),英文);手柄没有实测。
 
