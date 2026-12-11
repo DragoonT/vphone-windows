@@ -2,6 +2,12 @@
 
 ## Unreleased
 
+### Changed
+
+- The first page's buttons read **Make an iPhone 16**, **Make an iPhone Duo**, **Make an iPad
+  mini** from left to right. They were in the opposite order. Checked by laying the buttons out
+  in a test panel; the page itself was not opened again.
+
 ### Measured
 
 - What stops the remaining apps of the compatibility list, looked at with 0.5.23: VCMI's launcher

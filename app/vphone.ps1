@@ -453,6 +453,9 @@ function Show-FirstStart {
         })
         $b
     })
+    # The bar fills from the right, so the makers go in backwards to read iPhone 16, iPhone Duo,
+    # iPad mini from left to right.
+    [array]::Reverse($makers)
     if ($unfinished) {
         $b = New-Object Windows.Forms.Button; $b.Text = 'Continue making it'; $b.AutoSize = $true; $b.Tag = $unfinished.Device
         $b.Add_Click({
