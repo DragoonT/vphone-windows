@@ -11,6 +11,12 @@
   device whose origin WSL cannot name still counts as the phone's, as before, and attaching
   that keeps failing is written to the log. From a contributor's pull request (37). It takes
   effect with the next WSL tools archive; the one 0.5.21 to 0.5.24 fetch does not have it.
+  Checked on the test machine, 2026-12-11: the script's own test passes (after a fix to the
+  test, whose variable the script's function hid) and fails when the match is loosened; with
+  the new script the start of a restore ran twice on a scratch device and got as far as with
+  the old one (iBSS, nonce, iBEC, the restore ramdisk being sent), the device attached at each
+  of the three stages. A device imported from another host was not there to test with, and no
+  whole creation was run.
 
 ## 0.5.24 — 2026-12-11
 
