@@ -8,6 +8,8 @@
   logs that its OpenGL ES context cannot be made current; PPSSPP draws through Vulkan on Metal,
   not OpenGL ES as the page said, and stops at its own "Failed to init Vulkan". Nothing was
   fixed. [Compatibility](docs/compatibility.md) has the corrected table.
+- The iPad mini with the installed 0.5.23: Home Screen 88 s after the start, and DevilutionX
+  draws there too (its "Data File Error" box; no data file was given), 0 fatal lines.
 
 ## 0.5.23 — 2026-12-11
 
