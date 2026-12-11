@@ -2,6 +2,43 @@
 
 ## Unreleased
 
+## 0.5.23 — 2026-12-11
+
+### Fixed
+
+- **DevilutionX draws.** Its screen stayed black. It draws with SDL2's Metal renderer, whose own
+  shaders were built for iOS 9. iOS brings such a shader up to today's form before the graphics
+  device gets it, and marks the texture call with a value (access 4) the host's translator did
+  not know: it refused the pipeline, and the app drew nothing. The translator takes that value
+  now. Other apps that draw with SDL2's Metal renderer were stopped by the same thing; only
+  DevilutionX was tried. [Compatibility](docs/compatibility.md) has the details.
+- The translator's command-line tool reads a shader library whose entries state no size, as
+  SDL2's own does. The phone was not affected by this.
+
+### Changed
+
+- The emulator is new (the graphics translator changed); the WSL tools archive is the one of
+  0.5.21.
+
+### Checked
+
+On the test machine (i9-14900F, RTX 4080 SUPER, Windows 11), 2026-12-11, with the installed
+0.5.23 and an iPhone 16 (iOS 27.0.1):
+
+- Home Screen 81 s after the start; 0 fatal lines and no refused pipeline in the host's log over
+  the whole run.
+- DevilutionX 1.5.5, with the shareware `spawn.mpq` put into its Documents folder: its main menu
+  (Single Player, Multi Player, Settings, Support, Show Credits) with the animated markers, after
+  45 seconds. Without the data file, on a test build with the same change: its "Data File Error"
+  box. With 0.5.22 the same start gave a black screen and one refused pipeline.
+- RetroArch drew its main menu and osu! stayed alive for 45 seconds, as before.
+- The translator's own tests for the two changed parts pass (521 of 522 in the crate; the one
+  that fails does so only when the whole set runs at once and passes alone, with and without
+  this change).
+
+Not checked: a game played in DevilutionX, touch in it, its frame rate; any other SDL2 app; the
+iPad and the iPhone Duo with this emulator; AMD and Intel cards.
+
 ## 0.5.22 — 2026-12-11
 
 ### Changed

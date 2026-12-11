@@ -20,7 +20,7 @@ first.
 | [Mini vMac](https://github.com/zydeco/minivmac4ios) | 2.6 | UIKit | yes | yes | yes | Asks for a Mac ROM file, as expected. |
 | [iSH](https://github.com/ish-app/ish) | 1.3.3 | UIKit | yes | yes | yes | The Linux shell works. Not a game; kept as the baseline. |
 | [iDOS](https://github.com/litchie/dospad) | 2.1 | OpenGL ES | yes | yes | partly | The on-screen gamepad appears; the DOS screen stays empty. |
-| [DevilutionX](https://github.com/diasurgical/DevilutionX) | 1.5.5 | SDL2 | yes | yes | no | Black screen, no frames reach the display, with or without the shareware data file. The process stays alive at 1.4 guest CPUs. |
+| [DevilutionX](https://github.com/diasurgical/DevilutionX) | 1.5.5 | SDL2 on Metal | yes | yes | yes, from 0.5.23 | From 0.5.23 it draws: without a data file its "Data File Error" box, with the shareware `spawn.mpq` in its Documents folder the main menu (2026-12-11; no game was played). Up to 0.5.22 the screen stayed black: the host refused SDL2's own shader, see below. |
 | [VCMI](https://github.com/vcmi/vcmi) | 1.7.5 | SDL2 | yes | yes | no | Black screen. |
 | [PPSSPP](https://github.com/hrydgard/ppsspp) | 1.20.4 | OpenGL ES | yes | no | no | Aborts on an assertion while its first view loads. |
 | [Delta](https://github.com/rileytestut/Delta) | 1.6 | OpenGL ES | yes | no | no | Traps in `GameView.init` while its first view loads. |
@@ -63,6 +63,12 @@ So the iPad mini gives the same result as the iPhone 16 for each app, as far as 
    with Metal work, including Vulkan-on-Metal (RetroArch). Apple's OpenGL ES sits on a GPU
    driver the virtual phone does not have. This is the largest single blocker in this set:
    five of ten.
+   DevilutionX was not one of them. It draws with SDL2's Metal renderer, whose shaders were
+   built for iOS 9. iOS brings such a shader up to today's form before the graphics device gets
+   it and marks its texture call with a value the host did not know, so the host refused the
+   pipeline and nothing was drawn. 0.5.23 takes that value, and DevilutionX draws. Any SDL2 app
+   that uses that renderer was stopped by the same thing; only this one was tried. VCMI stays
+   black with no refusal in the host's log, so its cause is another one and still unknown.
 2. **The launch watchdog.** iOS kills an app that takes too long to show its first screen.
    Emulated, big apps do: RetroArch was killed after 19.5 s, and osu! on a second launch after
    5.2 s. Setting `FBLaunchWatchdogScale` to 10 for SpringBoard gives them ten times as long,
@@ -70,8 +76,8 @@ So the iPad mini gives the same result as the iPhone 16 for each app, as far as 
    next start.
 3. **Speed** was not what stopped anything here. Menus ran at 40–100 frames/s, and osu! at about
    54 in play. What a heavier game does is still unknown.
-4. **Not found here:** a missing Metal feature. Both Metal apps drew correctly as far as they
-   were taken. That says little yet; two apps is a small sample.
+4. **A missing Metal feature** was found once: the shader form above (fixed in 0.5.23). The
+   other Metal apps drew correctly as far as they were taken. Three apps is a small sample.
 
 Installing was never the problem: all ten installed, in 2 to 46 seconds (46 for RetroArch's
 450 MB).
