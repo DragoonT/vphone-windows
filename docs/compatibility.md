@@ -22,7 +22,7 @@ first.
 | [iDOS](https://github.com/litchie/dospad) | 2.1 | OpenGL ES | yes | yes | partly | The on-screen gamepad appears; the DOS screen stays empty. |
 | [DevilutionX](https://github.com/diasurgical/DevilutionX) | 1.5.5 | SDL2 on Metal | yes | yes | yes, from 0.5.23 | From 0.5.23 it draws: without a data file its "Data File Error" box, with the shareware `spawn.mpq` in its Documents folder the main menu. Later the same day, with the installed 0.5.23 on the test PC's iPhone 16: taps sent through the control service went through the menus (Single Player, class, name, difficulty) into a new game; the town, the character and the touch controls are drawn, and the host counted 55 to 64 frames a second in the town over 25 s, with one second at 39. Nothing further was played: no walking, no fight, no sound check. Up to 0.5.22 the screen stayed black: the host refused SDL2's own shader, see below. |
 | [VCMI](https://github.com/vcmi/vcmi) | 1.7.5 | Qt on OpenGL ES for its launcher, SDL2 for the game | yes | yes | no | Black screen. Its log says `composeAndFlush: makeCurrent() failed` (2026-12-11, 0.5.23): the launcher's OpenGL ES context cannot be used. |
-| [PPSSPP](https://github.com/hrydgard/ppsspp) | 1.20.4 | Vulkan through MoltenVK, so Metal | yes | no | no | Aborts on an assertion while its first view loads. Its view controller is the Metal one, and the assertion at that place in its source is "Failed to init Vulkan" (2026-12-11, 0.5.23). Which step of that fails is not known; the host's log has no refusal. Earlier versions of this page listed it under OpenGL ES. |
+| [PPSSPP](https://github.com/hrydgard/ppsspp) | 1.20.4 | OpenGL ES first; Vulkan through MoltenVK (so Metal) after a failed start | yes | every second start | its menu only | Its first start aborts with `Failed to create EAGLContext` (the phone's log, 2026-12-11, 0.5.23). PPSSPP then tries Vulkan by itself: the next start shows its main menu (Recent, Games, Homebrew & Demos), with no refused pipeline on the host. The start after a good one aborts again, so in four starts one after the other the result was abort, menu, abort, menu. Setting the backend to Vulkan in PPSSPP's own settings should end that; it was not tried, and no game was run. Whether 0.5.22 and earlier behaved the same is not known: they were started once per check. |
 | [Delta](https://github.com/rileytestut/Delta) | 1.6 | OpenGL ES | yes | no | no | Traps in `GameView.init` while its first view loads. |
 
 ## On the iPhone Duo
@@ -63,8 +63,9 @@ So the iPad mini gives the same result as the iPhone 16 for each app, as far as 
    including Vulkan-on-Metal (RetroArch). Apple's OpenGL ES sits on a GPU driver the virtual
    phone does not have; the phone does carry `AppleMetalGLRenderer.bundle`, which draws OpenGL
    ES through Metal on real devices, and why it is not used here was not looked into. Three of
-   ten. Up to 0.5.22 this page counted five: PPSSPP and DevilutionX were put here by mistake.
-   PPSSPP draws through Vulkan on Metal and fails to set Vulkan up, for a reason not yet known.
+   ten stay unusable for this reason. PPSSPP fails the same way on its first start (it cannot
+   create its OpenGL ES context) but falls back to Vulkan on the next one and then shows its
+   menu. Up to 0.5.22 this page counted five here: DevilutionX was put here by mistake.
    DevilutionX was not one of them. It draws with SDL2's Metal renderer, whose shaders were
    built for iOS 9. iOS brings such a shader up to today's form before the graphics device gets
    it and marks its texture call with a value the host did not know, so the host refused the

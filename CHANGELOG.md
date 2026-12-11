@@ -5,9 +5,9 @@
 ### Measured
 
 - What stops the remaining apps of the compatibility list, looked at with 0.5.23: VCMI's launcher
-  logs that its OpenGL ES context cannot be made current; PPSSPP draws through Vulkan on Metal,
-  not OpenGL ES as the page said, and stops at its own "Failed to init Vulkan". Nothing was
-  fixed. [Compatibility](docs/compatibility.md) has the corrected table.
+  logs that its OpenGL ES context cannot be made current. PPSSPP aborts on its first start with
+  "Failed to create EAGLContext", then falls back to Vulkan by itself: every second start shows
+  its main menu (four starts: abort, menu, abort, menu; no game was run). Nothing was fixed. [Compatibility](docs/compatibility.md) has the corrected table.
 - The iPad mini with the installed 0.5.23: Home Screen 88 s after the start, and DevilutionX
   draws there too (its "Data File Error" box; no data file was given), 0 fatal lines.
 - DevilutionX on the iPhone 16 with the installed 0.5.23 and the shareware data: taps go through
