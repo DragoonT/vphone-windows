@@ -730,8 +730,7 @@ public struct RECT { public int L, T, R, B; }
     [void]$mPhone.DropDownItems.Add($mServices)
     # vphoned can put the Irisin package manager and its root folder ("roothide" layout) on the
     # phone and take them away again. Nothing is installed unless the user asks here. The removal
-    # is asked for without vphoned's own restart: a phone that restarts itself does not come back
-    # in this emulator, so the user is told to shut it down and start it.
+    # is asked for without vphoned's own restart, which the removal did not need when it was tried.
     $jailbreakInstall = {
         try { $r = Invoke-Vphoned 'bootstrap.install' @{ layout = 'roothide' } 900000 }
         catch { if ("$_" -match 'bootstrap_already_installed') { return 'Jailbreak: Irisin is already installed' }; throw }

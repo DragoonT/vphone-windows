@@ -2,6 +2,27 @@
 
 ## Unreleased
 
+## 0.5.26 — 2026-12-11
+
+### Fixed
+
+- A phone that restarts itself comes back. Before, after a restart asked for from inside iOS
+  the window stayed and iOS never started again. The boot ROM keeps its variables in the
+  phone's memory and counts on that memory being empty at start, as it is on a Mac, where a
+  restarted virtual phone gets new memory. Here the memory still held the last run, and the ROM
+  stopped before its first line of output. The emulator now clears the phone's memory on a
+  restart.
+  Checked on the test machine, 2026-12-11, iPhone 16 with iOS 27.0.1, 0.5.26's emulator: a
+  reset asked of the emulator, then two restarts asked of iOS through the control service;
+  each time the control service answered again 54 to 57 seconds later, the Home Screen and
+  Settings were drawn, and after the last one frames reached the window as before the restart
+  (frame statistics; the window itself could not be looked at, the PC's screen was off), 0
+  fatal lines. The installed 0.5.26 then did one more restart from iOS: back in 61 seconds,
+  Home Screen drawn, 0 fatal lines. Not checked: a restart during a restore or an update, an iPhone Duo or iPad
+  mini, an AMD or Intel card.
+- **Phone > Jailbreak > Remove...** no longer asks for a shutdown and start afterwards; the
+  guide said so only because of the restart problem.
+
 ## 0.5.25 — 2026-12-11
 
 ### Added
@@ -37,7 +58,7 @@
   through usbipd) stopped it for good. It now looks for the phone's own device. An attached
   device whose origin WSL cannot name still counts as the phone's, as before, and attaching
   that keeps failing is written to the log. From a contributor's pull request (37). It takes
-  effect with the next WSL tools archive; the one 0.5.21 to 0.5.25 fetch does not have it.
+  effect with the next WSL tools archive; the one 0.5.21 to 0.5.26 fetch does not have it.
   Checked on the test machine, 2026-12-11: the script's own test passes (after a fix to the
   test, whose variable the script's function hid) and fails when the match is loosened; with
   the new script the start of a restore ran twice on a scratch device and got as far as with

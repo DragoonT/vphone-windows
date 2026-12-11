@@ -52,8 +52,7 @@ phone's control service (from vphone-cli) carries: the Irisin app and its servic
 folder of their own under `/private/var/containers/Bundle/Application/` (the "roothide"
 layout). Nothing is installed unless you choose it, and the window asks first.
 
-**Phone > Jailbreak > Remove...** takes Irisin and that folder away again. Shut the phone
-down and start it afterwards.
+**Phone > Jailbreak > Remove...** takes Irisin and that folder away again, without a restart.
 
 Checked on the test PC, 2026-12-11, on an iPhone 16 with iOS 27.0.1: the install took 5 to
 10 seconds, Irisin 5.1.8 opened and showed its welcome page, it was still there after the
@@ -65,9 +64,9 @@ Know before you use it:
 
 - Packages are other people's software and can stop the phone from starting. Use
   **Phone > Export phone...** first if you want a way back.
-- A phone that restarts itself does not come back in this emulator: the window stays and iOS
-  does not start. If a package asks for a restart, use **Phone > Shut down** and start the
-  phone again.
+- A restart from inside iOS (a package that asks for one, for example) works from release
+  0.5.26: the window stays and iOS comes back in it, in about a minute on the test PC. Before
+  0.5.26 such a phone did not come back, and had to be shut down and started.
 - It does not change which apps run: only unencrypted `.ipa` files are supported, as before.
 
 ## Fold and unfold an iPhone Duo
