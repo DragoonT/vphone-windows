@@ -2,6 +2,16 @@
 
 ## Unreleased
 
+### Fixed
+
+- **A USB device imported from another PC no longer holds up a creation.** While iOS is
+  installed, the phone's USB device is attached again at each stage. The script that does this
+  waited as long as any imported USB device was attached, so one from another host (for example
+  through usbipd) stopped it for good. It now looks for the phone's own device. An attached
+  device whose origin WSL cannot name still counts as the phone's, as before, and attaching
+  that keeps failing is written to the log. From a contributor's pull request (37). It takes
+  effect with the next WSL tools archive; the one 0.5.21 to 0.5.24 fetch does not have it.
+
 ## 0.5.24 — 2026-12-11
 
 Nothing in the emulator changed: it is the one 0.5.23 has.

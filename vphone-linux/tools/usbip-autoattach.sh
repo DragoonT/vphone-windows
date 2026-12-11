@@ -27,16 +27,43 @@ RULES
 udevadm control --reload 2>/dev/null || true
 # A device attached before the rule existed gets it now.
 udevadm trigger --action=add --subsystem-match=usb --attr-match=idVendor=05ac 2>/dev/null || true
+# Match the exporter endpoint, not every occupied VHCI port.
+# Preserve occupied ports with unknown endpoints for WSL compatibility.
+attach_once() {
+  local ports listing busid
+  ports=$(usbip port 2>/dev/null) || return 2
+  if printf '%s\n' "$ports" | awk '
+    /^[[:space:]]*Port [0-9]+:/ { active = /Port in Use/ }
+    active && /unknown host/ { found = 1 }
+    END { exit !found }
+  '; then
+    return 0
+  fi
+  listing=$(usbip list -r "$HOST" 2>/dev/null) || return 2
+  busid=$(printf '%s\n' "$listing" | sed -nE 's/^ *([0-9]+-[0-9.]+): .*/\1/p' | head -1)
+  [ -n "$busid" ] || return 0
+  if printf '%s\n' "$ports" | awk -v endpoint="usbip://$HOST:3240/$busid" '{ for (i=1; i<=NF; i++) if ($i == endpoint) found=1 } END { exit !found }'; then
+    return 0
+  fi
+  if usbip attach -r "$HOST" -b "$busid" 2>/dev/null; then
+    echo "$(date +%T) attached $HOST/$busid"
+    return 0
+  fi
+  return 1
+}
+
 echo "attaching devices offered by $HOST (Ctrl-C to stop)"
+failures=0
 while true; do
-  # usbip port often cannot name the remote host ("unknown host"), so any import counts.
-  if ! usbip port 2>/dev/null | grep -q "Port in Use"; then
-    busid=$(usbip list -r "$HOST" 2>/dev/null | sed -nE 's/^ *([0-9]+-[0-9.]+): .*/\1/p' | head -1)
-    if [ -n "$busid" ]; then
-      if usbip attach -r "$HOST" -b "$busid" 2>/dev/null; then
-        echo "$(date +%T) attached $(usbip list -r "$HOST" 2>/dev/null | grep -m1 "$busid:" | sed 's/^ *//')"
-      fi
+  attach_once
+  status=$?
+  if [ "$status" = 1 ]; then
+    failures=$((failures + 1))
+    if [ "$failures" = 20 ] || [ $((failures % 120)) = 0 ]; then
+      echo "$(date +%T) USB/IP attachment still failing; inspect usbip port and exporter log" >&2
     fi
+  else
+    failures=0
   fi
   sleep 0.5
 done
