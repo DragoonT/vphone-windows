@@ -13,6 +13,8 @@
 - DevilutionX on the iPhone 16 with the installed 0.5.23 and the shareware data: taps go through
   its menus into a new game, and the town is drawn at 55 to 64 frames a second on the test PC
   (25 s, one second at 39). Walking, fighting and sound were not tried.
+- The iPhone Duo with the installed 0.5.23: Home Screen 128 s after the start, RetroArch
+  installed and alive after 40 s, 0 refused pipelines, 0 fatal lines. Folding was not tried.
 - Delta's log up to its crash has no line about OpenGL ES; why its view cannot be made is still
   not known.
 
