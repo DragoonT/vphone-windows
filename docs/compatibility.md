@@ -48,7 +48,7 @@ watched for 50 seconds through three pictures; nothing was touched and no game w
 | Mini vMac | yes | yes | Asks for a Mac ROM file, as expected |
 | iSH | yes | yes | Its screen and bar; whether the shell answers was not looked at |
 | iDOS | yes | yes | Its keyboard and frame; the DOS screen stays empty, as on the iPhone |
-| DevilutionX | yes | yes | Black, as on the iPhone. With the installed 0.5.23 (same day, later): its "Data File Error" box, upright in the middle of the screen; 0 refused pipelines. With the shareware `spawn.mpq` in its Documents folder: the main menu, in the middle of the upright screen with black around it. No game was started there |
+| DevilutionX | yes | yes | Black, as on the iPhone. With the installed 0.5.23 (same day, later): its "Data File Error" box, upright in the middle of the screen; 0 refused pipelines. With the shareware `spawn.mpq` in its Documents folder: the main menu, in the middle of the upright screen with black around it; taps went through the menus into a new game, and the town is drawn in a band across the middle of the upright screen. The game's touch buttons are small there and lie over its own panel buttons. Walking was not tried on the iPad |
 | VCMI | yes | yes | Black, as on the iPhone |
 | PPSSPP | yes | no | Back at the Home Screen: it ended, as on the iPhone |
 | Delta | yes | no | Ended after 5 seconds, as on the iPhone |

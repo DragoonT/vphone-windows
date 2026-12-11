@@ -11,8 +11,8 @@
   own Graphics settings, three starts in a row showed the menu. No game was run. Nothing was
   changed in the app for this. [Compatibility](docs/compatibility.md) has the corrected table.
 - The iPad mini with the installed 0.5.23: Home Screen 88 s after the start, and DevilutionX
-  draws there too (without a data file its "Data File Error" box, with the shareware data its main menu), 0
-  fatal lines.
+  draws there too (without a data file its "Data File Error" box, with the shareware data its main menu and a new game), 0
+  fatal lines. The game stays upright there, in a band across the middle of the screen.
 - DevilutionX on the iPhone 16 with the installed 0.5.23 and the shareware data: taps go through
   its menus into a new game, and the town is drawn at 55 to 64 frames a second on the test PC
   (25 s, one second at 39). Holding the on-screen stick walks the character. Fighting and sound
