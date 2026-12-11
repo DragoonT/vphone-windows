@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+### Fixed
+
+- USB/IP restore attachment no longer waits for unrelated imported devices to disconnect; repeated attachment failures are logged.
+
 ## 0.5.16 — 2026-12-10
 
 ### Added
