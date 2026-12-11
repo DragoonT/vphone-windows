@@ -728,6 +728,38 @@ public struct RECT { public int L, T, R, B; }
     [void](& $item $mServices '&Fewer (no Siri, Wallet, Find My, App Store...)' $null $services 'Background services: fewer, from the next start' @('trimmed'))
     [void](& $item $mServices '&All' $null $services 'Background services: all, from the next start' @('none'))
     [void]$mPhone.DropDownItems.Add($mServices)
+    # vphoned can put the Irisin package manager and its root folder ("roothide" layout) on the
+    # phone and take them away again. Nothing is installed unless the user asks here. The removal
+    # is asked for without vphoned's own restart: a phone that restarts itself does not come back
+    # in this emulator, so the user is told to shut it down and start it.
+    $jailbreakInstall = {
+        try { $r = Invoke-Vphoned 'bootstrap.install' @{ layout = 'roothide' } 900000 }
+        catch { if ("$_" -match 'bootstrap_already_installed') { return 'Jailbreak: Irisin is already installed' }; throw }
+        # Open it, so the user sees it is there without looking for its icon.
+        try { [void](Invoke-Vphoned 'apps.launch' @{ bundle_id = 'wiki.qaq.irisin' } 60000) } catch { return "Jailbreak: Irisin $($r.version) installed" }
+        "Jailbreak: Irisin $($r.version) installed and opened"
+    }
+    $jailbreakRemove = {
+        $found = Invoke-Vphoned 'bootstrap.inspect' @{} 60000
+        if (-not $found.installed) { return 'Jailbreak: nothing to remove' }
+        [void](Invoke-Vphoned 'bootstrap.uninstall' @{ force = $true; jbroot = [string]$found.jbroot; reboot = $false } 300000)
+        'Jailbreak removed'
+    }
+    $mJailbreak = New-Object Windows.Forms.ToolStripMenuItem('&Jailbreak')
+    $jailbreakGo = $run
+    $i = New-Object Windows.Forms.ToolStripMenuItem; $i.Text = '&Install Irisin...'
+    $i.Add_Click({
+        $answer = [Windows.Forms.MessageBox]::Show($f, "This installs the Irisin package manager and a root folder for packages on this phone (vphone-cli's bootstrap, ""roothide"" layout). Irisin opens when it is done.`n`nPackages from Irisin's sources are other people's software and can break the phone. Export the phone first if you want a way back.`n`nInstall it?", 'Jailbreak', 'YesNo', 'Warning', 'Button2')
+        if ($answer -eq 'Yes') { & $jailbreakGo $jailbreakInstall 'Jailbreak installed' @() }
+    }.GetNewClosure())
+    [void]$mJailbreak.DropDownItems.Add($i)
+    $i = New-Object Windows.Forms.ToolStripMenuItem; $i.Text = '&Remove...'
+    $i.Add_Click({
+        $answer = [Windows.Forms.MessageBox]::Show($f, "This removes Irisin and its root folder with every package in it.`n`nRemove them?", 'Jailbreak', 'YesNo', 'Warning', 'Button2')
+        if ($answer -eq 'Yes') { & $jailbreakGo $jailbreakRemove 'Jailbreak removed' @() }
+    }.GetNewClosure())
+    [void]$mJailbreak.DropDownItems.Add($i)
+    [void]$mPhone.DropDownItems.Add($mJailbreak)
     # A new phone has Location Services off and no position (it has no GPS). This turns them on and
     # sets the position the user types, as Settings and a simulated location would; nothing is
     # changed without asking. Weather still asks for its permission once, as on a phone.

@@ -96,6 +96,7 @@ speed and games.
 | 0.5.22 | iPad mini on the first page (released) | A button beside the two iPhones; the iPad measured beside the iPhone 16 |
 | 0.5.23 | More apps, first find (released) | DevilutionX draws: the host took SDL2's iOS 9 shader as iOS hands it on |
 | 0.5.24 | First page order (released) | The buttons read iPhone 16, iPhone Duo, iPad mini from left to right |
+| 0.5.25 | Jailbreak menu (released) | **Phone > Jailbreak** installs and removes the Irisin package manager; no package tried yet |
 | Later 0.5.x | More apps | A larger set of unencrypted `.ipa` files is tested and published |
 | Later | Apple TV, OpenGL ES | Experiments first; see below |
 

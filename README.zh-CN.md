@@ -17,7 +17,7 @@
   <sub>上:iPhone 16;下:iPhone Duo,折叠和展开。<a href="https://atomsprout.com/vphone-windows/">网站上有更多截图</a>。</sub>
 </p>
 
-> **状态:0.5.24,早期可行性验证。** 目前只在一台机器上能启动、能用。模拟器有安装包,但手机镜像仍要自己做。速度不快,只测了几个小时。使用前请先看[能做什么](#能做什么)和[已知限制](#已知限制)。
+> **状态:0.5.25,早期可行性验证。** 目前只在一台机器上能启动、能用。模拟器有安装包,但手机镜像仍要自己做。速度不快,只测了几个小时。使用前请先看[能做什么](#能做什么)和[已知限制](#已知限制)。
 
 ## 这是什么
 
@@ -143,7 +143,7 @@ wsl --install --no-distribution
 
 **4. 启动。** 从开始菜单打开 "vphone-windows"。第一次会弹出对话框让你选手机目录:选择直接包含 `Disk.img` 的那一层目录。选过之后会记住。首次在 Windows 启动时，窗口等待 iOS 准备数据，然后跳过设置助理并解锁。新手机一分钟无操作会锁屏：按 Ctrl+H 解锁，或在 **Phone > Auto-lock** 选一次 Never。0.3.3 测试（i9-14900F、NVIDIA、2026-12-07）首次启动约用 13 分钟。已测试手机的后续启动约需一分钟。
 
-**日常使用。** 从开始菜单启动。鼠标点击和拖动相当于手指,键盘可以直接打字。**Phone** 菜单里有 Home、Lock / Wake、音量、Screenshot 和 Shut down;**Phone > Auto-lock** 可选 Never(从不)、2 分钟、5 分钟,约 20 秒内生效。**Phone > Background services > Fewer (no Siri, Wallet, Find My, App Store...)** 应用精简服务配置，保留 Weather 和 `com.apple.generativeexperiencesd`；**All** 恢复已禁用的服务。两者从下次启动起生效。**View** 菜单调窗口大小。关窗口时会先询问,然后让 iOS 正常关机。要换另一台手机,选 **Phone > Switch phone...**,或运行开始菜单里的 "Phones";有多台手机时,程序启动会先显示列表。一次只运行一台。在 iPhone Duo 上,**Phone > Fold / Unfold**(Ctrl+F)展开或合上手机。命令行用法:在安装目录里运行 `vphone.cmd -VM <目录>` 和 `vphone.cmd -Stop`。
+**日常使用。** 从开始菜单启动。鼠标点击和拖动相当于手指,键盘可以直接打字。**Phone** 菜单里有 Home、Lock / Wake、音量、Screenshot 和 Shut down;**Phone > Auto-lock** 可选 Never(从不)、2 分钟、5 分钟,约 20 秒内生效。**Phone > Background services > Fewer (no Siri, Wallet, Find My, App Store...)** 应用精简服务配置，保留 Weather 和 `com.apple.generativeexperiencesd`；**All** 恢复已禁用的服务。两者从下次启动起生效。**Phone > Jailbreak > Install Irisin...** 在询问之后给手机装上 Irisin 包管理器;已验证和未验证的内容见[日常使用](docs/guide/daily-use.md#jailbreak)(英文)。**View** 菜单调窗口大小。关窗口时会先询问,然后让 iOS 正常关机。要换另一台手机,选 **Phone > Switch phone...**,或运行开始菜单里的 "Phones";有多台手机时,程序启动会先显示列表。一次只运行一台。在 iPhone Duo 上,**Phone > Fold / Unfold**(Ctrl+F)展开或合上手机。命令行用法:在安装目录里运行 `vphone.cmd -VM <目录>` 和 `vphone.cmd -Stop`。
 
 **搬移手机。** 选择 **Phone > Export phone...** 并指定新的 ZIP 文件名；程序先关机再导出。
 在另一台电脑安装模拟器，首次启动页面选择 **Open an exported phone...**，再选择空目录。
@@ -297,6 +297,7 @@ powershell -NoProfile -ExecutionPolicy Bypass -File installer\build.ps1
 - **0.5.22,已完成:** 首页有了 iPad mini 的制作按钮;测了 iPad 和 iPhone 16 的对比(iPad 滚动 30 帧每秒,iPhone 16 是 60)。
 - **0.5.23,已完成:** DevilutionX 能画出画面了(主机之前拒绝了 SDL2 自带的着色器;是在查“更多应用被什么挡住”时找到的)。
 - **0.5.24,已完成:** 首页的制作按钮从左到右依次是 iPhone 16、iPhone Duo、iPad mini。
+- **0.5.25,已完成:** **Phone > Jailbreak** 可以安装和移除 Irisin 包管理器(vphone-cli 控制服务自带的 bootstrap);Irisin 能打开,还没试过装包。
 - **接下来:** 等测试结果指出原因后修复 AMD 显卡的噪点。原计划的运行速度一步(把寄存器留在 x86 寄存器里)在动手前先做了测量,最多只能快 4% 到 6%,所以没有做,详见路线图。之后的 0.5.x 版本尝试 iPad mini 和更多应用,再往后是 Apple TV 和 OpenGL ES。
 
 不在计划内:登录 Apple ID、App Store、iMessage。虚拟手机过不了苹果的设备验证,目前没有可行的办法。

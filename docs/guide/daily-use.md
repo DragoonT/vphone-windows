@@ -24,6 +24,8 @@ Start **vphone-windows** from the Start menu. Click to tap, drag to swipe, and h
 | Auto-lock > After 5 minutes | | Set the delay |
 | Background services > Fewer (no Siri, Wallet, Find My, App Store...) | | Apply the trimmed service profile from the next start |
 | Background services > All | | Restore disabled services from the next start |
+| Jailbreak > Install Irisin... | | After a question, install the Irisin package manager and a root folder for packages, then open Irisin |
+| Jailbreak > Remove... | | After a question, remove Irisin and that folder with every package in it |
 | Set location... | | Turn Location Services on and set the phone's position to the latitude and longitude you type |
 | Volume up | Ctrl+Up | Raise volume |
 | Volume down | Ctrl+Down | Lower volume |
@@ -40,6 +42,33 @@ Start **vphone-windows** from the Start menu. Click to tap, drag to swipe, and h
 Auto-lock writes the phone setting and takes effect within about 20 seconds. Sound is raised four times on the PC side, because iOS plays to the emulated sound device at about a twentieth of full scale; `VPHONE_SOUND_GAIN` (1 to 16) changes that before the phone starts. How late it comes has not been measured.
 
 Screenshots go into `vphone` inside your Windows Pictures folder. Names use `vphone-yyyyMMdd-HHmmss.jpg`. The status bar reports **Saved NAME (Phone > Open screenshot folder)**. Use **Open screenshot folder** to find the actual directory, including when Windows redirects Pictures.
+
+## Jailbreak
+
+The phone made by this project is Apple's research phone with its checks already relaxed, so
+no exploit is involved. What **Phone > Jailbreak > Install Irisin...** adds is the usual
+second half: a package manager and a place for its packages. It calls the bootstrap that the
+phone's control service (from vphone-cli) carries: the Irisin app and its service, in a root
+folder of their own under `/private/var/containers/Bundle/Application/` (the "roothide"
+layout). Nothing is installed unless you choose it, and the window asks first.
+
+**Phone > Jailbreak > Remove...** takes Irisin and that folder away again. Shut the phone
+down and start it afterwards.
+
+Checked on the test PC, 2026-12-11, on an iPhone 16 with iOS 27.0.1: the install took 5 to
+10 seconds, Irisin 5.1.8 opened and showed its welcome page, it was still there after the
+phone was shut down and started, and install, remove, install again all worked. Not checked:
+adding a source or installing a package in Irisin, SSH, tweaks, an iPhone Duo or iPad mini,
+and what the bootstrap fetches from the network (it was run with the PC online).
+
+Know before you use it:
+
+- Packages are other people's software and can stop the phone from starting. Use
+  **Phone > Export phone...** first if you want a way back.
+- A phone that restarts itself does not come back in this emulator: the window stays and iOS
+  does not start. If a package asks for a restart, use **Phone > Shut down** and start the
+  phone again.
+- It does not change which apps run: only unencrypted `.ipa` files are supported, as before.
 
 ## Fold and unfold an iPhone Duo
 

@@ -18,7 +18,7 @@ rendered by the host GPU.
   <sub>iPhone 16 (top) and iPhone Duo, folded and unfolded (bottom). <a href="https://atomsprout.com/vphone-windows/">More on the site</a>.</sub>
 </p>
 
-> **Status: 0.5.24, early proof of feasibility.** It boots and is usable on one machine. There is
+> **Status: 0.5.25, early proof of feasibility.** It boots and is usable on one machine. There is
 > an installer for the emulator, but you still make the phone image yourself. It is not fast and
 > has had only a few hours of testing. See [What works](#what-works) and
 > [Known limits](#known-limits) before expecting anything.
@@ -211,6 +211,8 @@ with the keyboard. The **Phone** menu has Home, Lock / Wake, volume, Screenshot 
 **Phone > Background services > Fewer (no Siri, Wallet, Find My, App Store...)** applies the
 trimmed service profile, keeping Weather and `com.apple.generativeexperiencesd`; **All** restores
 disabled services. Both apply from the next start.
+**Phone > Jailbreak > Install Irisin...** puts the Irisin package manager on the phone, after a
+question; see [daily use](docs/guide/daily-use.md#jailbreak) for what was and was not checked.
 **View** sets the window size. Closing the window asks, then shuts iOS down cleanly. To use
 another phone, choose **Phone > Switch phone...** or run "Phones" from the Start menu; with several
 phones the app shows the list when it starts. One phone runs at a time. On an iPhone Duo,
@@ -425,6 +427,8 @@ The plan, with what is realistic and the open tasks for each version, is in
   looking for what stops more apps).
 - **0.5.24, done:** the first page's buttons read iPhone 16, iPhone Duo, iPad mini from left
   to right.
+- **0.5.25, done:** **Phone > Jailbreak** installs and removes the Irisin package manager
+  (the bootstrap vphone-cli's control service carries); Irisin opens, no package was tried.
 - **Next:** the noise on AMD cards, when reporters' tries show the cause. The running-speed step
   that was planned (registers kept in x86 registers) was measured before it was built and would give
   at most 4% to 6%, so it was not built; see the roadmap. iPad mini and more apps follow in a

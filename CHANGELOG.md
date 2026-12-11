@@ -2,6 +2,33 @@
 
 ## Unreleased
 
+## 0.5.25 — 2026-12-11
+
+### Added
+
+- **Phone > Jailbreak**, with **Install Irisin...** and **Remove...**. The phone's control
+  service (from vphone-cli) carries a bootstrap; a user pointed out that it works on phones made
+  here, and the app had no way to call it. Install asks first, then puts the Irisin package
+  manager and a root folder for its packages on the phone ("roothide" layout) and opens Irisin.
+  Remove asks, then takes both away; shut the phone down and start it afterwards. Nothing is
+  installed unless you choose it. [Daily use](docs/guide/daily-use.md#jailbreak) has the limits.
+  Checked on the test machine, 2026-12-11, iPhone 16 with iOS 27.0.1: installed in 5 to 10
+  seconds, Irisin 5.1.8 showed its welcome page, it was there after a shutdown and start, and
+  the two menu actions' code ran remove, remove again, install, install again against the
+  running phone with the right message each time. The installed 0.5.25 started that phone
+  (Home Screen in 82 s, 0 fatal lines), and the submenu was built from the installed file's
+  code with its two items. Not checked: the menu clicked by hand (the window's menu cannot be
+  driven by a script), a
+  source or package in Irisin, SSH, tweaks, the Duo and the iPad, and what the bootstrap
+  fetches from the network.
+
+### Known
+
+- A phone that restarts itself does not come back: after the control service's own removal
+  with its restart, the phone's log ended at "system reset", the emulator kept running and iOS
+  did not start again (waited 10 minutes). The menu's removal asks for no restart for that
+  reason. Shut down and start instead of restarting.
+
 ### Fixed
 
 - **A USB device imported from another PC no longer holds up a creation.** While iOS is
@@ -10,7 +37,7 @@
   through usbipd) stopped it for good. It now looks for the phone's own device. An attached
   device whose origin WSL cannot name still counts as the phone's, as before, and attaching
   that keeps failing is written to the log. From a contributor's pull request (37). It takes
-  effect with the next WSL tools archive; the one 0.5.21 to 0.5.24 fetch does not have it.
+  effect with the next WSL tools archive; the one 0.5.21 to 0.5.25 fetch does not have it.
   Checked on the test machine, 2026-12-11: the script's own test passes (after a fix to the
   test, whose variable the script's function hid) and fails when the match is loosened; with
   the new script the start of a restore ran twice on a scratch device and got as far as with
