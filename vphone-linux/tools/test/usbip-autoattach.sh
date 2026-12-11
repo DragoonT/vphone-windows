@@ -21,8 +21,22 @@ ports='Port 01: Port in Use
   3-1 -> usbip://127.0.0.1:3240/1-1'
 attach_once
 [ "$(wc -l < "$calls")" -eq 1 ]
+ports='Port 02: Port in Use
+  3-1 -> unknown host, remote port and remote busid'
+attach_once
+[ "$(wc -l < "$calls")" -eq 1 ]
+ports='Port 00: Port in Use
+  2-1 -> usbip://192.0.2.1:3240/1-1
+Port 01: Port in Use
+  3-1 -> unknown host, remote port and remote busid'
+attach_once
+[ "$(wc -l < "$calls")" -eq 1 ]
+ports='Port 01: Port in Use
+  3-1 -> usbip://127.0.0.1:3240/1-10'
+attach_once
+[ "$(wc -l < "$calls")" -eq 2 ]
 ports=''
 result=1
 if attach_once; then exit 1; fi
-[ "$(wc -l < "$calls")" -eq 2 ]
+[ "$(wc -l < "$calls")" -eq 3 ]
 echo 'OK: USB/IP attachment selection'
