@@ -2,11 +2,36 @@
 
 ## Unreleased
 
+## 0.5.24 — 2026-12-11
+
+Nothing in the emulator changed: it is the one 0.5.23 has.
+
 ### Changed
 
 - The first page's buttons read **Make an iPhone 16**, **Make an iPhone Duo**, **Make an iPad
-  mini** from left to right. They were in the opposite order. Checked by laying the buttons out
-  in a test panel; the page itself was not opened again.
+  mini** from left to right. They were in the opposite order. Checked on the installed 0.5.24:
+  the first page opened with no phone listed, and the buttons' places on the screen read from
+  the window. The same build started an iPhone 16 (Home Screen in 80 s, 0 fatal lines).
+
+### For AMD Radeon RX 9000 cards: one more thing to try
+
+The noise in the picture is not fixed. A log from an RX 9060 XT (driver 26.11.2) with 0.5.17's
+default has no error line up to its end, for the noise or for the crash, so it does not say
+what is wrong. One more feature can be left out, to see whether the noise changes. In
+PowerShell:
+
+```powershell
+$env:VPHONE_VK_WITHHOLD = 'DynamicRenderingLocalRead AttachmentFeedbackLoopLayout ExtAttachmentFeedbackLoopLayout'
+```
+
+```powershell
+& "$env:LOCALAPPDATA\Programs\vphone-windows\vphone.cmd"
+```
+
+On the NVIDIA test machine, with the pixel interlock off as on AMD, the phone started that way
+(Home Screen in 75 s) and the lock screen and Settings were drawn right, with 0 refused
+pipelines and 0 fatal lines. It was not run on an AMD card. Noise that is gone, the same or
+different is each an answer worth reporting in issue 12.
 
 ### Measured
 

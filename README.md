@@ -18,7 +18,7 @@ rendered by the host GPU.
   <sub>iPhone 16 (top) and iPhone Duo, folded and unfolded (bottom). <a href="https://atomsprout.com/vphone-windows/">More on the site</a>.</sub>
 </p>
 
-> **Status: 0.5.23, early proof of feasibility.** It boots and is usable on one machine. There is
+> **Status: 0.5.24, early proof of feasibility.** It boots and is usable on one machine. There is
 > an installer for the emulator, but you still make the phone image yourself. It is not fast and
 > has had only a few hours of testing. See [What works](#what-works) and
 > [Known limits](#known-limits) before expecting anything.
@@ -423,6 +423,8 @@ The plan, with what is realistic and the open tasks for each version, is in
   iPhone 16 (it scrolls at 30 frames a second where the iPhone reaches 60).
 - **0.5.23, done:** DevilutionX draws (its SDL2 shader was refused by the host; found while
   looking for what stops more apps).
+- **0.5.24, done:** the first page's buttons read iPhone 16, iPhone Duo, iPad mini from left
+  to right.
 - **Next:** the noise on AMD cards, when reporters' tries show the cause. The running-speed step
   that was planned (registers kept in x86 registers) was measured before it was built and would give
   at most 4% to 6%, so it was not built; see the roadmap. iPad mini and more apps follow in a
