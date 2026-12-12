@@ -484,4 +484,17 @@ launch time stayed at 1.29 and 1.30 s, with a third more host CPU time (91 and 9
 So the time a sleeping thread takes to wake is not in the way either. iOS's `spindump` shows
 SpringBoard's main thread running user code in every sample of the gap, 0.66 s on end.
 
+The first minutes after a start, same day and build, rounds of eight launches begun as soon
+as taps were accepted (one run each):
+
+| Configuration | Start until unlocked | First round | About 2.5 minutes later | About 4 and 5 minutes later |
+|---|---|---|---|---|
+| Eight guest CPUs on the performance cores (the default) | 74 s | 1.80 s | 1.62 s | 1.28 and 1.18 s |
+| The same with 64 victim entries | 74 s | 1.74 s | 1.63 s | 1.29 and 1.21 s |
+| Twelve guest CPUs on all cores (`-Smp 12 -AllCores`) | 117 s | 4.02 s | 2.48 s | 1.52 and 1.35 s |
+
+In the first 45 seconds all eight guest CPUs are busy (85% each); translating new code is 3.5%
+of that, the translated code itself 51 to 58%. More guest CPUs than performance cores made
+everything slower, the efficiency cores included.
+
 Not verified: any other PC or phone model; apps that are not Apple's; games.
