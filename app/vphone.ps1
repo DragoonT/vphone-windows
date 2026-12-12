@@ -622,8 +622,17 @@ $diskCache = if ($env:VPHONE_DISK_CACHE -eq 'unsafe') { ',cache=unsafe' } else {
 $vmQemu = $VM.Replace(',', ',,')
 $machine = "vresearch101,ecid=$ecid,sep-rom=$vmQemu/$seprom," +
            "gfx-device=apple-gfx-mmio,memory-backend=ram0,gfx-modes=$res@60"
+# Translated-code buffer, MiB: by the PC's memory, since the buffer is memory the emulator takes
+# on top of the phone's. When it is full every translation is dropped and made again
+# (docs/benchmarks.md). VPHONE_TB_SIZE sets it (1024 to 16384).
+$tbSize = 2048
+try {
+    $hostGb = (Get-CimInstance Win32_ComputerSystem -ErrorAction Stop).TotalPhysicalMemory / 1GB
+    if ($hostGb -ge 60) { $tbSize = 8192 } elseif ($hostGb -ge 30) { $tbSize = 6144 } elseif ($hostGb -ge 22) { $tbSize = 4096 }
+} catch { }
+if ($env:VPHONE_TB_SIZE -match '^[0-9]+$') { $tbSize = [Math]::Min(16384, [Math]::Max(1024, [int]$env:VPHONE_TB_SIZE)) }
 $a = @(
-    '-M', $machine, '-accel', 'tcg,tb-size=2048',
+    '-M', $machine, '-accel', "tcg,tb-size=$tbSize",
     '-smp', "$Smp,maxcpus=$($Smp + 1)", '-m', $Mem, '-bios', "$VM/$rom",
     '-drive', "file=$vmQemu/nvram.bin,if=pflash,format=raw,offset=16384,file.locking=off",
     '-drive', "file=$vmQemu/Disk.img,if=pflash,format=raw,file.locking=off",

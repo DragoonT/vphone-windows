@@ -2,6 +2,53 @@
 
 ## Unreleased
 
+## 0.5.31 — 2026-12-12
+
+### Changed
+
+- Translated code stays longer in the emulator (QEMU fork). Measured on 2026-12-11 with
+  installed 0.5.30, an iPhone 16 test phone, Intel Core i9-14900F, NVIDIA RTX 4080 SUPER,
+  32 GB and eight guest CPUs: opening an app for the first time translated 0.5 to 0.7 million
+  blocks, about 480 to 590 MB. The 2 GiB buffer was the largest QEMU allowed on x86-64,
+  limited by the reach of a direct jump. When full, QEMU drops every translation and starts
+  again. It filled twice during boot and six times in 24 launches: Settings, Safari, Notes,
+  Calendar, Maps, Photos, Clock and Weather, three rounds. Clock appeared after 5.2 s when
+  0.83 million blocks had to be made again, against 3.6 s without that work. With translations
+  in place, opening Settings again translated 635 blocks instead of 207,000.
+- Each block's 320-byte record now has memory of its own, outside the code buffer. An average
+  block's code is about 530 bytes; a block took about 870 bytes of the buffer before and about
+  555 after. In the same test with 2 GiB, drops in 24 launches fell from six to two.
+  `VPHONE_TB_ARENA=0` turns this off.
+- The buffer can exceed 2 GiB. A jump between blocks too far apart for a direct jump uses an
+  indirect jump placed after it: 14 more bytes per block exit, only with a buffer larger than
+  2 GiB. The launcher chooses 8 GB on PCs with 60 GB of memory or more, 6 GB with 30 GB or more,
+  4 GB with 22 GB or more, otherwise 2 GB as before. `VPHONE_TB_SIZE` sets the size by hand in
+  MiB, from 1024 to 16384. The same test with 8 GiB had no drop during boot or the 24 launches;
+  the buffer held 4.2 GB at the end.
+- Cost: the buffer uses memory on top of the phone's. After that test the emulator's private
+  memory was 13.4 GB with 8 GiB, against about 4.8 GB right after boot with 2 GiB.
+- This does not change launch time when translations are in place. Median "app appears" in
+  round three was 3.47 s with 0.5.30, 3.19 s with records moved out and 2 GiB, and 3.23 s with
+  8 GiB. These were single runs on different starts; the differences are within what one run
+  shows. On the same test PC, osu! drew 66 frames per second (median of 20 s) with the new
+  emulator, against 63 to 65 before. The gain is avoiding launches after a drop, or having
+  fewer of them on PCs with less memory. See [benchmarks](docs/benchmarks.md#the-translated-code-buffer).
+- **Not checked**: any other PC; PCs with 16 GB (they keep 2 GiB and get only the records moved
+  out); a session of several hours.
+
+### Added
+
+- The crash record names render shaders too (metal2vulkan fork). With 0.5.30 the Radeon RX 9070
+  reporter in [issue 12](https://github.com/atomsprout/vphone-windows/issues/12) started with
+  `VPHONE_VK_WITHHOLD='DynamicRenderingLocalRead,SubgroupSizeControl,ComputeFullSubgroups'`.
+  The phone stayed up longer, then ended at the same place in AMD's driver
+  (`amdvlk64.dll+0x2295cb4`), under `vkCreateGraphicsPipelines`, which had no shader line.
+  Now the line reads `metal2vulkan: an exception ... while the driver was making a graphics
+  pipeline: vertex function ... and fragment ..., variant ..., topology ..., linked from
+  libraries` (or `made whole`). Checked on the NVIDIA test PC above with
+  `VPHONE_TEST_CRASH_MAKING=40`, which now counts render pipelines as well as compute ones.
+  **Not checked**: an AMD card.
+
 ## 0.5.30 — 2026-12-11
 
 ### Added

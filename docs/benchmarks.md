@@ -375,3 +375,39 @@ What follows from this:
 - Launch time can only come down by making one guest CPU faster (the translation engine, which
   upstream works on) or by having iOS do less during a launch.
 - Scrolling and idle respond to host-side settings; launches do not.
+
+## The translated-code buffer
+
+Measured on 2026-12-11: installed 0.5.30 as the baseline, then the QEMU changes for 0.5.31,
+an iPhone 16 test phone, Intel Core i9-14900F, NVIDIA RTX 4080 SUPER, 32 GB and eight guest CPUs.
+The test opened eight apps in three rounds (24 launches): Settings, Safari, Notes, Calendar,
+Maps, Photos, Clock and Weather. Each configuration used a different start, one run each.
+A drop means the buffer filled and QEMU discarded every translation.
+
+| Configuration | Buffer bytes per block | Drops during boot | Drops in 24 launches | Median app-appears in round three |
+|---|---|---|---|---|
+| 0.5.30 with 2 GiB | about 870 | 2 | 6 | 3.47 s |
+| Records moved out, 2 GiB | about 555 | 2 | 2 | 3.19 s |
+| Records moved out, 8 GiB | about 555, plus 14 per block exit | 0 | 0 | 3.23 s |
+
+Each block's record is 320 bytes; an average block's code is about 530 bytes. The record now
+has memory of its own. Above 2 GiB, a jump between blocks beyond a direct jump's reach uses
+an indirect jump placed after it, adding 14 bytes per block exit.
+
+Opening one app for the first time translated 0.5 to 0.7 million blocks (about 480 to 590 MB).
+After a drop, Clock appeared after 5.2 s with 0.83 million blocks made again, against 3.6 s
+without that work. Opening Settings again with translations in place translated 635 blocks
+instead of 207,000. The 8 GiB buffer held 4.2 GB at the end of the test.
+
+- Cost: the buffer is memory the emulator takes on top of the phone's. After the 8 GiB test,
+  the emulator's private memory was 13.4 GB, against about 4.8 GB right after boot with 2 GiB.
+  These readings describe different points in the runs.
+- Launches with translations in place did not become faster: the round-three medians came
+  from single runs on different starts, and their differences are within what one run shows.
+  On this PC, osu! drew 66 frames per second with the new emulator (median of 20 s), against
+  63 to 65 before. The gain is fewer launches that must translate the app again after a drop.
+- The launcher chooses 8 GB with 60 GB of PC memory or more, 6 GB with 30 GB or more,
+  4 GB with 22 GB or more, otherwise 2 GB. The 8 GiB test on this 32 GB PC used a manual size;
+  see [the buffer settings](command-line.md#translated-code-buffer-vphone_tb_size-and-vphone_tb_arena).
+- Not verified: any other PC; PCs with 16 GB (they keep 2 GiB and get only the records moved
+  out); a session of several hours.

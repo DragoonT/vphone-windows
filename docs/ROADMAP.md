@@ -16,7 +16,7 @@ games follow, unchanged in content.
 Each milestone below is a version with a goal, a way to tell it is done, and a list of open
 tasks. Dates are not promised. Tick marks show what is done.
 
-## Where it stands (0.5.30, 2026-12-11)
+## Where it stands (0.5.31, 2026-12-12)
 
 What there is now, beside the numbers below (which are from 0.5.10 and were not measured again):
 
@@ -126,6 +126,7 @@ speed and games.
 | 0.5.28 | Real landscape (released) | **View > Rotate** tells iOS that the device was turned; an iPad mini's Home Screen and Safari go to landscape |
 | 0.5.29 | A crash record and a minidump (released) | When the emulator crashes, `qemu.err.log` says where and a `.dmp` file is saved for the report; shown with a crash made on purpose |
 | 0.5.30 | The crash record names the shader; a new WSL tools archive (released) | A fault in a driver's shader compile names the Metal function in the log; the archive carries pull request 37's fix; iOS installed again with it in 59 minutes |
+| 0.5.31 | Translated code stays longer; render shaders in crash records (released) | Block records moved out of the code buffer; the buffer grows with PC memory; no drops in the 8 GiB, 24-launch test on the test PC; graphics pipeline crash line checked on NVIDIA, not AMD |
 | Later 0.5.x | More apps | A larger set of unencrypted `.ipa` files is tested and published |
 | Later | Apple TV, OpenGL ES | Experiments first; see below |
 
@@ -795,6 +796,19 @@ Our log has no line about it, so we do not know which of our calls the driver wa
 Cannot be checked here: a real crash inside AMD's driver.
 
 ## Next — use in practice: games, speed, a start in seconds (planned 2026-12-11)
+
+2026-12-12: the translated-code buffer work is in 0.5.31. Measured on 2026-12-11 with installed
+0.5.30, an iPhone 16, eight guest CPUs, an i9-14900F, RTX 4080 SUPER and 32 GB: generated code
+is about 15 times the ARM code in bytes, about 36 bytes per ARM instruction plus a fixed part
+per block. The buffer filled every three or four app launches. 0.5.31 moved block records out
+and lets the buffer grow; with 8 GiB it did not fill during boot or 24 launches (eight apps,
+three rounds). See [benchmarks](benchmarks.md#the-translated-code-buffer) for the comparison,
+memory cost and limits.
+
+Still open: make the generated code itself smaller. In that measurement, per block,
+memory-access slow paths were 15.5% of code bytes, memory-access fast paths about 22%, `add`
+13.5%, loads of guest registers 8.7%, and conditional branches 7.9%. Also open: drop only old
+translations when the buffer fills, instead of all of them.
 
 The direction from here: what the phone is good for once it is made. Making a phone is set aside
 for now. The use that counts is playing iOS games on a Windows PC; stability and speed in use come

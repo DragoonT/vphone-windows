@@ -94,6 +94,46 @@ started, shut down and started again without it. Not tried on a slow drive, so t
 measured. The report that led to this switch turned out to come from a PC with a fast, idle NVMe
 drive, so a slow drive was not its cause; whether the switch helps in that case is not known.
 
+### Translated-code buffer: `VPHONE_TB_SIZE` and `VPHONE_TB_ARENA`
+
+Since 0.5.31. QEMU keeps translated code so that an app opened before need not be translated
+again. When the buffer fills, it drops every translation. The launcher chooses the buffer size
+from the PC's memory:
+
+| PC memory | Buffer size |
+|---|---|
+| 60 GB or more | 8 GB |
+| 30 GB or more, below 60 GB | 6 GB |
+| 22 GB or more, below 30 GB | 4 GB |
+| Below 22 GB | 2 GB, as before |
+
+`VPHONE_TB_SIZE` sets the size by hand in MiB, from 1024 to 16384. The buffer uses memory on
+top of the phone's; to use the old 2 GiB size, set this before starting the phone:
+
+```powershell
+$env:VPHONE_TB_SIZE = '2048'
+```
+
+QEMU also keeps each block's record outside the code buffer, leaving more room for code even
+at 2 GiB. `VPHONE_TB_ARENA=0` turns that change off:
+
+```powershell
+$env:VPHONE_TB_ARENA = '0'
+```
+
+Start from the same PowerShell window:
+
+```powershell
+& "$env:LOCALAPPDATA\Programs\vphone-windows\vphone.cmd"
+```
+
+Measured on 2026-12-11 on the i9-14900F, RTX 4080 SUPER, 32 GB test PC with an iPhone 16 and
+eight guest CPUs: 24 app launches filled the buffer six times in 0.5.30, twice with records
+moved out and 2 GiB, and never with 8 GiB. This avoids translating apps again after a drop;
+it does not speed up a launch whose translations are in place. Other PCs, 16 GB PCs and
+sessions of several hours were not checked. See [benchmarks](benchmarks.md#the-translated-code-buffer)
+for the memory cost and test conditions.
+
 ### Pixel interlock: `VPHONE_PIXEL_INTERLOCK`
 
 Since 0.5.13, for AMD graphics cards that stop with `the Vulkan device was lost` (issue 12). iOS draws
@@ -183,6 +223,7 @@ $env:VPHONE_TEST_CRASH = '75'
 
 Since 0.5.30 `VPHONE_TEST_CRASH_MAKING` set to a number `n` makes the n-th compute shader's
 making fault instead, on the graphics library's own thread, to try the line that names the shader.
+Since 0.5.31 it counts render pipelines as well as compute ones.
 
 The launcher sets `VPHONE_CRASH_DIR` to the phone folder; the dump file goes there. To read a
 record or a dump, with the emulator of the same release:
