@@ -43,10 +43,11 @@ to read action results without the coordinates replacing them.
 
 **View > Rotate left** (**Ctrl+Left**) and **Rotate right** (**Ctrl+Right**) turn
 the picture by a quarter turn. The shell changes shape and keeps the picture's
-scale if it fits, otherwise it fits the screen's working area. This rotates only
-the displayed picture and its input coordinates. It does not tell iOS to change
-orientation or rotate its display mode or orientation sensor. This is useful
-for a game that already draws in landscape.
+scale if it fits, otherwise it fits the screen's working area. Since 0.5.28 iOS
+is also told that the device was turned, so an iPad's Home Screen and apps that
+support it go to landscape, as on a real device. An app that keeps one
+orientation stays as it is. On an iPhone Duo only the picture is turned. Before
+0.5.28 only the picture and its input coordinates were turned on every device.
 
 Hold Ctrl before pressing the left mouse button, then drag to pinch. A second
 finger mirrors the pointer about the picture's centre. Release the mouse button

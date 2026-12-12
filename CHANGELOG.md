@@ -2,6 +2,34 @@
 
 ## Unreleased
 
+## 0.5.28 — 2026-12-11
+
+### Added
+
+- **View > Rotate left** and **Rotate right** (Ctrl+Left, Ctrl+Right) now also tell iOS that the
+  device was turned, so the screen is laid out for the new side as on a real device: an iPad mini's
+  Home Screen and apps go to landscape. Before, only the picture was turned and iOS stayed in
+  portrait. An app that keeps one orientation stays as it is, as on a real device (an iPhone's
+  Home Screen stays upright to the phone). The iPhone Duo is not changed: its Rotate items turn
+  only the picture, as before.
+
+### Verified
+
+On the test machine (Intel Core i9-14900F, NVIDIA RTX 4080 SUPER, 32 GB, Windows 11), 2026-12-11,
+on an iPad mini with iPadOS 27.0.1:
+
+- Asked through the control service (`display.rotation`), the iPad turned both ways: the Home
+  Screen was laid out in landscape with its widgets in one row, Safari opened in landscape, and
+  it turned back to portrait.
+- The emulator's own picture stays in the panel's portrait shape with the landscape screen drawn
+  a quarter turn to the left in it, so the window's quarter turn to the right shows it upright:
+  seen in a picture saved from the emulator.
+- The app's tests pass.
+- **Not done**: clicking the two menu items in the window. The menu's code sends the same turn
+  to the window as before and the same request to iOS as above, but the click itself was not
+  made. Also not tried: an iPhone 16 with this, taps in a turned iPad window, and the upside-down
+  position.
+
 ## 0.5.27 — 2026-12-11
 
 ### Fixed

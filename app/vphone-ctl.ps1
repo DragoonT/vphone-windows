@@ -898,7 +898,16 @@ public struct RECT { public int L, T, R, B; }
         $i.ShortcutKeys = $K::Control -bor $turn[2]; $i.Enabled = ($Control -gt 0)
         $i.Add_Click({
             $angle = ($st.rotation + [int]$this.Tag + 360) % 360
-            if (& $sendControl "rotate $angle" @{ kind = 'rotate'; angle = $angle }) { $st.rotation = $angle }
+            if (& $sendControl "rotate $angle" @{ kind = 'rotate'; angle = $angle }) {
+                $st.rotation = $angle
+                # Tell iOS that the device was turned, so that it lays its screen out for the new
+                # side, as when a real one is turned. A foldable phone is left alone: its open inner
+                # display is already drawn sideways. An app that keeps one orientation stays as it is.
+                if ($st.ready -and -not $st.paused -and -not $st.foldable) {
+                    $name = @('portrait', 'landscape-left', 'upside-down', 'landscape-right')[[int]($angle / 90)]
+                    & $later { param($n) try { [void](Invoke-Vphoned 'display.rotation' @{ orientation = $n } 20000) } catch {} } @($name) { param($r, $failed) }
+                }
+            }
         }.GetNewClosure())
         [void]$mView.DropDownItems.Add($i)
     }

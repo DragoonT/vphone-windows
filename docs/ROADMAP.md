@@ -16,7 +16,7 @@ games follow, unchanged in content.
 Each milestone below is a version with a goal, a way to tell it is done, and a list of open
 tasks. Dates are not promised. Tick marks show what is done.
 
-## Where it stands (0.5.27, 2026-12-11)
+## Where it stands (0.5.28, 2026-12-11)
 
 What there is now, beside the numbers below (which are from 0.5.10 and were not measured again):
 
@@ -25,6 +25,8 @@ What there is now, beside the numbers below (which are from 0.5.10 and were not 
   ([compatibility](compatibility.md#on-the-ipad-mini)).
 - **Phone > Jailbreak** installs and removes the Irisin package manager (0.5.25); no package was tried.
 - A restart from inside iOS brings the phone back (0.5.26).
+- **View > Rotate** turns an iPad mini to real landscape (0.5.28): iOS is told that the device was
+  turned. The menu click itself, an iPhone 16 and taps in the turned window are not checked yet.
 - Graphics cards: only NVIDIA is tested here. Radeon RX 9000 cards reach the Home Screen with blocks
   of noise in the picture and can hang there ([issue 12](https://github.com/atomsprout/vphone-windows/issues/12)). On an Intel card the graphics
   library works on copies of the phone's memory since 0.5.27, after a report from an Arc A770
@@ -114,7 +116,8 @@ speed and games.
 | 0.5.25 | Jailbreak menu (released) | **Phone > Jailbreak** installs and removes the Irisin package manager; no package tried yet |
 | 0.5.26 | Restart from inside iOS (released) | The phone comes back after iOS restarts itself |
 | 0.5.27 | Intel cards use copies of the phone's memory (released) | A reporter's Arc A770 reached the Home Screen with this setting; not run here on an Intel card |
-| 0.5.28 | A crash record and a minidump (planned) | When the emulator crashes, `qemu.err.log` says where and a `.dmp` file is saved for the report; shown with a crash made on purpose |
+| 0.5.28 | Real landscape (released) | **View > Rotate** tells iOS that the device was turned; an iPad mini's Home Screen and Safari go to landscape |
+| 0.5.29 | A crash record and a minidump (planned) | When the emulator crashes, `qemu.err.log` says where and a `.dmp` file is saved for the report; shown with a crash made on purpose |
 | Later 0.5.x | More apps | A larger set of unencrypted `.ipa` files is tested and published |
 | Later | Apple TV, OpenGL ES | Experiments first; see below |
 
@@ -724,7 +727,7 @@ app (3 to 6 s now) gets shorter, not close to a second.
 - [ ] A phone frame around the picture, as in a reporter's mockups (issue 43): not scheduled; first
       the question of who made the artwork and under which licence it can be shipped.
 
-## 0.5.28 — a crash record and a minidump (planned 2026-12-11)
+## 0.5.29 — a crash record and a minidump (planned 2026-12-11)
 
 Why: on a Radeon RX 9070 the emulator is ended by Windows about 70 seconds after a start. A
 reporter's event log names an access violation inside AMD's driver (`amdvlk64.dll`, a read of
@@ -745,7 +748,7 @@ Our log has no line about it, so we do not know which of our calls the driver wa
 - [ ] A switch for testing that crashes one thread on purpose. Check the record, the file, the
       script, the window's message and the ZIP; then one normal start.
 - [ ] Release, and ask the RX 9070 reporters for one run and the ZIP.
-- [ ] Later, not in 0.5.28: a menu item that saves a dump of an emulator that hangs without
+- [ ] Later, not in 0.5.29: a menu item that saves a dump of an emulator that hangs without
       crashing (an RX 9070 XT stops drawing after the Home Screen with no error line).
 
 Cannot be checked here: a real crash inside AMD's driver.
