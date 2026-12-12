@@ -823,6 +823,14 @@ first.
       translated iOS code itself, which work on QEMU's C code cannot reach; address translation
       (11.0%), locks and waking (6.0%) and block lookup (3.9%) can be worked on. No doubling is
       to be expected on an x86-64 PC.
+- [ ] Opening an app feels slow. Measured on 2026-12-12 with 0.5.31
+      ([benchmarks](benchmarks.md#opening-an-app-by-a-tap)): 1.2 to 1.3 s from a tap until the
+      app shows on a settled phone, 1.7 s right after the start, with 0.7 to 0.8 s without a
+      new frame in it. SpringBoard and then the app compute through that time; the host's
+      profile is flat. Core placement, larger soft TLBs and code density were tried and
+      changed nothing. What is left are single steps of a few percent each (TLB entries kept
+      per address space, a branch cache that does not read the block record) or a different
+      way to translate memory access, which is months of work. Nothing here is decided.
 - [ ] What playing needs beside speed: a game controller (the code is in, never tried), full
       screen, key-mapping presets, sound delay, even frame times.
 - [ ] A start in seconds: save the phone's state when the window is closed and go on from it at

@@ -411,3 +411,53 @@ instead of 207,000. The 8 GiB buffer held 4.2 GB at the end of the test.
   see [the buffer settings](command-line.md#translated-code-buffer-vphone_tb_size-and-vphone_tb_arena).
 - Not verified: any other PC; PCs with 16 GB (they keep 2 GiB and get only the records moved
   out); a session of several hours.
+
+## Opening an app by a tap
+
+Measured on 2026-12-12 with 0.5.31 (the installed release, and a build of the same sources for
+the experiments), the iPhone 16 test phone, Intel Core i9-14900F, NVIDIA RTX 4080 SUPER, 32 GB
+and eight guest CPUs. A script tapped an icon on the Home Screen through the control service and
+read the screen every 30 ms. "Appeared" is the time from the tap until more than 30% of the
+picture differs from the Home Screen. Eight Apple apps a round (Settings, Safari, Notes,
+Calendar, Maps, Photos, Clock, Health); all eight were ended after each round, so every launch
+starts the app's process.
+
+| When | Appeared, median of eight | Slowest | Host CPU time for the round |
+|---|---|---|---|
+| Right after the Home Screen came up | 1.74 s | 4.10 s (one launch of eight did not show within the limit) | 340 s |
+| About 2 minutes later | 1.63 s | 1.76 s | 115 s |
+| 4 to 8 minutes later, three rounds | 1.21 to 1.31 s | 1.45 s | 63 to 72 s |
+
+What a launch consists of, on the settled phone:
+
+- The first visible change (the icon reacting) comes 0.27 s after the tap. Then no new frame
+  reaches the window for 0.67 to 0.79 s. After that the opening animation runs at 45 to 80
+  frames a second. The gap is the lag one feels.
+- During the gap SpringBoard's main thread computes without a pause, and after it the app's
+  main thread does (a sample of both every 39 ms with iOS's own `spindump`). SpringBoard's time
+  is spread over the Objective-C runtime (19%), UIKit (15%), QuartzCore and CoreFoundation (7%
+  each): no single function stands out. It does not wait for another process.
+- On the host, in the same windows: translated iOS code 62% of the busy CPU time, address
+  translation 6%, locks and waits 6%, other helpers 6%, block lookup 5%, atomic operations 3%,
+  translating 1%. Within the translated code the 1,000 busiest 64-byte places hold 30% of the
+  samples, and there are more than 10,000 such places.
+- A launch started through the control service's `apps.launch` (as `tools/try-app.py` and the
+  earlier tables on this page do) takes about 1.8 s longer: the phone does nothing visible for
+  that long after the request. Those numbers overstate what a tap feels like.
+
+Tried against this, each with the same script, and none changed the launch time by more than the
+difference between two runs of one build (about 0.05 s):
+
+| Experiment | Appeared, median | Without it, same session or build |
+|---|---|---|
+| Each guest CPU thread held to its own physical core | 1.21 and 1.23 s | 1.25 to 1.27 s |
+| Soft TLBs of 4,096 entries in place of 256 for the two that are never flushed whole | 1.30 and 1.34 s | 1.23 and 1.27 s |
+| 1,024 unused bytes after every translated block, to see what code density is worth | 1.37 s in the third round (1.85 and 2.01 s before, with twice the CPU time) | 1.23 s |
+
+The last line says that packing the translated code closer would gain little: making it four
+times sparser cost about 10% once the code was made. Also counted: about 1.2 million soft-TLB
+fills a second during launches, and 3,700 to 4,800 changes of address space a second, 73% of
+them back to one of the last eight address spaces. Keeping TLB entries per address space could
+save a part of the 6% for address translation; it was not built.
+
+Not verified: any other PC or phone model; apps that are not Apple's; games.
