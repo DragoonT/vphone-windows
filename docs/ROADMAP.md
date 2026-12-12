@@ -114,6 +114,7 @@ speed and games.
 | 0.5.25 | Jailbreak menu (released) | **Phone > Jailbreak** installs and removes the Irisin package manager; no package tried yet |
 | 0.5.26 | Restart from inside iOS (released) | The phone comes back after iOS restarts itself |
 | 0.5.27 | Intel cards use copies of the phone's memory (released) | A reporter's Arc A770 reached the Home Screen with this setting; not run here on an Intel card |
+| 0.5.28 | A crash record and a minidump (planned) | When the emulator crashes, `qemu.err.log` says where and a `.dmp` file is saved for the report; shown with a crash made on purpose |
 | Later 0.5.x | More apps | A larger set of unencrypted `.ipa` files is tested and published |
 | Later | Apple TV, OpenGL ES | Experiments first; see below |
 
@@ -722,6 +723,32 @@ app (3 to 6 s now) gets shorter, not close to a second.
       the log (issue 12). Waiting for `serial.log` and whether the window still answers.
 - [ ] A phone frame around the picture, as in a reporter's mockups (issue 43): not scheduled; first
       the question of who made the artwork and under which licence it can be shipped.
+
+## 0.5.28 — a crash record and a minidump (planned 2026-12-11)
+
+Why: on a Radeon RX 9070 the emulator is ended by Windows about 70 seconds after a start. A
+reporter's event log names an access violation inside AMD's driver (`amdvlk64.dll`, a read of
+address 0), with every switch we have ([issue 12](https://github.com/atomsprout/vphone-windows/issues/12)).
+Our log has no line about it, so we do not know which of our calls the driver was in.
+
+- [ ] The emulator catches a crash on any of its threads (Windows' unhandled exception filter) and
+      does two things: it adds a record to `qemu.err.log` (exception code, the module and offset
+      where it happened, the thread's name, the call stack as module and offset), and it writes
+      `crash-<date>-<time>.dmp` into the phone folder with Windows' own `dbghelp.dll`. A small
+      dump: thread stacks and the list of modules. The three newest are kept.
+- [ ] The window says that a crash file was saved, and **Help > Save logs for a report...** puts
+      the newest one into its ZIP, with a note that it holds folder names and a little of the
+      emulator's memory. Nothing is sent by itself.
+- [ ] A script in `tools/` that turns the frames in our own code into function names and lines,
+      from the record or the `.dmp`. The released emulator keeps its debug information, so every
+      release can be read. Frames inside a driver stay offsets.
+- [ ] A switch for testing that crashes one thread on purpose. Check the record, the file, the
+      script, the window's message and the ZIP; then one normal start.
+- [ ] Release, and ask the RX 9070 reporters for one run and the ZIP.
+- [ ] Later, not in 0.5.28: a menu item that saves a dump of an emulator that hangs without
+      crashing (an RX 9070 XT stops drawing after the Home Screen with no error line).
+
+Cannot be checked here: a real crash inside AMD's driver.
 
 ## After that
 
