@@ -16,7 +16,22 @@ games follow, unchanged in content.
 Each milestone below is a version with a goal, a way to tell it is done, and a list of open
 tasks. Dates are not promised. Tick marks show what is done.
 
-## Where it stands (0.5.10, 2026-12-10)
+## Where it stands (0.5.27, 2026-12-11)
+
+What there is now, beside the numbers below (which are from 0.5.10 and were not measured again):
+
+- Three devices from the first page: iPhone 16, iPhone Duo and iPad mini (iPadOS 27.0.1, since
+  0.5.20). On the iPad mini, 46 of 49 apps that were tried drew their screen
+  ([compatibility](compatibility.md#on-the-ipad-mini)).
+- **Phone > Jailbreak** installs and removes the Irisin package manager (0.5.25); no package was tried.
+- A restart from inside iOS brings the phone back (0.5.26).
+- Graphics cards: only NVIDIA is tested here. Radeon RX 9000 cards reach the Home Screen with blocks
+  of noise in the picture and can hang there ([issue 12](https://github.com/atomsprout/vphone-windows/issues/12)). On an Intel card the graphics
+  library works on copies of the phone's memory since 0.5.27, after a report from an Arc A770
+  ([issue 40](https://github.com/atomsprout/vphone-windows/issues/40)); not run here on an Intel card.
+- Issues: on 2026-12-11 every open issue was answered and ten were closed. Eight are open and wait
+  for their reporters: 5, 12, 13, 38, 39, 40, 42 and 43.
+
 
 Numbers from an iPhone 16 on the one test machine (i9-14900F, NVIDIA, 8 guest CPUs):
 `tools/bench.py`, six minutes after boot, trimmed services, QEMU pinned to performance cores.
@@ -455,7 +470,8 @@ Released 2026-12-10. The versions after it moved up by one again.
       reporter's Core Ultra 7 255H has six performance cores, and the maker's QEMU in WSL gave the
       phone eight CPUs, which is what 0.5.12 fixed for a start on Windows. The maker now limits the
       CPUs the same way, says when a step has gone quiet, and saves a report.
-- [ ] Hear from the reporter whether the creation gets through.
+- [x] Hear from the reporter whether the creation gets through: with six CPUs the step that had
+      hung four times finished in 81 minutes (issue 28, closed 2026-12-11).
 - [ ] Apple Watch (issue 11): tried once, then set aside on 2026-12-10 to stay with the iPhone on
       Windows. What was found and what is left is under "Apple Watch, set aside" below.
 
@@ -687,6 +703,26 @@ app (3 to 6 s now) gets shorter, not close to a second.
       Seen once; if it comes back, the maker should start that step again by itself.
 - [ ] Try more unencrypted `.ipa` files from their own projects and publish the results, including failures.
 
+## 0.5.25 to 0.5.27 — jailbreak menu, restart, Intel cards; what they left open
+
+- [x] **Phone > Jailbreak**: install and remove Irisin on an iPhone 16 (0.5.25).
+- [ ] Jailbreak: install a package from Irisin, SSH and a tweak; the iPhone Duo and the iPad mini.
+- [x] A restart from inside iOS brings the phone back (0.5.26, iPhone 16).
+- [ ] The restart on an iPhone Duo and an iPad mini, and during a restore or an update.
+- [x] The iPad mini's own apps (0.5.26, 2026-12-11): 39 Apple apps drew their screen, seven were
+      tapped inside, and seven of the ten test apps showed theirs.
+- [ ] PPSSPP ends at its start, Delta does not come to the front, and VCMI stays black (without its
+      game data), on the iPad mini as on the iPhone 16.
+- [x] Intel cards work on copies of the phone's memory by default (0.5.27, issue 40).
+- [ ] Hear from the Arc A770 and Arc 140T reporters whether 0.5.27 starts without a variable set.
+- [ ] A new WSL tools archive: the fix from pull request 37 (the maker's USB attachment waited on
+      any imported USB device) is in the scripts but not in the archive that 0.5.21 to 0.5.27 fetch.
+      It may be what stops issue 5.
+- [ ] Radeon RX 9070 XT on 0.5.23: the picture hangs after the Home Screen with no error line in
+      the log (issue 12). Waiting for `serial.log` and whether the window still answers.
+- [ ] A phone frame around the picture, as in a reporter's mockups (issue 43): not scheduled; first
+      the question of who made the artwork and under which licence it can be shipped.
+
 ## After that
 
 - [ ] Apple TV HD, as an experiment.
@@ -772,8 +808,8 @@ Version 0.6.0 waits until several other people's PCs have made a phone from noth
 - [x] Click the Auto-lock menu.
 - [ ] If the window's helper process is killed, the picture is lost while iOS keeps running:
       let the app find and re-attach to a running phone.
-- [ ] A jailbreak variant was asked for (issue #2). It would have to come from the
-      firmware-preparation step upstream; not planned here.
+- [x] A jailbreak variant was asked for (issue #2). Done another way in 0.5.25: **Phone >
+      Jailbreak** installs the bootstrap that the phone's control service carries.
 
 ## Later
 

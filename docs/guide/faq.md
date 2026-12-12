@@ -16,7 +16,7 @@ App Store files are FairPlay-encrypted and tied to an account. They do not run h
 
 ## Does it work on AMD or Intel GPUs?
 
-We have tested only NVIDIA. One user [reported](https://github.com/atomsprout/vphone-windows/issues/3) that version 0.1.1 drew the Lock Screen and Home Screen on an Intel Arc B390. AMD is not known to work: one user [reported](https://github.com/atomsprout/vphone-windows/issues/6) that the emulator does not start on a Radeon 780M. Since 0.5.5 the log names the graphics call that failed. You need Vulkan with `VK_EXT_external_memory_host`; see [Requirements](requirements.md).
+We have tested only NVIDIA. One user [reported](https://github.com/atomsprout/vphone-windows/issues/3) that version 0.1.1 drew the Lock Screen and Home Screen on an Intel Arc B390. On an Intel Arc A770 a user [reported](https://github.com/atomsprout/vphone-windows/issues/40) that the emulator stopped at the first start until `VPHONE_HOST_MEMORY=copy` was set; since 0.5.27 that is the default on an Intel card, not run here on one. AMD does not work well yet: Radeon RX 9000 cards reach the Home Screen with blocks of noise in the picture ([issue 12](https://github.com/atomsprout/vphone-windows/issues/12)), and one user [reported](https://github.com/atomsprout/vphone-windows/issues/6) that the emulator does not start on a Radeon 780M. Since 0.5.5 the log names the graphics call that failed. You need Vulkan with `VK_EXT_external_memory_host`; see [Requirements](requirements.md).
 
 ## Does it work on Windows 10?
 
