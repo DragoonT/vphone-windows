@@ -35,7 +35,7 @@ started, chooses what happens then:
 
 | Value | Meaning |
 |---|---|
-| not set, or `auto` | `fallback` on an AMD card, `import` on every other card |
+| not set, or `auto` | `fallback` on an AMD card, `copy` on an Intel card (since 0.5.27), `import` on every other card |
 | `import` | A refused request stops the emulator, as before 0.5.10 |
 | `fallback` | Memory the driver refuses is copied instead; everything else is used directly |
 | `copy` | Nothing is used directly: the graphics card always works on copies. Slower |

@@ -2,6 +2,30 @@
 
 ## Unreleased
 
+## 0.5.27 — 2026-12-11
+
+### Fixed
+
+- On an Intel graphics card the graphics library now works on copies of the phone's memory by
+  default (`VPHONE_HOST_MEMORY`'s `copy`). On an Intel Arc A770 the emulator stopped at the first
+  start with `newTextureWithDescriptor:iosurface:plane:: ... the Vulkan device was lost`; the
+  reporter's comparison on 0.5.21 showed that it stopped every time without `copy` and reached the
+  Home Screen every time with it
+  ([issue 40](https://github.com/atomsprout/vphone-windows/issues/40)). An Arc 140T report has the
+  same line. `VPHONE_HOST_MEMORY=import` gives the earlier behaviour. `qemu.err.log` then has the
+  line `metal2vulkan: host memory mode Copy (the default for an Intel device)`.
+
+### Verified
+
+On the test machine (Intel Core i9-14900F, NVIDIA RTX 4080 SUPER, 32 GB, Windows 11), 2026-12-11:
+
+- The NVIDIA card is not changed by this: iPhone 16 with the rebuilt emulator reached the control
+  service in 100 s, Settings opened, clean shutdown, no fatal line and no host memory line in the
+  log.
+- **Not run on an Intel card**: there is none here. The new default rests on the reporter's
+  comparison on one Arc A770. `copy` itself was run on the NVIDIA card in 0.5.10. Not known: other
+  Intel cards and integrated graphics, and the speed of `copy` on them.
+
 ## 0.5.26 — 2026-12-11
 
 ### Fixed

@@ -98,6 +98,7 @@ speed and games.
 | 0.5.24 | First page order (released) | The buttons read iPhone 16, iPhone Duo, iPad mini from left to right |
 | 0.5.25 | Jailbreak menu (released) | **Phone > Jailbreak** installs and removes the Irisin package manager; no package tried yet |
 | 0.5.26 | Restart from inside iOS (released) | The phone comes back after iOS restarts itself |
+| 0.5.27 | Intel cards use copies of the phone's memory (released) | A reporter's Arc A770 reached the Home Screen with this setting; not run here on an Intel card |
 | Later 0.5.x | More apps | A larger set of unencrypted `.ipa` files is tested and published |
 | Later | Apple TV, OpenGL ES | Experiments first; see below |
 
