@@ -839,7 +839,10 @@ first.
       iOS in QEMU on Windows describes this for its systems. First find out whether the state of
       the paravirtual GPU (reims-vgpu, metal2vulkan and the driver's objects) can be saved and
       made again, or whether the graphics side has to be started fresh under a restored iOS.
-      Nothing was tried.
+      Asked once, on 2026-12-12: QEMU refuses to save this machine's state because of four
+      devices: the paravirtual GPU's display device, the virtio socket device, the virtio
+      sound device and the research phone's power source device. Each needs its state
+      described before anything can be saved.
 - Not planned: iOS 16. It has no driver for the paravirtual GPU, only for a real iPhone's GPU,
   so it would be drawn by the CPU, which is no use for games (asked on 2026-12-11).
 

@@ -478,4 +478,10 @@ saved (a parked TLB is copied with its victims). None of this is in a release. T
 with each for 10 to 15 minutes and 16 to 24 launches without a crash line, which says nothing
 about longer use.
 
+Also tried the same day: an idle guest CPU looking for work for 200 microseconds before its
+host thread sleeps. 8,000 to 13,000 waits a second ended that way without a sleep, and the
+launch time stayed at 1.29 and 1.30 s, with a third more host CPU time (91 and 94 s a round).
+So the time a sleeping thread takes to wake is not in the way either. iOS's `spindump` shows
+SpringBoard's main thread running user code in every sample of the gap, 0.66 s on end.
+
 Not verified: any other PC or phone model; apps that are not Apple's; games.
