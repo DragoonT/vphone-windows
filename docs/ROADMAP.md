@@ -853,9 +853,12 @@ first.
       Saving the sound device's state made the load fail at the disk device; not looked
       into. So the CPU, memory, disk and control channel are not the obstacle. What is: the
       state the GPU keeps on the Windows side, which a restored iOS still counts on, and the
-      size and time of a plain save. Whether restarting iOS's display server after a
-      restore would rebuild that state was not tried (the control service has no way to
-      restart it).
+      size and time of a plain save (111 s in a third run). Ending iOS's display server on
+      the restored phone made iOS start it and SpringBoard again, and still no frame came:
+      what is missing is not only what the display server made, but what the kernel's
+      driver set up with the device at the start (its registers, its command ring, its
+      memory mappings), all of which is held by reims-vgpu on the Windows side. That is the
+      part to save and bring back first.
 - Not planned: iOS 16. It has no driver for the paravirtual GPU, only for a real iPhone's GPU,
   so it would be drawn by the CPU, which is no use for games (asked on 2026-12-11).
 
