@@ -26,7 +26,8 @@ What there is now, beside the numbers below (which are from 0.5.10 and were not 
 - **Phone > Jailbreak** installs and removes the Irisin package manager (0.5.25); no package was tried.
 - A restart from inside iOS brings the phone back (0.5.26).
 - **View > Rotate** turns an iPad mini to real landscape (0.5.28): iOS is told that the device was
-  turned. The menu click itself, an iPhone 16 and taps in the turned window are not checked yet.
+  turned. Pressed by hand on an iPad mini on 2026-12-11: the window and iPadOS turned together.
+  An iPhone 16 and taps in the turned window are not checked yet.
 - A crash of the emulator leaves a record in `qemu.err.log` and a small dump file, and
   **Help > Save logs for a report...** collects both (0.5.29). Tried with a crash made on purpose;
   a real crash inside a graphics driver has not come back from a reporter yet.
@@ -741,8 +742,9 @@ app (3 to 6 s now) gets shorter, not close to a second.
       service.
 - [x] After a start the app brings iOS to the window's side, because iOS keeps the last side
       across a shutdown and the window starts upright.
-- [ ] Press Ctrl+Right and Ctrl+Left in the window by hand on an iPad mini; taps in the turned
-      window.
+- [x] Press Ctrl+Right in the window by hand on an iPad mini: the window and iPadOS turned
+      together (2026-12-11, installed 0.5.28, while a video was recorded).
+- [ ] Taps in the turned window, looked at one by one.
 - [ ] The same on an iPhone 16: apps that support landscape should turn, the Home Screen should not.
 - [ ] The iPhone Duo is left out: open, its inner display is already drawn sideways. Find out
       what turning it should mean.
