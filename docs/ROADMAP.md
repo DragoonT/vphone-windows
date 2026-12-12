@@ -828,9 +828,10 @@ first.
       app shows on a settled phone, 1.7 s right after the start, with 0.7 to 0.8 s without a
       new frame in it. SpringBoard and then the app compute through that time; the host's
       profile is flat. Core placement, larger soft TLBs and code density were tried and
-      changed nothing. What is left are single steps of a few percent each (TLB entries kept
-      per address space, a branch cache that does not read the block record) or a different
-      way to translate memory access, which is months of work. Nothing here is decided.
+      changed nothing; neither did keeping the EL0 TLB per address space or 64 victim
+      entries, which halved the TLB fills. What is left is a different way to translate
+      memory access, which is months of work, or a start from a saved state (below), which
+      would at least skip the busy first minutes. Nothing here is decided.
 - [ ] What playing needs beside speed: a game controller (the code is in, never tried), full
       screen, key-mapping presets, sound delay, even frame times.
 - [ ] A start in seconds: save the phone's state when the window is closed and go on from it at

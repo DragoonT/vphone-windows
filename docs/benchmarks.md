@@ -460,4 +460,22 @@ fills a second during launches, and 3,700 to 4,800 changes of address space a se
 them back to one of the last eight address spaces. Keeping TLB entries per address space could
 save a part of the 6% for address translation; it was not built.
 
+A second set of experiments on the same day went after the soft-TLB fills of the EL0 TLB,
+which are 88% of all fills. Counted during the launches: 76% of them find another page in the
+entry (iOS places its regions at multiples of 64 MiB and more, so their pages share the entries
+of a direct-mapped table whatever its size), 24% find it empty, and the fills themselves take
+about 230 ns each, 0.25 of a core in sum.
+
+| Experiment | Fills a second | Appeared, median | Host CPU time for the round |
+|---|---|---|---|
+| As released | 1.1 to 1.5 million | 1.21 to 1.31 s | 63 to 72 s |
+| The EL0 TLB kept per address space, guarded level and EL0 permissions (four parked TLBs; 80% of the switches found theirs) | 0.95 to 1.4 million | 1.28 and 1.37 s | 69 and 71 s |
+| 64 victim entries in place of 8 | 0.4 to 0.7 million | 1.30 s | 68 s |
+| Both, with 4,096-entry tables | 0.5 to 1.1 million | 1.53 s | 85 and 87 s |
+
+Halving the fills did not move the launch time, and the three together cost more than they
+saved (a parked TLB is copied with its victims). None of this is in a release. The phone ran
+with each for 10 to 15 minutes and 16 to 24 launches without a crash line, which says nothing
+about longer use.
+
 Not verified: any other PC or phone model; apps that are not Apple's; games.
