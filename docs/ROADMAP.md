@@ -841,8 +841,16 @@ first.
       made again, or whether the graphics side has to be started fresh under a restored iOS.
       Asked once, on 2026-12-12: QEMU refuses to save this machine's state because of four
       devices: the paravirtual GPU's display device, the virtio socket device, the virtio
-      sound device and the research phone's power source device. Each needs its state
-      described before anything can be saved.
+      sound device and the research phone's power source device. With those four left out
+      of the state in a test build (and three small fixes: the state file opened in binary
+      mode on Windows, a file accepted as a channel there, and the length of the CPU's
+      register list), the state of the 8 GB phone was saved in 67 to 84 s as 9 to 11 GB, and
+      a new QEMU loaded it in about 10 s: the kernel ran on (all guest CPUs in the idle loop,
+      new code being translated), with no picture and no control connection, as expected
+      without those devices' state. Adding the virtio state of the socket and power devices
+      made the load fail at the disk device; not looked into. So the CPU, memory and the
+      other devices are not the obstacle; the four devices are, the GPU first, and the
+      size and time of a plain save.
 - Not planned: iOS 16. It has no driver for the paravirtual GPU, only for a real iPhone's GPU,
   so it would be drawn by the CPU, which is no use for games (asked on 2026-12-11).
 
