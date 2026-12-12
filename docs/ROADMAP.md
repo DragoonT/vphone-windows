@@ -781,12 +781,44 @@ Our log has no line about it, so we do not know which of our calls the driver wa
       did not say which shader.
 - [x] 0.5.30: a line in the log names the Metal function of the compute shader the driver was
       compiling when its thread faulted. Tried with a fault made on purpose.
-- [ ] With that name from the reporter: read the shader here, and either make it differently
-      for AMD's driver or leave it out there.
+- [x] The name came back the same day with 0.5.30: `compute_simd_blur_23`, one of iOS's blur
+      shaders, compiled with a required subgroup size of 32 and full subgroups. The fault is at
+      the same place in AMD's driver.
+- [ ] The reporter was asked (2026-12-11) to start with
+      `VPHONE_VK_WITHHOLD=DynamicRenderingLocalRead,SubgroupSizeControl,ComputeFullSubgroups`,
+      which makes such shaders another way. On the NVIDIA test machine an iPhone 16 started and
+      opened Settings with the two subgroup features left out. If the RX 9070 stays up, make it
+      the default for Radeon RX 9000 cards.
 - [ ] Later, not in 0.5.29: a menu item that saves a dump of an emulator that hangs without
       crashing (an RX 9070 XT stops drawing after the Home Screen with no error line).
 
 Cannot be checked here: a real crash inside AMD's driver.
+
+## Next — use in practice: games, speed, a start in seconds (planned 2026-12-11)
+
+The direction from here: what the phone is good for once it is made. Making a phone is set aside
+for now. The use that counts is playing iOS games on a Windows PC; stability and speed in use come
+first.
+
+- [ ] A games table. Fifteen to twenty unencrypted game `.ipa` files (2D, casual, older 3D, small
+      Unity games) through `tools/try-app.py`: installs, draws, frame rate, guest CPUs used, touch,
+      sound, and ten to fifteen minutes of play each for crashes, hangs and memory. Only osu! was
+      played so far. Which files, and from where, is to be agreed first.
+- [ ] Profile the three games that are closest to playable and work only on what moves their
+      frame rate. Measured on 0.4.1 while opening an app: 57.6% of the CPU time is the
+      translated iOS code itself, which work on QEMU's C code cannot reach; address translation
+      (11.0%), locks and waking (6.0%) and block lookup (3.9%) can be worked on. No doubling is
+      to be expected on an x86-64 PC.
+- [ ] What playing needs beside speed: a game controller (the code is in, never tried), full
+      screen, key-mapping presets, sound delay, even frame times.
+- [ ] A start in seconds: save the phone's state when the window is closed and go on from it at
+      the next start, in place of a cold start of 90 to 120 seconds. Another project that runs
+      iOS in QEMU on Windows describes this for its systems. First find out whether the state of
+      the paravirtual GPU (reims-vgpu, metal2vulkan and the driver's objects) can be saved and
+      made again, or whether the graphics side has to be started fresh under a restored iOS.
+      Nothing was tried.
+- Not planned: iOS 16. It has no driver for the paravirtual GPU, only for a real iPhone's GPU,
+  so it would be drawn by the CPU, which is no use for games (asked on 2026-12-11).
 
 ## After that
 
