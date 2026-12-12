@@ -27,8 +27,13 @@ What there is now, beside the numbers below (which are from 0.5.10 and were not 
 - A restart from inside iOS brings the phone back (0.5.26).
 - **View > Rotate** turns an iPad mini to real landscape (0.5.28): iOS is told that the device was
   turned. The menu click itself, an iPhone 16 and taps in the turned window are not checked yet.
+- A crash of the emulator leaves a record in `qemu.err.log` and a small dump file, and
+  **Help > Save logs for a report...** collects both (0.5.29). Tried with a crash made on purpose;
+  a real crash inside a graphics driver has not come back from a reporter yet.
 - Graphics cards: only NVIDIA is tested here. Radeon RX 9000 cards reach the Home Screen with blocks
-  of noise in the picture and can hang there ([issue 12](https://github.com/atomsprout/vphone-windows/issues/12)). On an Intel card the graphics
+  of noise in the picture and can hang there; on an RX 9070 the emulator is ended by a fault inside
+  AMD's driver about 70 seconds after a start ([issue 12](https://github.com/atomsprout/vphone-windows/issues/12)).
+  On an Intel card the graphics
   library works on copies of the phone's memory since 0.5.27, after a report from an Arc A770
   ([issue 40](https://github.com/atomsprout/vphone-windows/issues/40)); not run here on an Intel card.
 - Issues: on 2026-12-11 every open issue was answered and ten were closed. Eight are open and wait
@@ -700,6 +705,7 @@ app (3 to 6 s now) gets shorter, not close to a second.
       then a first run. One was made on 2026-12-11 and reached its Home Screen in the iPad's layout;
       Settings and osu! open. It is the third model in **Make a phone...**.
 - [ ] iPad mini by hand in the window: mouse, the Rotate items, apps in landscape, frame rates.
+      Since 0.5.28 the Rotate items turn iPadOS itself; see the section on 0.5.28 below.
 - [x] The ten apps of the compatibility page were tried on the iPad mini (2026-12-11): the same
       result as on the iPhone 16 for each. See [compatibility](compatibility.md#on-the-ipad-mini).
 - [ ] The first try of that creation stopped making progress while waiting for the helper system's
@@ -727,6 +733,21 @@ app (3 to 6 s now) gets shorter, not close to a second.
 - [ ] A phone frame around the picture, as in a reporter's mockups (issue 43): not scheduled; first
       the question of who made the artwork and under which licence it can be shipped.
 
+## 0.5.28 — real landscape (released 2026-12-11)
+
+- [x] **View > Rotate left / Rotate right** tell iOS that the device was turned
+      (`display.rotation` of the phone's control service), beside turning the window. On an iPad
+      mini the Home Screen and Safari went to landscape, both ways, asked through the control
+      service.
+- [x] After a start the app brings iOS to the window's side, because iOS keeps the last side
+      across a shutdown and the window starts upright.
+- [ ] Press Ctrl+Right and Ctrl+Left in the window by hand on an iPad mini; taps in the turned
+      window.
+- [ ] The same on an iPhone 16: apps that support landscape should turn, the Home Screen should not.
+- [ ] The iPhone Duo is left out: open, its inner display is already drawn sideways. Find out
+      what turning it should mean.
+- [ ] The upside-down position.
+
 ## 0.5.29 — a crash record and a minidump (released 2026-12-11)
 
 Why: on a Radeon RX 9070 the emulator is ended by Windows about 70 seconds after a start. A
@@ -748,7 +769,9 @@ Our log has no line about it, so we do not know which of our calls the driver wa
 - [x] A switch for testing that crashes one thread on purpose (`VPHONE_TEST_CRASH`). Check the record, the file, the
       script, the window's message and the ZIP; then one normal start.
 - [x] Release.
-- [ ] Ask the RX 9070 reporters for one run and the ZIP, and read what comes back.
+- [x] Ask the RX 9070 reporter for one run and the ZIP (issue 12, 2026-12-11).
+- [ ] Read what comes back: which of our Vulkan calls the driver was in. If the stack does not
+      reach through AMD's driver, read the dump file in a debugger.
 - [ ] Later, not in 0.5.29: a menu item that saves a dump of an emulator that hangs without
       crashing (an RX 9070 XT stops drawing after the Home Screen with no error line).
 
