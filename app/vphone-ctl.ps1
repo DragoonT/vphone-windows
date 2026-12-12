@@ -1176,6 +1176,12 @@ public struct RECT { public int L, T, R, B; }
         $st.asking = $false
         if ($failed -or -not $a) { return }
         if ($a.first) { $state.Text = 'Ready'; $st.setupTick = 0 }
+        # iOS keeps the side the device was last turned to; the window starts upright. Bring iOS to
+        # the window's side once it answers. A foldable phone is left alone, as in the Rotate items.
+        if ($a.first -and -not $st.foldable) {
+            $name = @('portrait', 'landscape-left', 'upside-down', 'landscape-right')[[int]($st.rotation / 90)]
+            & $later { param($n) try { [void](Invoke-Vphoned 'display.rotation' @{ orientation = $n } 20000) } catch {} } @($name) { param($r, $failed) }
+        }
         $st.first = $a.first; $st.ready = $a.ready; $st.setup = $a.setup; $st.unlock = $a.unlock
         # Say how long the first start has been going, against the 12 and 14 minutes the whole of it
         # took on the test machine (2026-12-10, two phones). Short: the bar is as wide as the phone.

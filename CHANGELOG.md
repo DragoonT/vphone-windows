@@ -12,6 +12,8 @@
   portrait. An app that keeps one orientation stays as it is, as on a real device (an iPhone's
   Home Screen stays upright to the phone). The iPhone Duo is not changed: its Rotate items turn
   only the picture, as before.
+- iOS keeps the side the device was last turned to across a shutdown, and the window starts
+  upright, so the app brings iOS to the window's side when iOS first answers after a start.
 
 ### Verified
 
