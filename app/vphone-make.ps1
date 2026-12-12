@@ -500,6 +500,9 @@ size=$(stat -c %s "$src/Disk.img")
 [ "$(stat -c %s "$dest/Disk.img" 2>/dev/null || echo 0)" = 0 ] || { echo 'The Windows disk file is not new.'; exit 1; }
 truncate -s "$size" "$dest/Disk.img"
 dd if="$src/Disk.img" of="$dest/Disk.img" bs=4M conv=sparse,notrunc status=none
+# A socket or pipe that a stopped helper left behind (seen: .runs-dfu/vusb.sock after -Reinstall)
+# cannot be made on a Windows drive and would stop the copy. Nothing runs at this point.
+find "$src" \( -type s -o -type p \) -delete
 (cd "$src" && find . -mindepth 1 -maxdepth 1 ! -name Disk.img -exec cp -r -t "$dest/" {} +)
 # A full comparison reads 64 GB back through WSL and takes over an hour. Compare every size, the
 # contents of the small files, and 256 places spread over the disk.

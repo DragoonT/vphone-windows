@@ -2,6 +2,55 @@
 
 ## Unreleased
 
+## 0.5.30 — 2026-12-11
+
+### Added
+
+- The crash record names the shader. The first crash file from a Radeon RX 9070
+  ([issue 12](https://github.com/atomsprout/vphone-windows/issues/12), sent with 0.5.29) showed where the emulator ends: a read of
+  address 0 inside AMD's driver, 17 frames deep, while it compiles one compute shader for us
+  (`vkCreateComputePipelines` on a `metal2vulkan-pipelines` thread). It did not say which
+  shader. Now, when a thread faults while a driver compiles a compute shader, `qemu.err.log`
+  gets one more line before the record: `metal2vulkan: an exception ... while the driver was
+  making a compute pipeline: function ...`, with the Metal function's name and a few numbers.
+  It is text only; no shader leaves the PC. `tools/crash-report.py` shows the line.
+- `VPHONE_TEST_CRASH_MAKING=<n>` makes the n-th compute shader's making fault on purpose.
+
+### Changed
+
+- A new WSL tools archive, the first since 0.5.21. It carries the fix from
+  [pull request 37](https://github.com/atomsprout/vphone-windows/pull/37): while iOS is installed, the helper that attaches the
+  phone's USB device to WSL no longer takes any other imported USB device for the phone. The fix
+  was in the scripts since 0.5.21, but the archive the maker fetches did not have it.
+
+### Fixed
+
+- The maker's last step, the copy to Windows, stopped with `cp: cannot create special file
+  ... vusb.sock: Operation not supported` when a helper had left its socket in the phone's
+  folder in WSL. Seen here after `-Reinstall`. Leftover sockets and pipes are removed before
+  the copy.
+
+### Verified
+
+On the test machine (Intel Core i9-14900F, NVIDIA RTX 4080 SUPER, 32 GB, Windows 11), 2026-12-11:
+
+- With `VPHONE_TEST_CRASH_MAKING=5`, with the built and with the installed emulator, the log
+  had the line with the function's name (`narrow_blur_15_compute`) before the crash record, and
+  the dump was written. An ordinary start after it had no such line and no crash line.
+- The archive was built in WSL from this repository at the commit in `app/wsl-tools.txt` and
+  packed with `setup/prebuilt.sh`; its list was searched for firmware and disk images, none.
+- `vphone-make.ps1 -Reinstall -Tools <the new archive>` installed iOS 27.0.1 again for an
+  iPhone 16 on a blank disk: step 5 took 58 min 55 s, with the USB attachment done by the new
+  script. The copy then failed as described under Fixed; with the fix the same phone was
+  copied, started with the installed 0.5.30, finished its first start and opened Settings.
+- App tests `crash-files`, `runspace-functions`, `shell-controls`, `installer-files` pass.
+- **Not checked**: the new line on an AMD card, which is its purpose; a whole creation from
+  nothing (firmware download and preparation) with the new archive; the maker's download of
+  the archive from the release, as the test used the local file; the case pull request 37 is
+  about, a second USB device imported into WSL. One start of the test phone right after a
+  crash made on purpose reached the Lock Screen without its control service answering; the
+  start after it was normal.
+
 ## 0.5.29 — 2026-12-11
 
 ### Added

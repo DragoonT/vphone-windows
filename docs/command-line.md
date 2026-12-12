@@ -181,6 +181,9 @@ is ended as by any crash, so use a phone whose state does not matter.
 $env:VPHONE_TEST_CRASH = '75'
 ```
 
+Since 0.5.30 `VPHONE_TEST_CRASH_MAKING` set to a number `n` makes the n-th compute shader's
+making fault instead, on the graphics library's own thread, to try the line that names the shader.
+
 The launcher sets `VPHONE_CRASH_DIR` to the phone folder; the dump file goes there. To read a
 record or a dump, with the emulator of the same release:
 

@@ -16,7 +16,7 @@ games follow, unchanged in content.
 Each milestone below is a version with a goal, a way to tell it is done, and a list of open
 tasks. Dates are not promised. Tick marks show what is done.
 
-## Where it stands (0.5.29, 2026-12-11)
+## Where it stands (0.5.30, 2026-12-11)
 
 What there is now, beside the numbers below (which are from 0.5.10 and were not measured again):
 
@@ -30,7 +30,8 @@ What there is now, beside the numbers below (which are from 0.5.10 and were not 
   An iPhone 16 and taps in the turned window are not checked yet.
 - A crash of the emulator leaves a record in `qemu.err.log` and a small dump file, and
   **Help > Save logs for a report...** collects both (0.5.29). Tried with a crash made on purpose;
-  a real crash inside a graphics driver has not come back from a reporter yet.
+  the first real one came back the same day from a Radeon RX 9070 and showed a fault in AMD's
+  driver while it compiles a compute shader. 0.5.30 adds the shader's name to the record.
 - Graphics cards: only NVIDIA is tested here. Radeon RX 9000 cards reach the Home Screen with blocks
   of noise in the picture and can hang there; on an RX 9070 the emulator is ended by a fault inside
   AMD's driver about 70 seconds after a start ([issue 12](https://github.com/atomsprout/vphone-windows/issues/12)).
@@ -124,6 +125,7 @@ speed and games.
 | 0.5.27 | Intel cards use copies of the phone's memory (released) | A reporter's Arc A770 reached the Home Screen with this setting; not run here on an Intel card |
 | 0.5.28 | Real landscape (released) | **View > Rotate** tells iOS that the device was turned; an iPad mini's Home Screen and Safari go to landscape |
 | 0.5.29 | A crash record and a minidump (released) | When the emulator crashes, `qemu.err.log` says where and a `.dmp` file is saved for the report; shown with a crash made on purpose |
+| 0.5.30 | The crash record names the shader; a new WSL tools archive (released) | A fault in a driver's shader compile names the Metal function in the log; the archive carries pull request 37's fix; iOS installed again with it in 59 minutes |
 | Later 0.5.x | More apps | A larger set of unencrypted `.ipa` files is tested and published |
 | Later | Apple TV, OpenGL ES | Experiments first; see below |
 
@@ -726,7 +728,7 @@ app (3 to 6 s now) gets shorter, not close to a second.
       game data), on the iPad mini as on the iPhone 16.
 - [x] Intel cards work on copies of the phone's memory by default (0.5.27, issue 40).
 - [ ] Hear from the Arc A770 and Arc 140T reporters whether 0.5.27 starts without a variable set.
-- [ ] A new WSL tools archive: the fix from pull request 37 (the maker's USB attachment waited on
+- [x] 0.5.30: A new WSL tools archive: the fix from pull request 37 (the maker's USB attachment waited on
       any imported USB device) is in the scripts but not in the archive that 0.5.21 to 0.5.27 fetch.
       It may be what stops issue 5.
 - [ ] Radeon RX 9070 XT on 0.5.23: the picture hangs after the Home Screen with no error line in
@@ -772,8 +774,15 @@ Our log has no line about it, so we do not know which of our calls the driver wa
       script, the window's message and the ZIP; then one normal start.
 - [x] Release.
 - [x] Ask the RX 9070 reporter for one run and the ZIP (issue 12, 2026-12-11).
-- [ ] Read what comes back: which of our Vulkan calls the driver was in. If the stack does not
-      reach through AMD's driver, read the dump file in a debugger.
+- [x] Read what came back (2026-12-11, the same day, from the RX 9070 with 0.5.29): the stack
+      went through AMD's driver. The fault is a read of address 0 at `amdvlk64.dll+0x2295cb4`,
+      17 frames deep in the driver, under our `vkCreateComputePipelines` on a
+      `metal2vulkan-pipelines` thread: the driver's compile of one compute shader. The record
+      did not say which shader.
+- [x] 0.5.30: a line in the log names the Metal function of the compute shader the driver was
+      compiling when its thread faulted. Tried with a fault made on purpose.
+- [ ] With that name from the reporter: read the shader here, and either make it differently
+      for AMD's driver or leave it out there.
 - [ ] Later, not in 0.5.29: a menu item that saves a dump of an emulator that hangs without
       crashing (an RX 9070 XT stops drawing after the Home Screen with no error line).
 

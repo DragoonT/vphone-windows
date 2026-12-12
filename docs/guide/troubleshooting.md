@@ -33,6 +33,9 @@ also leaves something. `qemu.err.log` gets lines that begin with `vphone: crash:
 phone has been started again; attach that ZIP to the report. The dump holds the emulator's thread
 stacks and the list of loaded modules: folder names from the PC and a small part of the emulator's
 memory. Nothing is sent by itself. `tools/crash-report.py` in the repository reads both.
+Since 0.5.30, when the fault is inside the graphics driver while it compiles a compute shader, a
+line before the record, `metal2vulkan: an exception ... while the driver was making a compute
+pipeline: function ...`, names the shader's function. It is a name and a few numbers, not the shader.
 
 | The last line says | What it means |
 |---|---|
