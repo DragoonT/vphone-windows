@@ -22,7 +22,7 @@ Current release: see `app/VERSION` and [CHANGELOG.md](CHANGELOG.md).
 | `installer/` | NSIS script and `build.ps1`, which makes the installer and source archives |
 | `external/` | Three git submodules pinned to the `vphone-windows` branch of our forks: qemu-vphone, reims-vgpu, metal2vulkan |
 | `vphone-linux/` | Copy of vphone-linux (MIT): the WSL scripts that make the phone and the WSL tools archive. Its `qemu`, `reims-vgpu` and `metal2vulkan` are links to `external/`, made by its setup |
-| `tools/` | `bench.py`, `live-ab.py`, `profile-cpu.py`, `register-traffic.py`, `translation-test/`, `try-app.py`, `crash-summary.py`, `thread-cpu.ps1` |
+| `tools/` | `bench.py`, `live-ab.py`, `profile-cpu.py`, `register-traffic.py`, `translation-test/`, `try-app.py`, `crash-summary.py`, `crash-report.py`, `thread-cpu.ps1` |
 | `docs/` | All documentation pages (Markdown). Also the source of the site's docs |
 | `website/` | Docusaurus project: home page, blog, config, images |
 | `experiments/`, `docs/research-*.md`, `docs/experiment-log.md` | History. Do not rewrite; fix links only |

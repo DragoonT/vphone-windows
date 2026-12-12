@@ -110,7 +110,7 @@ The shell limits the size to the screen's working area. You can also drag the wi
 | Follow on X | Open the linked X page |
 | The phone does not start | Open [what to do](troubleshooting.md#recovery-mode) about a phone that stops in recovery mode |
 | Report a problem | Open GitHub issues |
-| Save logs for a report... | Write one ZIP with the phone folder's `qemu.err.log`, `serial.log`, `qemu.out.log`, `restore-info.json` and `gfx-res` (the last 8 MB of each), and an `info.txt` with the app version, the status-bar text, Windows, processor, graphics card and driver, and memory. With `REIMS_VGPU_TRACE` set ([Command line](../command-line.md)), the graphics trace too. Nothing is sent; attach the file to your report. It works while the phone is running or stuck. The logs can contain folder names from your PC |
+| Save logs for a report... | Write one ZIP with the phone folder's `qemu.err.log`, `serial.log`, `qemu.out.log`, `restore-info.json` and `gfx-res` (the last 8 MB of each), after a crash of the emulator also `qemu.err.crash.log` and the newest `crash-*.dmp` (since 0.5.29), and an `info.txt` with the app version, the status-bar text, Windows, processor, graphics card and driver, and memory. With `REIMS_VGPU_TRACE` set ([Command line](../command-line.md)), the graphics trace too. Nothing is sent; attach the file to your report. It works while the phone is running or stuck. The logs can contain folder names from your PC |
 | Check for updates | Check GitHub's public release list now |
 | About | Show the app version and project information |
 

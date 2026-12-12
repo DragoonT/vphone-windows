@@ -18,7 +18,7 @@ rendered by the host GPU.
   <sub>iPhone 16 (top) and iPhone Duo, folded and unfolded (bottom). <a href="https://atomsprout.com/vphone-windows/">More on the site</a>.</sub>
 </p>
 
-> **Status: 0.5.28, early proof of feasibility.** It boots and is usable on one machine. There is
+> **Status: 0.5.29, early proof of feasibility.** It boots and is usable on one machine. There is
 > an installer for the emulator, but you still make the phone image yourself. It is not fast and
 > has had only a few hours of testing. See [What works](#what-works) and
 > [Known limits](#known-limits) before expecting anything.
@@ -434,6 +434,8 @@ The plan, with what is realistic and the open tasks for each version, is in
   is what let a reporter's Arc A770 reach the Home Screen. Not run here on an Intel card.
 - **0.5.28, done:** **View > Rotate** tells iOS that the device was turned, so an iPad mini goes
   to real landscape. The menu click itself was not made here.
+- **0.5.29, done:** a crash of the emulator leaves a record in the log and a small dump file
+  for the report. Tried with a crash made on purpose; not with a real driver crash.
 - **Next:** the noise on AMD cards, when reporters' tries show the cause. The running-speed step
   that was planned (registers kept in x86 registers) was measured before it was built and would give
   at most 4% to 6%, so it was not built; see the roadmap. iPad mini and more apps follow in a

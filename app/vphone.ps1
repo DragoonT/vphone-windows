@@ -553,6 +553,18 @@ try {
 $env:REIMS_VGPU_WINDOW_CONTROL = "tcp:127.0.0.1:$controlPort"
 $dropFile = Join-Path $env:TEMP ("vphone-drop-{0}.txt" -f [guid]::NewGuid())
 $env:VPHONE_DROP_FILE = $dropFile
+# A crash of the emulator leaves a record in qemu.err.log and a small dump file in the phone folder.
+# The next start overwrites the log, so a log with a crash record is kept under another name first.
+# The three newest dump files stay.
+$env:VPHONE_CRASH_DIR = $VM
+try {
+    $oldLog = Join-Path $VM 'qemu.err.log'
+    if ((Test-Path -LiteralPath $oldLog) -and (Select-String -LiteralPath $oldLog -Pattern 'vphone: crash: exception' -SimpleMatch -Quiet)) {
+        Copy-Item -LiteralPath $oldLog -Destination (Join-Path $VM 'qemu.err.crash.log') -Force
+    }
+    Get-ChildItem -LiteralPath $VM -Filter 'crash-*.dmp' -File | Sort-Object LastWriteTime -Descending | Select-Object -Skip 3 |
+        ForEach-Object { Remove-Item -LiteralPath $_.FullName -Force }
+} catch { }
 $env:Path = "$Dlls;$env:Path"
 
 # AMD graphics: with the pixel interlock the driver hangs on the first passes that use it and the

@@ -26,6 +26,14 @@ Since 0.5.5 the app shows the error; before, the window only closed. The same te
 `qemu.err.log` in the phone folder. Many lines in that file that begin with `metal2vulkan:` are ordinary
 notes and also appear when the phone works. The last lines count.
 
+Since 0.5.29 a crash of the emulator itself (a fault in its own code or inside the graphics driver)
+also leaves something. `qemu.err.log` gets lines that begin with `vphone: crash:`, and a file
+`crash-<date>-<time>.dmp` is written into the phone folder. The next start keeps that log as
+`qemu.err.crash.log`. **Help > Save logs for a report...** puts both into its ZIP, also after the
+phone has been started again; attach that ZIP to the report. The dump holds the emulator's thread
+stacks and the list of loaded modules: folder names from the PC and a small part of the emulator's
+memory. Nothing is sent by itself. `tools/crash-report.py` in the repository reads both.
+
 | The last line says | What it means |
 |---|---|
 | `display.buffer.null_contents` | A fault up to 0.5.4: memory at a low address, which Windows may hand out, was taken for an error. Install 0.5.5 or later. On older versions it happens when **High-entropy ASLR** is off in Windows Security under **App & browser control > Exploit protection settings**; its normal setting is on. |

@@ -2,6 +2,49 @@
 
 ## Unreleased
 
+## 0.5.29 — 2026-12-11
+
+### Added
+
+- A crash of the emulator leaves a record and a dump file. Before, when a fault inside the
+  emulator or inside a graphics driver ended it, the window closed and `qemu.err.log` said
+  nothing; a reporter's Radeon RX 9070 ends that way about 70 seconds after a start
+  ([issue 12](https://github.com/atomsprout/vphone-windows/issues/12)). Now:
+  - `qemu.err.log` gets lines that begin with `vphone: crash:`: the exception, the module and
+    offset where it happened, the thread's name and the call stack as module and offset.
+  - A small dump file, `crash-<date>-<time>.dmp`, is written into the phone folder with Windows'
+    own `dbghelp.dll`: the threads' stacks and the list of loaded modules, about 0.6 MB on the
+    test machine. The three newest are kept.
+  - The next start keeps the crashed run's log as `qemu.err.crash.log`, because `qemu.err.log`
+    is written anew at each start.
+  - The window's error message names the exception and says that a crash file was saved.
+    **Help > Save logs for a report...** puts `qemu.err.crash.log` and the newest dump into its
+    ZIP. Its message now says that the ZIP can hold a small part of the emulator's memory.
+    Nothing is sent by itself.
+- `tools/crash-report.py` reads a log's crash record or a dump file and names the functions and
+  source lines of the frames in the emulator's own code. Frames in a driver stay module and
+  offset. The released emulator keeps its debug information, so each release can be read.
+- `VPHONE_TEST_CRASH=<seconds>` makes one thread of the emulator fault on purpose, to try all of
+  this. See the Command line page.
+
+### Verified
+
+On the test machine (Intel Core i9-14900F, NVIDIA RTX 4080 SUPER, 32 GB, Windows 11), 2026-12-11,
+iPhone 16:
+
+- With `VPHONE_TEST_CRASH=75` the emulator ended after about 80 seconds. The log had the record
+  (exception 0xc0000005, a write to address 0, the thread "vphone-test-crash", four frames) and a
+  dump of 621,797 bytes was in the phone folder.
+- `tools/crash-report.py` named both emulator frames with file and line from the log, and the
+  faulting address from the dump, with the versions of the graphics driver's modules.
+- The next, ordinary start kept the log as `qemu.err.crash.log`, reached the control service in
+  92 s, opened Settings and shut down cleanly; no crash line and no fatal line.
+- A new test, `app/tests/crash-files.ps1`: the reason the window shows comes from the record, and
+  the logs ZIP has the crashed run's log and only the newest dump.
+- **Not checked**: a real crash inside a graphics driver (there is no AMD card here), so whether
+  the stack can be walked through AMD's driver is not known; the window's message seen by eye;
+  the Save logs menu item clicked by hand; a crash on a thread that has run out of stack.
+
 ## 0.5.28 — 2026-12-11
 
 ### Added

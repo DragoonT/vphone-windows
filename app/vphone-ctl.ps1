@@ -216,8 +216,8 @@ function Switch-VphoneFold {
 function Get-EmulatorFailure([string]$Folder) {
     $path = Join-Path $Folder 'qemu.err.log'
     if (-not (Test-Path -LiteralPath $path)) { return }
-    $lines = @(Get-Content -LiteralPath $path -Tail 60 -Encoding UTF8 |
-        Where-Object { $_ -match 'fatal:|panicked at|Insufficient system resources|device creation: (stage|device)=' } | Select-Object -Last 3 |
+    $lines = @(Get-Content -LiteralPath $path -Tail 120 -Encoding UTF8 |
+        Where-Object { $_ -match 'fatal:|panicked at|Insufficient system resources|device creation: (stage|device)=|vphone: crash: (exception|access violation|dump saved)' } | Select-Object -Last 3 |
         ForEach-Object { if ($_.Length -gt 300) { $_.Substring(0, 300) + '...' } else { $_ } })
     if ($lines.Count) { $lines -join "`n" }
 }
@@ -951,6 +951,10 @@ public struct RECT { public int L, T, R, B; }
         try { $d = New-Object IO.DriveInfo ([IO.Path]::GetPathRoot((Resolve-Path -LiteralPath $folder).Path)); $lines.Add(('phone drive: {0}, free {1:N0} GB' -f $d.DriveFormat, ($d.AvailableFreeSpace / 1GB))) } catch {}
         $files = New-Object Collections.Generic.List[object]
         foreach ($n in 'qemu.err.log', 'serial.log', 'qemu.out.log', 'restore-info.json', 'gfx-res') { $files.Add(@($n, (Join-Path $folder $n))) }
+        # After a crash of the emulator: the log of that run, kept by the launcher, and the newest dump file.
+        if (Test-Path -LiteralPath (Join-Path $folder 'qemu.err.crash.log')) { $files.Add(@('qemu.err.crash.log', (Join-Path $folder 'qemu.err.crash.log'))) }
+        $dump = Get-ChildItem -LiteralPath $folder -Filter 'crash-*.dmp' -File -ErrorAction SilentlyContinue | Sort-Object LastWriteTime -Descending | Select-Object -First 1
+        if ($dump) { if ($dump.Length -le 8MB) { $files.Add(@($dump.Name, $dump.FullName)) } else { $lines.Add("$($dump.Name): $($dump.Length) bytes, too large for this file; it is in the phone folder") } }
         # The graphics trace, when the user was asked to switch it on (docs/command-line.md).
         $trace = [Environment]::GetEnvironmentVariable('REIMS_VGPU_TRACE')
         if ($trace) { $files.Add(@('graphics-trace.txt', $trace)) }
@@ -984,7 +988,7 @@ public struct RECT { public int L, T, R, B; }
             if ($save.ShowDialog($f) -ne 'OK') { return }
             & $writeLogs $save.FileName $VM $version $state.Text
             $state.Text = 'Logs saved: ' + $save.FileName
-            [void][Windows.Forms.MessageBox]::Show($f, "The logs are in`n$($save.FileName)`n`nNothing was sent. Attach this file to your report. It can contain folder names from this PC, so look through it first if that matters to you.", 'Save logs for a report', 'OK', 'Information')
+            [void][Windows.Forms.MessageBox]::Show($f, "The logs are in`n$($save.FileName)`n`nNothing was sent. Attach this file to your report. It can contain folder names from this PC and, after a crash, a file with a small part of the emulator's memory, so look through it first if that matters to you.", 'Save logs for a report', 'OK', 'Information')
         } catch { $state.Text = 'The logs could not be saved: ' + $_.Exception.Message } finally { $save.Dispose() }
     }.GetNewClosure())
     [void]$mHelp.DropDownItems.Add($saveLogs)
@@ -1213,7 +1217,7 @@ public struct RECT { public int L, T, R, B; }
             if ($why) {
                 $t.Stop()
                 $state.Text = 'The emulator stopped'
-                if ([Windows.Forms.MessageBox]::Show($f, "The emulator stopped because of an error:`n`n$why`n`nThe whole log is qemu.err.log in $VM. Please send it with a report.`n`nOpen the page that says what to do?", 'vphone-windows', 'YesNo', 'Error') -eq 'Yes') {
+                if ([Windows.Forms.MessageBox]::Show($f, "The emulator stopped because of an error:`n`n$why`n`nThe whole log is qemu.err.log in $VM. Please send it with a report.$(if ($why -match 'dump saved') { ' A crash file (crash-....dmp) was saved beside it; Help > Save logs for a report... puts both into one ZIP, also after the next start.' })`n`nOpen the page that says what to do?", 'vphone-windows', 'YesNo', 'Error') -eq 'Yes') {
                     Start-Process 'https://atomsprout.com/vphone-windows/docs/guide/troubleshooting#the-emulator-stopped-because-of-an-error'
                 }
             }

@@ -170,6 +170,24 @@ again from the same PowerShell window and choose the menu item before the phone 
 or attach the file yourself. Checked on 2026-12-10 on the NVIDIA test machine: 90 s of an iPhone 16
 starting wrote 266 KB. Not checked: what the file holds after a device loss.
 
+### A crash on purpose: `VPHONE_TEST_CRASH`
+
+Since 0.5.29. `VPHONE_TEST_CRASH` set to a number of seconds makes one thread of the emulator
+fault that long after the start, to try the crash record and the dump file
+([troubleshooting](guide/troubleshooting.md#the-emulator-stopped-because-of-an-error)). The phone
+is ended as by any crash, so use a phone whose state does not matter.
+
+```powershell
+$env:VPHONE_TEST_CRASH = '75'
+```
+
+The launcher sets `VPHONE_CRASH_DIR` to the phone folder; the dump file goes there. To read a
+record or a dump, with the emulator of the same release:
+
+```powershell
+python tools\crash-report.py qemu.err.log
+```
+
 ## vphone-make.ps1
 
 From a source checkout:
@@ -255,5 +273,6 @@ Battery state is set through QEMU's control socket: `qom-set /machine/battery ch
 - [tools/thread-cpu.ps1](https://github.com/atomsprout/vphone-windows/blob/main/tools/thread-cpu.ps1): host CPU time by QEMU thread name.
 - [tools/try-app.py](https://github.com/atomsprout/vphone-windows/blob/main/tools/try-app.py): install, open and observe an app.
 - [tools/crash-summary.py](https://github.com/atomsprout/vphone-windows/blob/main/tools/crash-summary.py): list or summarize crash reports. See [Compatibility](compatibility.md).
+- [tools/crash-report.py](https://github.com/atomsprout/vphone-windows/blob/main/tools/crash-report.py): read an emulator crash record or dump file and name the emulator's own frames.
 
 Client sources: [vphone-ctl.ps1](https://github.com/atomsprout/vphone-windows/blob/main/app/vphone-ctl.ps1), [vphoned.py](https://github.com/atomsprout/vphone-windows/blob/main/app/vphoned.py).
