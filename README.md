@@ -52,7 +52,7 @@ iPad mini (iPadOS 27.0.1) can be made too; it was made and started once.
 - Touch (tap, swipe, long press) with the mouse on the window, and keyboard input.
 - Battery level in the status bar, from an emulated battery that can be changed while running.
 - One window with an icon: a menu bar on top, the iPhone picture, and a status bar at the bottom.
-  - **Phone** menu: Home (Ctrl+H), Lock / Wake (Ctrl+L), Set location..., Volume up (Ctrl+Up),
+  - **Phone** menu: Home (Ctrl+H), Lock / Wake (Ctrl+L), Set location..., Use this PC's location, Volume up (Ctrl+Up),
     Volume down (Ctrl+Down), Mute (Ctrl+M, Silent Mode), Screenshot (Ctrl+S), Open screenshot
     folder, Pause (Ctrl+P), Shut down.
     **Phone > Auto-lock** offers Never / 2 / 5 minutes.
@@ -118,7 +118,8 @@ places on the screen ([game controls](docs/guide/game-controls.md)); no controll
 - **Slow for a few minutes after boot.** iOS background services keep several cores busy; frame
   rates are roughly a third lower until they finish.
 - **Location Services are off in a fresh image.** The phone has no GPS. **Phone > Set location...**
-  turns them on and sets a position; Weather then asks for its permission once.
+  turns them on and sets a position, or **Phone > Use this PC's location** sets the position Windows
+  has for this PC; Weather then asks for its permission once.
 - **The installer has no phone image.** It contains the emulator, not iOS. Making the image still
   needs WSL2 and a few hours.
 - **The installer was tested on one machine only.**

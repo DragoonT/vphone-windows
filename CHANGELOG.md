@@ -4,6 +4,17 @@
 
 ### Added
 
+- **Phone > Use this PC's location** turns Location Services on and sets the phone's position once
+  to where Windows says this PC is (issue 57), for maps and navigation apps. Windows works the
+  position out itself, usually from nearby Wi-Fi networks with Microsoft's location service; the
+  app reads it only when the item is clicked and sends nothing anywhere. When Windows has location
+  off, or does not let desktop apps use it, the status bar says which setting to turn on.
+  Checked on 2026-12-20 on the test PC with an iPhone 16 (iOS 27.0.1): Windows gave a Wi-Fi
+  position within about 115 m in under a second, and the phone's own location report afterwards
+  was 0 m from it, marked simulated. The menu item's code was run in a worker set up as the
+  window's, not clicked; the message for location turned off in Windows was not tried, and Maps
+  was not looked at.
+
 - `VPHONE_RESTORE_TIMEOUT_SCALE` set on Windows now reaches the WSL build environment: the part of
   the maker that gets the graphics driver waits that many times as long as a real device needs
   for the phone to come back at each boot stage, instead of 10. For slow PCs where that part

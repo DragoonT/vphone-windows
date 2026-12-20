@@ -28,6 +28,7 @@ Start **vphone-windows** from the Start menu. Click to tap, drag to swipe, and h
 | Jailbreak > Remove... | | After a question, remove Irisin and that folder with every package in it |
 | Turn on OpenGL ES... | | For a phone made before 0.5.32, answer Yes in the OpenGL ES box while it is running, then shut it down and start it again; see [Compatibility](../compatibility.md#why-opengl-es-fails) |
 | Set location... | | Turn Location Services on and set the phone's position to the latitude and longitude you type |
+| Use this PC's location | | Turn Location Services on and set the phone's position once to where Windows says this PC is (from 0.5.51). Windows works the position out itself, usually from nearby Wi-Fi networks with Microsoft's location service; the app sends nothing anywhere. Needs Location and "Let desktop apps access your location" on in Windows Settings > Privacy & security > Location; otherwise the status bar says so. The phone keeps the position until you set another |
 | Volume up | Ctrl+Up | Raise volume |
 | Volume down | Ctrl+Down | Lower volume |
 | Mute | Ctrl+M | Switch Silent Mode on or off, as the ring/silent switch does; iOS ignores a second press within about a second |

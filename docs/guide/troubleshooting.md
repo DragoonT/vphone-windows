@@ -198,7 +198,7 @@ only; it has not been run against a real incomplete driver. If the extraction en
 
 ## Weather has no live data
 
-Location Services are off in a fresh image, and the phone has no GPS. Choose **Phone > Set location...**, type a latitude and longitude, and answer Weather's permission prompt once. From a source checkout, `python app/vphoned.py location <lat> <lon>` does the same. See [Command line](../command-line.md).
+Location Services are off in a fresh image, and the phone has no GPS. Choose **Phone > Set location...**, type a latitude and longitude, and answer Weather's permission prompt once. From 0.5.51 **Phone > Use this PC's location** takes the position Windows has for this PC instead. From a source checkout, `python app/vphoned.py location <lat> <lon>` does the same. See [Command line](../command-line.md).
 
 ![Weather with live data](../images/window-weather.png)
 

@@ -1161,6 +1161,47 @@ public struct RECT { public int L, T, R, B; }
         & $locationGo $setLocation 'Location set' @($lat, $lon)
     }.GetNewClosure())
     [void]$mPhone.DropDownItems.Add($locationItem)
+    # Issue 57: the phone takes this PC's position from Windows' location service, once, when the
+    # item is clicked. Windows finds it itself (from Wi-Fi networks with Microsoft's location
+    # service, or a GPS); the app sends nothing anywhere. It runs in the worker runspace, so the
+    # phone part is written out here rather than taken from $setLocation.
+    $pcLocation = {
+        Add-Type -AssemblyName System.Runtime.WindowsRuntime
+        [void][Windows.Devices.Geolocation.Geolocator, Windows.Devices.Geolocation, ContentType = WindowsRuntime]
+        $asTask = [System.WindowsRuntimeSystemExtensions].GetMethods() | Where-Object {
+            $_.Name -eq 'AsTask' -and $_.GetParameters().Count -eq 1 -and $_.GetParameters()[0].ParameterType.Name -eq 'IAsyncOperation`1' } | Select-Object -First 1
+        $wait = {
+            param($op, [type]$type, [int]$ms)
+            $t = $asTask.MakeGenericMethod($type).Invoke($null, @($op))
+            if (-not $t.Wait($ms)) { throw 'Windows did not answer in time' }
+            $t.Result
+        }
+        $access = & $wait ([Windows.Devices.Geolocation.Geolocator]::RequestAccessAsync()) ([Windows.Devices.Geolocation.GeolocationAccessStatus]) 15000
+        if ("$access" -ne 'Allowed') {
+            throw "Windows gives no location to desktop apps ($access): turn on Location and 'Let desktop apps access your location' in Windows Settings > Privacy & security > Location"
+        }
+        $g = New-Object Windows.Devices.Geolocation.Geolocator
+        try {
+            $p = & $wait ($g.GetGeopositionAsync([TimeSpan]::FromMinutes(5), [TimeSpan]::FromSeconds(20))) ([Windows.Devices.Geolocation.Geoposition]) 30000
+        } catch {
+            throw "Windows found no location ($($g.LocationStatus)); Set location... takes one typed in"
+        }
+        $c = $p.Coordinate
+        $lat = [double]$c.Point.Position.Latitude; $lon = [double]$c.Point.Position.Longitude
+        if ([double]::IsNaN($lat) -or [double]::IsNaN($lon) -or [math]::Abs($lat) -gt 90 -or [math]::Abs($lon) -gt 180) { throw 'Windows gave a location out of range' }
+        [void](Invoke-Vphoned 'location.services' @{ enabled = $true } 60000)
+        # Just after Location Services are turned on, iOS can still answer that they are off.
+        for ($try = 1; ; $try++) {
+            try { [void](Invoke-Vphoned 'location.set' @{ latitude = $lat; longitude = $lon } 60000); break }
+            catch { if ($try -ge 5) { throw }; Start-Sleep -Seconds 2 }
+        }
+        $inv = [Globalization.CultureInfo]::InvariantCulture
+        'Location from this PC: {0}, {1} (within about {2} m, from {3})' -f $lat.ToString('0.0000', $inv), $lon.ToString('0.0000', $inv), [int]$c.Accuracy, $c.PositionSource
+    }
+    $pcLocationGo = $run
+    $i = New-Object Windows.Forms.ToolStripMenuItem; $i.Text = 'Use this P&C''s location'
+    $i.Add_Click({ & $pcLocationGo $pcLocation 'Location set from this PC' @() }.GetNewClosure())
+    [void]$mPhone.DropDownItems.Add($i)
     [void]$mPhone.DropDownItems.Add((New-Object Windows.Forms.ToolStripSeparator))
     $vol = { param($name) $r = Invoke-Vphoned 'input.button' @{ name = $name }; 'Volume {0:P0}' -f [double]$r.active_volume }
     [void](& $item $mPhone 'Volume &up' ($K::Control -bor $K::Up) $vol 'Volume up' @('volume-up'))
