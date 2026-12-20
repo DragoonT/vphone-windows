@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+## 0.5.51 — 2026-12-20
+
 ### Added
 
 - **Phone > Use this PC's location** turns Location Services on and sets the phone's position once
@@ -24,6 +26,13 @@
   PowerShell 5.1, values outside 1 to 100 are refused with a message, and in the `vphone-make`
   environment an exported value reaches a script started the way the gpu-driver script is. A
   creation with the variable set was not run.
+
+### Checked
+
+- The installed 0.5.51, `tools/smoke.py` on an iPhone 16 (iOS 27.0.1) on the NVIDIA test PC,
+  2026-12-20: PASS. iOS answered after 106 s; Settings, Safari and Maps opened; iOS shut down
+  from inside in 13 s; no crash or refused line. The emulator and graphics library are built from
+  the same sources as 0.5.43.
 
 ## 0.5.50 — 2026-12-17
 
