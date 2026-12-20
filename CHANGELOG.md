@@ -2,6 +2,15 @@
 
 ## Unreleased
 
+### Changed
+
+- Reduced host CPU and memory overhead across the Windows launcher, window shell, phone transfer
+  engine, `vphoned.py` client, and Python tools under `tools/` without changing behavior or UI:
+  event-driven window control (`WM_APP+1` + `wake.WaitOne()`), single merged `Add-Type` in the
+  shell, native Win32 RAM/GPU queries in `VPhoneCores2` (avoiding `CimCmdlets`/WMI on launch),
+  streaming OpenGL ES kernelcache patching, slicing-by-8 / zero-block CRC32 for sparse phone
+  transfers, chunked IPC reads, and `mmap` / `bisect` optimizations in `tools/`.
+
 ## 0.5.52 — 2026-12-20
 
 ### Fixed
