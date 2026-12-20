@@ -245,6 +245,28 @@ device, or a wakeup with nothing changed, can no longer end the restore early. U
 continue the creation.
 If it still stops there, report it at [github.com/atomsprout/vphone-windows/issues](https://github.com/atomsprout/vphone-windows/issues) with the file the creation window names.
 
+## The maker stops with "Device did not reconnect in DFU or recovery mode"
+
+This is a different stop from the one above: the phone left DFU mode but did not come back in
+recovery mode within the wait, 100 seconds by default. On a slow or old processor the emulated
+start of iBSS can take longer than that (issue 58; not confirmed yet). From the release after
+0.5.50 the wait can be made longer. Close vphone-windows, open PowerShell, and set the wait:
+
+```powershell
+$env:VPHONE_RESTORE_TIMEOUT_SCALE = '40'
+```
+
+Then start vphone-windows from the same window, so that the maker inherits the setting:
+
+```powershell
+& "$env:LOCALAPPDATA\Programs\vphone-windows\vphone.cmd"
+```
+
+Continue the creation into the same folder. 40 makes the wait 400 seconds. The setting lasts
+only for that window; see also [Command line](../command-line.md#vphone-makeps1). If it still stops
+there, report it with the file the creation window names and, from the build environment,
+`runs/gpu-recovery-*/restore.log` and `serial.log`.
+
 ## The maker cannot download ssh.tar.gz
 
 The setting-up part needs one file from GitHub, 11.7 MB:

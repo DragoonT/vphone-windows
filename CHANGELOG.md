@@ -2,6 +2,18 @@
 
 ## Unreleased
 
+### Added
+
+- `VPHONE_RESTORE_TIMEOUT_SCALE` set on Windows now reaches the WSL build environment: the part of
+  the maker that gets the graphics driver waits that many times as long as a real device needs
+  for the phone to come back at each boot stage, instead of 10. For slow PCs where that part
+  stops with "Device did not reconnect in DFU or recovery mode" (issue 58, an old 6-core Xeon;
+  whether the longer wait is enough there is not confirmed). The other restores in the creation
+  keep 10 until the next WSL tools archive. Checked on 2026-12-20: the maker parses on Windows
+  PowerShell 5.1, values outside 1 to 100 are refused with a message, and in the `vphone-make`
+  environment an exported value reaches a script started the way the gpu-driver script is. A
+  creation with the variable set was not run.
+
 ## 0.5.50 — 2026-12-17
 
 The version number goes from 0.5.43 to 0.5.50 at the owner's request; there are no releases

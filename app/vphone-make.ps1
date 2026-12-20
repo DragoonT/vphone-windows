@@ -478,6 +478,19 @@ else ./setup/setup.sh -y && uname -r > .windows-setup-done; fi
             if ($cores -gt 0 -and $cores -lt 8) { $makeSmp = [Math]::Max(2, $cores) }
         } catch {}
     }
+    # The restore tools wait for the phone's USB device at each boot stage for ten times the time a
+    # real device needs (VPHONE_RESTORE_TIMEOUT_SCALE in WSL, default 10). On a slow PC the
+    # emulated iBSS can take longer than that, and the gpu-driver step ends with "Device did not
+    # reconnect in DFU or recovery mode" (issue 58). Setting the variable on Windows passes it on.
+    $restoreScale = ''
+    if ($env:VPHONE_RESTORE_TIMEOUT_SCALE) {
+        $n = 0
+        if ([int]::TryParse($env:VPHONE_RESTORE_TIMEOUT_SCALE.Trim(), [ref]$n) -and $n -ge 1 -and $n -le 100) {
+            $restoreScale = "export VPHONE_RESTORE_TIMEOUT_SCALE=$n`necho 'PROGRESS The restore tools wait $n times as long as a real device needs (VPHONE_RESTORE_TIMEOUT_SCALE).'`n"
+        } else {
+            Write-ProgressLine "PROGRESS VPHONE_RESTORE_TIMEOUT_SCALE='$($env:VPHONE_RESTORE_TIMEOUT_SCALE)' is not a whole number from 1 to 100; the default (10) is used."
+        }
+    }
     $make = "SMP=`$make_smp ./setup/create-vm.sh --device $($model.Id) --ios $($model.Ios) --scale $($model.Scale) --name $($model.Name) --no-first-boot -y"
     $again = "reinstall=$(if ($Reinstall) { 1 } else { 0 })`nmake_smp=$makeSmp`n" + @'
 n=$(nproc 2>/dev/null || echo 8)
@@ -485,7 +498,7 @@ if [ "$make_smp" -gt "$n" ]; then make_smp=$n; fi
 if [ "$make_smp" -lt 2 ]; then make_smp=2; fi
 if [ "$make_smp" -lt 8 ]; then echo "PROGRESS The phone is made with $make_smp processors, not eight: no more than the performance cores of this PC, the processors of WSL, or -Smp."; fi
 export SMP=$make_smp
-'@ + "`n"
+'@ + "`n" + $restoreScale
     Invoke-MakeStep 5 'Download firmware and make phone (a few hours)' ($prefix + "`n" + $again + @'
 cd "$VPL"
 vm="$VSETUP_DEVICES/$VMNAME"

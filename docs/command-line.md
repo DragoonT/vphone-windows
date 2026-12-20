@@ -340,6 +340,12 @@ From a source checkout:
 | `-Distro NAME` | Explicitly use an existing Ubuntu 25.04+ WSL2 distribution; otherwise create/reuse `vphone-make` |
 | `-RemoveDistro` | Remove only the maker's own environment after successful copying; ignored with `-Distro` |
 
+`VPHONE_RESTORE_TIMEOUT_SCALE=N` in the environment (a whole number from 1 to 100; from the
+release after 0.5.50) makes the part that gets the graphics driver wait N times as long as a real
+device needs for the phone to come back at each boot stage, instead of 10 times. It is for slow
+PCs where that part stops with "Device did not reconnect in DFU or recovery mode". The other
+restores in the creation keep 10 until the next WSL tools archive.
+
 The prebuilt path requires Ubuntu 26.04 x86-64. Other supported environments
 compile tools. See [Make a phone folder](guide/phone-folder.md) for disk space,
 kernel modules and shared USB helpers.
