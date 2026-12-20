@@ -57,7 +57,7 @@ What there is now, beside the numbers below (which are from 0.5.10 and were not 
 
 ## Next versions (planned 2026-12-13)
 
-Reordered 2026-12-15. In this order. Each ships when its "done when" holds on the test PC, or, for hardware we do not
+Reordered 2026-12-15; the versions after 0.5.50 planned 2026-12-20 from the open issues. In this order. Each ships when its "done when" holds on the test PC, or, for hardware we do not
 have, when a reporter has tried it. 0.5.x only: 0.6.0 waits for the owner's word.
 
 | Version | Theme | Done when |
@@ -66,14 +66,16 @@ have, when a reporter has tried it. 0.5.x only: 0.6.0 waits for the owner's word
 | 0.5.42 | The window finds a running phone (released 2026-12-15) | After the window's helper process is killed while iOS keeps running, opening the phone again attaches to the running phone and shows its picture, without a restart |
 | 0.5.43 | Tweaks without a menu click (released 2026-12-15) | New phones get vphone-cli 2.20.0's components, which set `CS_ADHOC` themselves when a tweak loads, so **Fix tweak signatures** is needed only for older phones. Needs vphone-cli 2.20.0's guest files downloaded into the maker (asked first). Also: a tweak installed through Irisin's queue, the iPhone Duo, and why Choicy's page does not show in Settings |
 | 0.5.50 | Maker after a deleted environment; the two games looked into (released 2026-12-17) | The maker makes `vphone-make` again when its disk is gone (issue 53). ETPad and Phira got about a day each with an upload log and shader replacement; neither was fixed, and what was found is in [compatibility.md](compatibility.md#etpad-and-phira-what-was-found). Numbered 0.5.50 at the owner's request |
-| Then | A games table | Fifteen to twenty unencrypted game `.ipa` files played ten to fifteen minutes each. Blocked until the files and their source are agreed |
-| Then | Smaller things | A game controller tried with real hardware; one of the three games closest to playable profiled |
+| 0.5.51 | Small things from the issues | `VPHONE_RESTORE_TIMEOUT_SCALE` set on Windows reaches the gpu-driver step (issue 58; in `main` since 2026-12-20). **Phone > Location > Use this PC's location** sets the phone's location once from Windows' location service when clicked, and says so when Windows has location turned off or refuses it (issue 57); nothing is set without the click. Checked on the test PC with a maps app |
+| 0.5.52 | Making a phone on more PCs (new WSL tools archive) | The setup script stops at once, with the end of the log, when the SSH ramdisk's upload fails, instead of waiting 30 minutes (issue 56). Every restore in the creation takes `VPHONE_RESTORE_TIMEOUT_SCALE`, not only the gpu-driver step. Whatever the logs asked for in issues 56 and 58 show. An iPhone Duo with iOS 27.1, the device of both reports, made from nothing on the test PC with the new archive |
+| 0.5.53 | Flutter apps draw their colours | Block Drop's pieces and Grimoji's fire and rock tiles draw in colour instead of solid black, on NVIDIA. Both are Flutter apps, as is the app with purple blocks on an Intel Arc (issue 52), so this is likely one fault in how Flutter's Metal drawing is translated, not ETPad's. Same method as for ETPad: the shader-replacement and upload log first, then at most three days. If not fixed, what was found goes into [compatibility.md](compatibility.md) and the issue 52 reporter is asked to retry when it is |
+| 0.5.54 | A games table | The free, unencrypted games already tried (Foxwick, Block Drop, Grimoji, ClassiCube, OpenTTDPad, ETPad with its free data, the LÖVE template) and others their authors publish, played ten to fifteen minutes each with touch: what works, frame rate, crashes, sound. No App Store copies |
+| 0.5.55 | The window looks like a device (issue 43) | A borderless window shaped like the phone, with the CC0 frames from [openframes](https://github.com/ethylene-glycol/openframes) for the iPhone 16 and the iPhone Duo, the side buttons as hit areas, and dragging and resizing as now. The current plain window stays as a menu choice. No Apple artwork |
+| Then | ETPad and Phira again | Only with a new lead: ETPad's textures are already black when the game hands them over (lost on the guest CPU), Phira's glyph cache keeps missing. See [compatibility.md](compatibility.md#etpad-and-phira-what-was-found) |
+| Then | Smaller things | A game controller tried with real hardware; one of the games closest to playable profiled |
 
-What is known about the two games (2026-12-15, 0.5.41 on the test PC): ETPad draws through
-gl4es on ANGLE's Metal backend, not Apple's OpenGL ES; its light-mapped surfaces multiply the
-surface texture by the vertex colour and a second texture, and come out a uniform black. Phira's
-missing letters change from run to run on the same screen, and are not changed by turning off
-dirty-page tracking or by the exact paths. Phira did not crash on 0.5.41 in three runs.
+Waiting for reporters: issue 52 (Intel Arc; no Intel card here), issue 56 and issue 58 (logs
+asked for on 2026-12-20). AMD and Intel cards are checked only by reporters.
 
 Kept aside: the start from a saved state (set aside 2026-12-12), Apple Watch (2026-12-10), and a
 faster memory path in the translator (months of work for an unmeasured gain). Details of each
@@ -181,7 +183,7 @@ speed and games.
 | 0.5.42 | The window finds a running phone (released) | A new start finds a phone that runs without its window (its process killed) and opens a window around its picture, from `running.json` written at the phone's start. Checked on an iPhone 16 by killing the window's process |
 | 0.5.43 | Tweaks without a menu click (released) | New phones get vphone-cli 2.20.0's in-phone parts (the boot ROMs stay 2.17.1's); ElleKit and Choicy loaded on a new iPhone 16 without Fix tweak signatures. Irisin's queue, the iPhone Duo and Choicy's Settings page were not checked |
 | 0.5.50 | Maker after a deleted environment (released) | The maker removes and makes again a `vphone-make` whose disk is missing (issue 53). ETPad's black walls and Phira's letters were looked into and not fixed |
-| Next | See [Next versions](#next-versions-planned-2026-12-13) | A games table |
+| Next | See [Next versions](#next-versions-planned-2026-12-13) | Location from Windows; a new WSL tools archive for making phones; Flutter colours; a games table; a device-shaped window |
 | Later | Apple TV | Experiments first; see below |
 
 On 2026-12-08, 0.5.7 was put before faster creation: most recent reports are about phones that

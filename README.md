@@ -498,8 +498,11 @@ The plan, with what is realistic and the open tasks for each version, is in
   fixed: ETPad's textures are already black when the game hands them over, so the colour is lost
   on the phone's CPU; Phira's glyph cache keeps adding the same letters. Details in the
   compatibility page.
-- **Next** (details in the roadmap): a table of games played for ten to fifteen minutes each,
-  once the files are agreed.
+- **Next** (planned 2026-12-20; details in the roadmap): 0.5.51 sets the phone's location from
+  Windows when asked and lets slow PCs wait longer while making a phone; 0.5.52 a new WSL tools
+  archive for the iPhone Duo creation faults in issues 56 and 58; 0.5.53 Flutter apps that draw
+  some shapes black; 0.5.54 a table of free games played ten to fifteen minutes each; 0.5.55 a
+  window shaped like the phone.
 
 Not planned: Apple ID sign-in, the App Store and iMessage. A virtual phone does not pass
 Apple's device check and no workable route is known.
