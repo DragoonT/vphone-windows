@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+## 0.5.55 — 2026-12-20
+
 ### Added
 
 - An iPhone 16 opens in a device frame (pull request 60, from a contributor; issue 43). The
