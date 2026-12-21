@@ -624,6 +624,8 @@ touch "$dest/.vphone-copy-done"
     foreach ($name in 'Disk.img', 'nvram.bin', 'ecid', 'config.plist') {
         if (-not (Test-Path -LiteralPath (Join-Path $Destination $name) -PathType Leaf)) { throw "Windows copy has no $name." }
     }
+    # The OpenGL ES mipmap fix (vphone-glfix.ps1) is made by the launcher at the phone's first start.
+    Set-Content -LiteralPath (Join-Path $Destination '.gles-mipmap-pending') -Value '' -Encoding ASCII
     # The copy leaves Windows' memory full of WSL's file cache; the phone cannot start until it is back.
     try { & wsl.exe @wslDistro -u root -- sh -c 'sync; echo 3 > /proc/sys/vm/drop_caches' 2>$null | Out-Null } catch {}
     if ($ownDistro) {

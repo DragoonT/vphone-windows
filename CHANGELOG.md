@@ -2,6 +2,33 @@
 
 ## Unreleased
 
+## 0.5.58 — 2026-12-21
+
+### Fixed
+
+- OpenGL ES apps no longer close by themselves when they make a small texture's mipmaps. Phira
+  crashed this way after about seven minutes in the games table. iOS's OpenGL ES renderer
+  (AppleMetalGLRenderer) makes the mipmaps of a small power-of-two texture on the CPU after asking
+  the Metal texture `canGenerateMipmapLevels`. The phone's paravirtual graphics driver does not
+  have that method, so the question raised an Objective-C exception. It went up through iOS's
+  OpenGL ES engine without releasing that engine's lock; Phira caught it, and its next GL call
+  stopped on "Trying to recursively lock an os_unfair_lock". The fix changes 8 bytes of that
+  renderer in the phone's disk, so that it always makes mipmaps on the GPU, which the renderer
+  already did for every other texture, and replaces that 16 KiB page's SHA-256 in the system
+  cache's code signature.
+  - The launcher makes the fix in a phone's `Disk.img` while the phone is off, before the
+    emulator starts, when the phone folder has `.gles-mipmap-pending`. It searches the disk for
+    the renderer's instructions (about a minute) and changes nothing unless it finds them, and
+    the page's hash, exactly once.
+  - A phone made with 0.5.58 gets the fix at its first start. For an older phone, choose
+    **Phone > Fix OpenGL ES mipmaps...**: the phone shuts down, gets the fix and starts again.
+  - Checked on the test PC with the iPhone 16 (iOS 27.0.1): Phira, which had crashed in every
+    scripted run made for this (after 439 to 476 s), ran ten minutes twice, once with the change made in
+    memory through a debugger and once with it made in `Disk.img` by the launcher. The smoke
+    test passed. On an iPhone Duo (iOS 27.1) the instructions and the hash were found by a dry
+    run; that phone was not started with the fix. The menu item and the progress window were
+    not clicked or seen; the same steps were run from the command line.
+
 ## 0.5.57 — 2026-12-21
 
 ### Changed

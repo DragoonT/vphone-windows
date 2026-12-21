@@ -984,7 +984,7 @@ namespace VPhone {
     if ($VM -and (Test-Path -LiteralPath (Join-Path $VM 'gfx-res')) -and (Get-Content -LiteralPath (Join-Path $VM 'gfx-res') -Raw) -match '^\s*(\d+)x(\d+)') {
         $st.native = @([int]$Matches[1], [int]$Matches[2])
     }
-    $st.foldable = [bool]($info -and $info.Foldable); $st.open = $false; $st.recovery = $false; $st.switch = $false
+    $st.foldable = [bool]($info -and $info.Foldable); $st.open = $false; $st.recovery = $false; $st.switch = $false; $st.restart = $false
     $frameNames = @('Black', 'Red', 'Pink', 'Teal', 'Ultramarine', 'White')
     $frameDir = Join-Path $PSScriptRoot 'frames\iphone-16'
     $settingsFile = Join-Path $env:APPDATA 'vphone-windows\window.json'
@@ -1581,6 +1581,23 @@ namespace VPhone {
         if ($answer -eq 'Yes') { & $openGLGo { Enable-VphoneGLES } $null @() }
     }.GetNewClosure())
     [void]$mPhone.DropDownItems.Add($i)
+    # A phone made before 0.5.58 lacks the OpenGL ES mipmap fix (vphone-glfix.ps1). It changes the
+    # phone's disk, so it is made by the launcher while the phone is off: this leaves the request
+    # in the phone folder, shuts the phone down and starts it again.
+    $mipmapItem = New-Object Windows.Forms.ToolStripMenuItem; $mipmapItem.Text = 'Fix OpenGL ES &mipmaps...'
+    $mipmapItem.Enabled = [bool]$VM
+    $mipmapItem.Add_Click({
+        if ($st.closing) { return }
+        if ($st.install) { $state.Text = 'Wait until the app is installed'; return }
+        $again = Test-Path -LiteralPath (Join-Path $PSScriptRoot 'bin\qemu-system-aarch64.exe')
+        $text = "Some OpenGL ES apps and games (Phira, for one) close by themselves after a while on a phone made before 0.5.58: iOS's OpenGL ES renderer asks the phone's graphics driver something it cannot answer while making a texture's mipmaps. This changes 8 bytes of that renderer in the phone's disk, so that it always makes mipmaps on the GPU. A phone made with 0.5.58 or later has the fix already, and then nothing is changed.`n`nThe phone is shut down first; the fix is made at its next start and takes about a minute.$(if ($again) { ' The phone then starts again by itself.' } else { ' Start the phone again afterwards.' })`n`nShut down and make the fix?"
+        if ([Windows.Forms.MessageBox]::Show($f, $text, 'OpenGL ES mipmaps', 'YesNo', 'Question', 'Button2') -ne 'Yes') { return }
+        try { Set-Content -LiteralPath (Join-Path $VM '.gles-mipmap-pending') -Value '' -Encoding ASCII }
+        catch { $state.Text = "Could not ask for the fix: $($_.Exception.Message)"; return }
+        $st.restart = $again
+        $f.Close()
+    }.GetNewClosure())
+    [void]$mPhone.DropDownItems.Add($mipmapItem)
     # A new phone has Location Services off and no position (it has no GPS). This turns them on and
     # sets the position the user types, as Settings and a simulated location would; nothing is
     # changed without asking. Weather still asks for its permission once, as on a phone.
@@ -2213,6 +2230,11 @@ namespace VPhone {
             $old = if ($st.pid) { Get-Process -Id $st.pid -ErrorAction SilentlyContinue }
             if ($old) { try { [void]$old.WaitForExit(15000) } finally { $old.Dispose() } }
             Start-Process powershell -WindowStyle Hidden -ArgumentList @('-NoProfile', '-ExecutionPolicy', 'Bypass', '-File', "`"$launcher`"", '-Gui', '-ChooseVM')
+        } elseif ($st.restart -and $VM) {
+            # Phone > Fix OpenGL ES mipmaps...: start the same phone again once the emulator is gone.
+            $old = if ($st.pid) { Get-Process -Id $st.pid -ErrorAction SilentlyContinue }
+            if ($old) { try { [void]$old.WaitForExit(15000) } finally { $old.Dispose() } }
+            Start-Process powershell -WindowStyle Hidden -ArgumentList @('-NoProfile', '-ExecutionPolicy', 'Bypass', '-File', "`"$launcher`"", '-Gui', '-VM', "`"$VM`"")
         }
     }.GetNewClosure())
     $view.Add_Resize($place)

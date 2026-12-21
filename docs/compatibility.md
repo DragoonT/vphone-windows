@@ -282,7 +282,7 @@ are the game's own process, from the phone. Sound was not judged in any of them.
 | Block Drop | 1.0.82 | ran | 2, 1 | 0.19, 85 MB | Pieces moved, turned and dropped; games ended and "Play Again" started new ones. It redraws only when a piece moves, hence the low count. |
 | LÖVE template | 0.1.2 | ran | 119, 115 | 0.76, 225 MB | Not a game: the night forest scene, with taps on it. |
 | [ETPad](https://github.com/chrissotraidis/etpad) with its free data | 0.1.1 | ran | 51, 35 | 1.21, 1016 MB | Practice with Bots, joined the Allies as a soldier. Moving, turning and firing worked (the ammunition went from 30 to 1), but the world is black, as found before ([below](#etpad-and-phira-what-was-found)); not playable. |
-| [Phira](https://github.com/TeamFlos/phira) | 0.6.7 | **crashed after 7 min 19 s** | 115, 99 | 0.49, 309 MB | Taps on its menus (no chart was played; letters are still missing). It crashed in iOS's OpenGL ES engine: `glDeleteTextures_Exec` stopped on "Trying to recursively lock an os_unfair_lock", called from Phira's drawing through `GLKView`. Not looked into. |
+| [Phira](https://github.com/TeamFlos/phira) | 0.6.7 | **crashed after 7 min 19 s** | 115, 99 | 0.49, 309 MB | Taps on its menus (no chart was played; letters are still missing). It crashed in iOS's OpenGL ES engine: `glDeleteTextures_Exec` stopped on "Trying to recursively lock an os_unfair_lock", called from Phira's drawing through `GLKView`. Fixed in 0.5.58; see [below](#phiras-crash-fixed-in-0558). |
 
 From earlier passes, not played again here (their `.ipa` files were no longer on the PC):
 [osu!](#osu-in-play) 2026.1204.0 finished its tutorial level at a median of 54 frames/s in 0.5.2;
@@ -292,6 +292,39 @@ screen at 55 frames/s in 0.5.31 (see [Seven more games](#seven-more-games-on-053
 
 Not tried: a person playing, sound, a game controller, other GPUs, the iPhone Duo or the iPad
 mini, and longer than ten minutes.
+
+## Phira's crash: fixed in 0.5.58
+
+Looked into and fixed on 2026-12-21, on the same PC and iPhone 16 (iOS 27.0.1). The crash came
+back in every scripted run, after 439 to 476 s, on Phira's chart list. QEMU's debugger stub with
+breakpoints in the phone's system cache showed the order of events:
+
+1. Phira calls `glGenerateMipmap` for a small texture. GLEngine takes the context's share-group
+   lock and asks the renderer, AppleMetalGLRenderer, to make the mipmaps.
+2. For a power-of-two texture of at most 1 MiB the renderer first asks
+   `GLDTextureRec::canGenerateMipmapsWithCPU()`, which sends `canGenerateMipmapLevels` to the
+   Metal texture. The phone's paravirtual graphics driver does not implement that method, so
+   Objective-C raises an "unrecognized selector" exception.
+3. The exception unwinds through GLEngine, whose code has no cleanups, so the lock stays held.
+   Phira catches it, and its next GL call, `glDeleteTextures`, tries to take the same lock on the
+   same thread and stops the app.
+
+The earlier `glGenerateMipmap` calls in each run were for other textures and took the GPU path;
+the first texture that qualified for the CPU path crashed. Nothing in the graphics translation on
+Windows is involved: the question never leaves the phone.
+
+0.5.58 makes `canGenerateMipmapsWithCPU()` answer no (`mov w0, #0; ret` over its first two
+instructions), so the renderer makes every mipmap chain with a Metal blit, as it already did for
+all other textures. Because iOS checks each 16 KiB page of the system cache against a SHA-256 in
+the cache's code signature, that page's hash is replaced too, as the maker does for its own cache
+patches. The launcher makes the change in `Disk.img` while the phone is off; see
+[Troubleshooting](guide/troubleshooting.md#an-opengl-es-app-closes-by-itself-after-some-minutes).
+With the change made in memory through the debugger, and again with it made in `Disk.img`,
+Phira ran ten minutes of the same scripted play twice, still running at the end.
+
+Not checked: other OpenGL ES apps that make mipmaps, other GPUs, and the iPad mini. On an iPhone
+Duo (iOS 27.1) the instructions and the hash were found, but that phone was not started with the
+change. Phira's missing letters are a separate fault and remain.
 
 ## Flutter apps' black shapes: fixed in 0.5.53
 

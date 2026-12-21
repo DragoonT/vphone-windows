@@ -219,6 +219,16 @@ archive or later gets the same change by itself at its first start (the window's
 `OpenGL ES is on from the next start of this phone`); OpenGL ES works from its second start. See [Compatibility](../compatibility.md#why-opengl-es-fails) for
 what was checked and what remains open.
 
+## An OpenGL ES app closes by itself after some minutes
+
+On a phone made before 0.5.58, an OpenGL ES app or game that makes mipmaps for small textures can
+close by itself; Phira did after about seven minutes. Its crash report says "Trying to recursively
+lock an os_unfair_lock" in `glDeleteTextures_Exec` or another GL call. Choose
+**Phone > Fix OpenGL ES mipmaps...** and answer Yes: the phone shuts down, gets the fix at its
+next start (the launcher shows `Making the OpenGL ES mipmap fix in this phone`) and starts again.
+A phone made with 0.5.58 or later has the fix from its first start. See
+[Compatibility](../compatibility.md#phiras-crash-fixed-in-0558).
+
 ## The maker stops with "the SSH ramdisk did not answer in 30 min"
 
 With the tools archives of 0.5.32 to 0.5.35 this happened to every new phone: the kernel patch

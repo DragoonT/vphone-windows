@@ -20,6 +20,7 @@ param(
 $ErrorActionPreference = 'Stop'
 . (Join-Path $PSScriptRoot 'vphone-transfer-ui.ps1')
 . (Join-Path $PSScriptRoot 'vphone-devices.ps1')
+. (Join-Path $PSScriptRoot 'vphone-glfix.ps1')
 # Resolve development defaults only; explicit paths retain their existing meaning.
 if (-not $PSBoundParameters.ContainsKey('Qemu') -and -not (Test-Path -LiteralPath $Qemu -PathType Leaf)) {
     foreach ($relative in '..\_work\qemu-vphone\build-opt\qemu-system-aarch64.exe', '..\_work\qemu-vphone\build\qemu-system-aarch64.exe') {
@@ -628,6 +629,35 @@ try {
         ForEach-Object { Remove-Item -LiteralPath $_.FullName -Force }
 } catch { }
 $env:Path = "$Dlls;$env:Path"
+
+# The OpenGL ES mipmap fix (vphone-glfix.ps1) is made here, once, while the phone is off: the
+# maker asks for it in a new phone, and Phone > Fix OpenGL ES mipmaps... in an older one.
+if (Test-Path -LiteralPath (Join-Path $VM '.gles-mipmap-pending')) {
+    $fixNote = $null
+    if ($Gui) {
+        Add-Type -AssemblyName System.Windows.Forms, System.Drawing
+        $fixForm = New-Object Windows.Forms.Form
+        $fixForm.Text = 'vphone-windows'; $fixForm.StartPosition = 'CenterScreen'; $fixForm.FormBorderStyle = 'FixedDialog'
+        $fixForm.ControlBox = $false; $fixForm.Font = New-Object Drawing.Font('Segoe UI', 10); $fixForm.AutoScaleMode = 'Dpi'
+        $fixForm.ClientSize = New-Object Drawing.Size(460, 90)
+        $fixLabel = New-Object Windows.Forms.Label; $fixLabel.Dock = 'Fill'; $fixLabel.Padding = New-Object Windows.Forms.Padding(14)
+        $fixLabel.Text = 'Making the OpenGL ES mipmap fix in this phone (once; about a minute)...'
+        $fixForm.Controls.Add($fixLabel); $fixForm.Show(); [Windows.Forms.Application]::DoEvents()
+        $fixShown = -1
+        try {
+            $fixNote = Repair-VphoneGLMipmaps $VM -Progress {
+                param($x)
+                $pct = [int][math]::Floor(100 * $x)
+                if ($pct -ne $fixShown) { $script:fixShown = $pct; $fixLabel.Text = "Making the OpenGL ES mipmap fix in this phone (once): $pct%"; [Windows.Forms.Application]::DoEvents() }
+            }
+        } finally { $fixForm.Close(); $fixForm.Dispose() }
+        if ($fixNote -match 'not made') { Show-Note $fixNote 'Warning' }
+    } else {
+        "Making the OpenGL ES mipmap fix in this phone (once; about a minute)..."
+        $fixNote = Repair-VphoneGLMipmaps $VM
+        $fixNote
+    }
+}
 
 # AMD graphics: with the pixel interlock the driver hangs on the first passes that use it and the
 # device is lost (issue 12; an RX 9070 XT reached the Home Screen for the first time with it off,
