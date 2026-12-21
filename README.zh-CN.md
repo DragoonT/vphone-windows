@@ -17,7 +17,7 @@
   <sub>上:iPhone 16;下:iPhone Duo,折叠和展开。<a href="https://atomsprout.com/vphone-windows/">网站上有更多截图</a>。</sub>
 </p>
 
-> **状态:0.5.56 (2026-12-21),早期可行性验证。** 目前只在一台机器上能启动、能用。模拟器有安装包,但手机镜像仍要自己做。速度不快,只测了几个小时。使用前请先看[能做什么](#能做什么)和[已知限制](#已知限制)。
+> **状态:0.5.57 (2026-12-21),早期可行性验证。** 目前只在一台机器上能启动、能用。模拟器有安装包,但手机镜像仍要自己做。速度不快,只测了几个小时。使用前请先看[能做什么](#能做什么)和[已知限制](#已知限制)。
 
 ## 这是什么
 
@@ -324,6 +324,7 @@ powershell -NoProfile -ExecutionPolicy Bypass -File installer\build.ps1
 - **0.5.54,已完成:** 窗口、启动器、手机导入导出和工具占用的 CPU 和内存更少了(来自贡献者的 pull request)。在测试电脑上,手机闲着时窗口一分钟用 78 ms CPU,之前是 625 ms。
 - **0.5.55,已完成:** iPhone 16 打开时带手机外框,外框用的是 OpenFrames 的 CC0 图,有六种颜色,也可以在菜单里换回普通窗口(来自贡献者的 pull request,issue 43)。
 - **0.5.56,已完成:** 七个免费游戏各用脚本触控玩了十分钟,结果列在 [Compatibility](docs/compatibility.md#games-played-ten-minutes-each-on-0555)。Foxwick 和 DevilutionX 约 59 帧/秒;Phira 在 iOS 的 OpenGL ES 引擎里崩溃了。
+- **0.5.57,已完成:** 做手机时,往手机里复制 iOS 文件的那一段很久没有输出;现在每五分钟报一次已经写了多少,看起来不再像卡住了(issue 61)。
 - **接下来:** 见路线图;ETPad 的黑色场景和 Phira 只在有新线索时再看。
 
 不在计划内:登录 Apple ID、App Store、iMessage。虚拟手机过不了苹果的设备验证,目前没有可行的办法。

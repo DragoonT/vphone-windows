@@ -43,12 +43,43 @@ function Quote-Bash([string]$Text) {
 # $QuietSeconds, the status line says so and what to do, and a report is saved while the run is still
 # alive: Cancel may have to end this script by force, and then nothing after it runs. The note is
 # repeated every $QuietSeconds for as long as nothing else is written.
+# Bytes written so far by the firmware install (vphone-cli cfw install), or -1 when it is not running.
+# After its two loop devices it copies iOS's files from the cryptex images into the phone over sshfs
+# and prints nothing until the copy ends: about 23 minutes on the test PC, well over 45 on slower
+# links (issue #61). The process runs as root, so /proc/PID/io is read as root.
+function Get-CfwWritten {
+    $probe = 'n=-1; for p in $(pgrep -f "vphone-cli [c]fw install"); do w=$(sed -n "s/^wchar: //p" /proc/$p/io 2>/dev/null); [ -n "$w" ] && [ "$w" -gt "$n" ] && n=$w; done; echo $n'
+    # Windows PowerShell 5.1 passes inner double quotes to wsl.exe badly: send the script as base64.
+    $encoded = [Convert]::ToBase64String([Text.Encoding]::UTF8.GetBytes($probe))
+    try {
+        $out = (& wsl.exe @wslDistro -u root -- sh -c "echo $encoded | base64 -d | sh" 2>$null) -join ''
+        $value = 0L
+        if ([long]::TryParse($out.Trim(), [ref]$value)) { return $value }
+    } catch {}
+    return -1L
+}
 function Wait-QuietNotes([Diagnostics.Process]$Process) {
     $silentStart = $null; $ownWrite = $null
+    $probeAt = [datetime]::MinValue; $lastWritten = -1L
     while (-not $Process.WaitForExit($QuietPollMs)) {
         try {
             if (-not [IO.File]::Exists($Log)) { continue }
             $mtime = [IO.File]::GetLastWriteTime($Log)
+            # Every 5 minutes of quiet: if the firmware install wrote more since the last look, say how
+            # much. A line is written only when the number grew, so a copy that really stopped still
+            # reaches the quiet note below.
+            $now = [datetime]::Now
+            if (($now - $mtime).TotalSeconds -ge 300 -and ($now - $probeAt).TotalSeconds -ge 300) {
+                $probeAt = $now
+                $written = Get-CfwWritten
+                if ($written -gt $lastWritten -and $written -gt 0) {
+                    if ($lastWritten -ge 0) {
+                        Write-ProgressLine ('PROGRESS Copying iOS''s files into the phone: {0:N1} GB written so far. This part prints nothing else until it ends (about 25 minutes on the test PC; longer on slower PCs).' -f ($written / 1GB))
+                        $mtime = [IO.File]::GetLastWriteTime($Log)
+                    }
+                    $lastWritten = $written
+                }
+            }
             if (([datetime]::Now - $mtime).TotalSeconds -lt $QuietSeconds) { continue }
             # Our own note is the last write while nothing else has been written since.
             if ($null -eq $silentStart -or $mtime -ne $ownWrite) { $silentStart = $mtime }

@@ -2,6 +2,18 @@
 
 ## Unreleased
 
+## 0.5.57 — 2026-12-21
+
+### Changed
+
+- Phone maker: in the cfw step, the firmware install copies iOS's files into the phone and prints
+  nothing for a long time (about 23 minutes on the test PC; issue 61 waited more than 45 minutes
+  on a Ryzen 7 3800X and looked stuck). Every five minutes of quiet the maker now reads how much
+  that install has written and, while the number grows, says so: "Copying iOS's files into the
+  phone: N GB written so far". The "has written nothing" note and the report then come only when
+  the copy really stops growing. Checked with a stand-in process in WSL that kept writing; a
+  full phone was not made again for this release.
+
 ## 0.5.56 — 2026-12-21
 
 ### Documentation

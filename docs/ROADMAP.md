@@ -16,7 +16,7 @@ so stability and speed in use come first; making a phone gets fixes when reports
 Each milestone below is a version with a goal, a way to tell it is done, and a list of open
 tasks. Dates are not promised. Tick marks show what is done.
 
-## Where it stands (0.5.56, 2026-12-21)
+## Where it stands (0.5.57, 2026-12-21)
 
 What there is now, beside the numbers below (which are from 0.5.10 and were not measured again):
 
@@ -74,11 +74,14 @@ have, when a reporter has tried it. 0.5.x only: 0.6.0 waits for the owner's word
 | 0.5.54 | Less CPU and memory in the window and tools (pull request 59; released 2026-12-20) | Merged with one fix: the window handles the emulator's replies again. The window used 78 ms of CPU in 60 s of idle, 625 ms with 0.5.53; a phone exported and imported byte-identical; smoke test PASS |
 | 0.5.55 | The window looks like a device (issue 43; pull request 60; released 2026-12-20) | A contributor's pull request: an iPhone 16 opens in the CC0 [OpenFrames](https://github.com/ethylene-glycol/openframes) frame, six colours, the plain window as a menu choice, resizing from the frame's edges. Merged with two fixes: the window no longer grows when the picture turns, and the saved size is kept per model. The iPhone Duo's frame and the side buttons as hit areas are not done |
 | 0.5.56 | A games table (released 2026-12-21) | Seven free games and the LÖVE template, ten minutes each with scripted touch on the installed 0.5.55; see [compatibility.md](compatibility.md#games-played-ten-minutes-each-on-0555). Foxwick and DevilutionX at 59 frames/s, Grimoji 33, ETPad 51 with its world black; Phira crashed in iOS's OpenGL ES engine. Nobody played by hand; sound not judged |
-| Then | ETPad and Phira again | Only with a new lead: ETPad's textures are already black when the game hands them over (lost on the guest CPU), Phira's glyph cache keeps missing. See [compatibility.md](compatibility.md#etpad-and-phira-what-was-found) |
+| 0.5.57 | The maker's quiet copy says how far it is (issue 61; released 2026-12-21) | In the cfw step the firmware install copies iOS's files into the phone and printed nothing for about 23 minutes on the test PC; a reporter's Ryzen 7 3800X passed 45 minutes and looked stuck. Every five minutes of quiet the maker reads how much the install has written and says so while it grows. Checked with a stand-in process in WSL; a full phone was not made again. The reporter was asked to let it run and to update |
+| 0.5.58 | Phira's crash | The crash in `glDeleteTextures` inside iOS's OpenGL ES engine (after 7 min 19 s in the games table) made again and looked into for at most two days: whether our graphics translation sets it off. If not fixed, what was found goes into [compatibility.md](compatibility.md) |
+| 0.5.59 | The game closest to playable | Grimoji (33 frames/s) or Foxwick profiled for where its frame time goes; taps in a turned iPhone 16 window checked |
+| Then | ETPad, and Phira's letters | Only with a new lead: ETPad's textures are already black when the game hands them over (lost on the guest CPU), Phira's glyph cache keeps missing. See [compatibility.md](compatibility.md#etpad-and-phira-what-was-found) |
 | Then | Smaller things | A game controller tried with real hardware; one of the games closest to playable profiled |
 
 Waiting for reporters: issue 52 (Intel Arc; no Intel card here), issue 56 and issue 58 (logs
-asked for on 2026-12-20). AMD and Intel cards are checked only by reporters.
+asked for on 2026-12-20), issue 61 (asked on 2026-12-21 to let the copy run and to update). AMD and Intel cards are checked only by reporters.
 
 Kept aside: the start from a saved state (set aside 2026-12-12), Apple Watch (2026-12-10), and a
 faster memory path in the translator (months of work for an unmeasured gain). Details of each
@@ -192,6 +195,7 @@ speed and games.
 | 0.5.54 | Less CPU and memory (released) | A contributor's pull request 59, merged with one fix to the window's control replies. Idle window CPU 78 ms in 60 s (625 ms before); export and import byte-identical. The transfer and maker windows and Game controls were not clicked through |
 | 0.5.55 | iPhone 16 device frame (released) | A contributor's pull request 60 (issue 43), merged with fixes for growth on rotation and the saved size. Rotation, colours, the classic window, an edge resize and Game controls checked on NVIDIA; real mouse taps in the frame not tried here |
 | 0.5.56 | Games table (released) | Ten minutes each with scripted touch: six ran the whole time, Phira crashed in `glDeleteTextures` inside iOS's OpenGL ES engine |
+| 0.5.57 | The maker's quiet copy (released) | The cfw step's long copy into the phone reports how much it has written every five minutes (issue 61). Checked with a stand-in process; no full phone made again |
 | Next | See [Next versions](#next-versions-planned-2026-12-13) | ETPad and Phira only with a new lead; the iPhone Duo's frame |
 | Later | Apple TV | Experiments first; see below |
 
