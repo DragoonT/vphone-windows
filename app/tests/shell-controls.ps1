@@ -3,6 +3,7 @@ $ErrorActionPreference = 'Stop'
 Add-Type -AssemblyName System.Windows.Forms, System.Drawing
 Add-Type 'using System; namespace VPhone { public static class Win { public static bool SetWindowPos(IntPtr h, IntPtr after, int x, int y, int w, int hh, uint flags) { return true; } } }'
 $root = Split-Path $PSScriptRoot -Parent
+Add-Type -Path (Join-Path $root 'vphone-window-control.cs') -ReferencedAssemblies System.Windows.Forms, System.Drawing
 $source = [IO.File]::ReadAllText((Join-Path $root 'vphone-ctl.ps1'))
 $tokens = $null; $errors = $null
 $ast = [Management.Automation.Language.Parser]::ParseInput($source, [ref]$tokens, [ref]$errors)
@@ -16,7 +17,7 @@ function Handler([string]$Object, [string]$Event) {
     if (-not $node) { throw "Missing handler $Object $Event" }
     $node.Arguments[0].Expression.ScriptBlock.EndBlock.Extent.Text
 }
-$st = @{ phone = [IntPtr]1; native = @(860, 1864); rotation = 0; windowConnected = $true; profiles = @(); profile = $null }
+$st = @{ phone = [IntPtr]1; native = @(860, 1864); rotation = 0; windowConnected = $true; profiles = @(); profile = $null; framed = $false }
 $st.requests = New-Object 'Collections.Generic.Queue[object]'
 $st.control = New-Object PSObject -Property @{ Replies = (New-Object 'Collections.Concurrent.ConcurrentQueue[string]'); Sent = (New-Object Collections.ArrayList) }
 $st.control | Add-Member ScriptMethod Send { param($line) [void]$this.Sent.Add($line); return $true }
@@ -39,7 +40,7 @@ try {
     if ($st.profiles.Count -ne 2) { throw 'Examples not discovered' }
     $st.profiles[0].PerformClick()
     if ($st.requests.Count -ne 1 -or $st.control.Sent[0] -notlike 'keymap *') { throw 'Profile click closure failed' }
-    Invoke-Expression (Assignment 'chrome'); Invoke-Expression (Assignment 'setScale'); Invoke-Expression (Assignment 'place')
+    Invoke-Expression (Assignment 'chrome'); Invoke-Expression (Assignment 'frameRect'); Invoke-Expression (Assignment 'pictureSize'); Invoke-Expression (Assignment 'fitScale'); Invoke-Expression (Assignment 'zoomReference'); Invoke-Expression (Assignment 'updateZoom'); Invoke-Expression (Assignment 'setScale'); Invoke-Expression (Assignment 'place')
     & $setScale 0.3; $f.PerformLayout()
     $scale = $view.ClientSize.Height / [double]$st.native[1]
     $tick = [scriptblock]::Create((Handler 'controlTimer' 'Add_Tick')).GetNewClosure()
@@ -70,5 +71,16 @@ try {
     if ($st.syncControl -or $st.requests.Count -ne 1) { throw 'Did not synchronise rotation after picture adoption' }
     $st.control.Replies.Enqueue('shown 860 1864'); & $tick
     if ($st.requests.Count -or $st.native[0] -ne 860) { throw 'Portrait return failed' }
+    foreach ($mode in 'fit', 'actual') {
+        $st.zoomMode = $mode
+        foreach ($fraction in 1.0, 0.75, 0.5) {
+            & $setScale ($fraction * (& $zoomReference))
+            $f.PerformLayout()
+            & $updateZoom
+            if ($zoom.Text -ne (([int](100 * $fraction)).ToString() + '%')) {
+                throw "Incorrect zoom for $mode at $fraction"
+            }
+        }
+    }
     'Hidden shell logic: profile closures, success/error/off/reload, startup sync, portrait/landscape scale, fit and zoom passed'
 } finally { $f.Dispose() }
