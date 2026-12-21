@@ -6,6 +6,22 @@ Start **vphone-windows** from the Start menu. Click to tap, drag to swipe, and h
 
 ![Settings in the Windows window](../images/window-settings.png)
 
+For iPhone 16, the window starts with a Black device frame around the live screen. A rounded
+title bar sits above the phone and a status bar sits below it. The title bar shows the iOS
+version on the left and **iPhone 16** in the center. Drag the title bar to move the
+window. Drag the edges of the window or the phone frame to resize it; the picture keeps its
+shape. Click its menu button to open a drop-down with **Phone**, **View** and **Help**. Use **View > Frame color** to choose Black, Red,
+Pink, Teal, Ultramarine or White. **View > Classic window** returns to the previous layout;
+**View > iPhone 16 frame** switches back. The view and color are remembered between starts.
+Other phone models keep the classic window. The frame artwork comes from
+[OpenFrames](https://github.com/ethylene-glycol/openframes) under CC0.
+The frame was checked with a booted iPhone 16 on Windows on 2026-12-20: the Home Screen drew
+inside the frame. Dragging a frame edge and the title-bar edge resized the window, and the
+frame followed. Focusing the Home Screen kept the rounded corners. The title bar showed the
+iOS version on the left and iPhone 16 in the center. The menu button opened Phone, View and
+Help, and after a click elsewhere it had no border lines. Menu items were not clicked.
+Classic-window resize, rotation, and the other frame colors were not rechecked.
+
 ## Phone menu
 
 | Item | Shortcut | Action |
@@ -107,7 +123,10 @@ mini goes to landscape. See [Rotation and pinch](game-controls.md#rotation-and-p
 
 Rotation turns the picture only; iOS is not told to turn. Use it for games that draw in landscape.
 
-The shell limits the size to the screen's working area. You can also drag the window edges; the picture scales with it. The window initially leaves part of the screen free. The status bar shows zoom along with startup state, action results and install progress.
+The shell limits the size to the current monitor's working area. **Fit to screen** and **Actual size**
+each set a 100% reference. Actual size uses the guest's pixel dimensions when they fit. **75%**
+and **50%** resize the picture relative to the last reference you selected. The status bar updates
+when you drag a window edge.
 
 ## Help menu
 
