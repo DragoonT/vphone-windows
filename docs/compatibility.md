@@ -262,6 +262,37 @@ about 50 seconds later. No game was played and no game data was added.
 All nine were still running at the end of their minute. The black shapes in Block Drop and
 Grimoji look like ETPad's black surfaces (see below), but that was not looked into.
 
+## Games played ten minutes each on 0.5.55
+
+2026-12-20 and 2026-12-21, the installed 0.5.55 (emulator as in 0.5.53), the iPhone 16 on iOS
+27.0.1 made with 0.5.36, same PC and NVIDIA GPU, in the device frame. Every game is free and its
+author's own unencrypted `.ipa`; none came from the App Store. Each was played for ten minutes
+by a script that sends touches through the control service: taps, drags and held touches on the
+game's own controls, a few hundred in all, chosen at random. Nobody played by hand, so the
+results say whether a game keeps running and drawing under touch, not how well it plays.
+"Frames/s" is what the guest sent to the window, from the host's count once a second, median and
+slowest tenth; a game that redraws only when something changes sends few. Guest CPUs and memory
+are the game's own process, from the phone. Sound was not judged in any of them.
+
+| Game | Version | Ten minutes | Frames/s (median, slowest tenth) | Guest CPUs, memory | What happened |
+|---|---|---|---|---|---|
+| [Foxwick](https://github.com/atomsprout/foxwick-release) (free) | 1.9 (25) | ran | 59, 52 | 0.54, 71 MB | Play, a class and stage 1. The character moved with the on-screen stick and attacked the enemies, fell before five minutes, and the rest was the "You Fell" screen. |
+| [DevilutionX](https://github.com/diasurgical/DevilutionX) with the shareware `spawn.mpq` | 1.5.5 | ran | 59, 56 | 1.44, 64 MB | A new Warrior in the town (single player, Normal). The stick and buttons answered: the inventory opened and a potion was used. The character stayed near where it started; no dungeon. |
+| Grimoji | 0.4.3 | ran | 33, 28 | 1.99, 180 MB | Random swaps on the board finished level 1; it then stayed on level 2's booster screen. Fire and rock draw in colour since 0.5.53. |
+| Block Drop | 1.0.82 | ran | 2, 1 | 0.19, 85 MB | Pieces moved, turned and dropped; games ended and "Play Again" started new ones. It redraws only when a piece moves, hence the low count. |
+| LÖVE template | 0.1.2 | ran | 119, 115 | 0.76, 225 MB | Not a game: the night forest scene, with taps on it. |
+| [ETPad](https://github.com/chrissotraidis/etpad) with its free data | 0.1.1 | ran | 51, 35 | 1.21, 1016 MB | Practice with Bots, joined the Allies as a soldier. Moving, turning and firing worked (the ammunition went from 30 to 1), but the world is black, as found before ([below](#etpad-and-phira-what-was-found)); not playable. |
+| [Phira](https://github.com/TeamFlos/phira) | 0.6.7 | **crashed after 7 min 19 s** | 115, 99 | 0.49, 309 MB | Taps on its menus (no chart was played; letters are still missing). It crashed in iOS's OpenGL ES engine: `glDeleteTextures_Exec` stopped on "Trying to recursively lock an os_unfair_lock", called from Phira's drawing through `GLKView`. Not looked into. |
+
+From earlier passes, not played again here (their `.ipa` files were no longer on the PC):
+[osu!](#osu-in-play) 2026.1204.0 finished its tutorial level at a median of 54 frames/s in 0.5.2;
+[ClassiCube](https://www.classicube.net/) 1.3.9 opened a generated world at 115 to 120 frames/s
+in 0.5.32; [OpenTTDPad](https://github.com/chrissotraidis/OpenTTDPad) 0.2.1 showed its title
+screen at 55 frames/s in 0.5.31 (see [Seven more games](#seven-more-games-on-0531)).
+
+Not tried: a person playing, sound, a game controller, other GPUs, the iPhone Duo or the iPad
+mini, and longer than ten minutes.
+
 ## Flutter apps' black shapes: fixed in 0.5.53
 
 Looked into and fixed on 2026-12-20, on the same PC and iPhone 16 (iOS 27.0.1). Block Drop and

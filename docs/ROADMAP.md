@@ -16,7 +16,7 @@ so stability and speed in use come first; making a phone gets fixes when reports
 Each milestone below is a version with a goal, a way to tell it is done, and a list of open
 tasks. Dates are not promised. Tick marks show what is done.
 
-## Where it stands (0.5.55, 2026-12-20)
+## Where it stands (0.5.56, 2026-12-21)
 
 What there is now, beside the numbers below (which are from 0.5.10 and were not measured again):
 
@@ -73,7 +73,7 @@ have, when a reporter has tried it. 0.5.x only: 0.6.0 waits for the owner's word
 | 0.5.53 | Flutter apps draw their colours (released 2026-12-20) | Block Drop's pieces and Grimoji's fire and rock tiles draw in colour instead of solid black, on NVIDIA. Both are Flutter apps, as is the app with purple blocks on an Intel Arc (issue 52), so this is likely one fault in how Flutter's Metal drawing is translated, not ETPad's. Same method as for ETPad: the shader-replacement and upload log first, then at most three days. If not fixed, what was found goes into [compatibility.md](compatibility.md) and the issue 52 reporter is asked to retry when it is |
 | 0.5.54 | Less CPU and memory in the window and tools (pull request 59; released 2026-12-20) | Merged with one fix: the window handles the emulator's replies again. The window used 78 ms of CPU in 60 s of idle, 625 ms with 0.5.53; a phone exported and imported byte-identical; smoke test PASS |
 | 0.5.55 | The window looks like a device (issue 43; pull request 60; released 2026-12-20) | A contributor's pull request: an iPhone 16 opens in the CC0 [OpenFrames](https://github.com/ethylene-glycol/openframes) frame, six colours, the plain window as a menu choice, resizing from the frame's edges. Merged with two fixes: the window no longer grows when the picture turns, and the saved size is kept per model. The iPhone Duo's frame and the side buttons as hit areas are not done |
-| 0.5.56 | A games table | The free, unencrypted games already tried (Foxwick, Block Drop, Grimoji, ClassiCube, OpenTTDPad, ETPad with its free data, the LÖVE template) and others their authors publish, played ten to fifteen minutes each with touch: what works, frame rate, crashes, sound. No App Store copies |
+| 0.5.56 | A games table (released 2026-12-21) | Seven free games and the LÖVE template, ten minutes each with scripted touch on the installed 0.5.55; see [compatibility.md](compatibility.md#games-played-ten-minutes-each-on-0555). Foxwick and DevilutionX at 59 frames/s, Grimoji 33, ETPad 51 with its world black; Phira crashed in iOS's OpenGL ES engine. Nobody played by hand; sound not judged |
 | Then | ETPad and Phira again | Only with a new lead: ETPad's textures are already black when the game hands them over (lost on the guest CPU), Phira's glyph cache keeps missing. See [compatibility.md](compatibility.md#etpad-and-phira-what-was-found) |
 | Then | Smaller things | A game controller tried with real hardware; one of the games closest to playable profiled |
 
@@ -191,7 +191,8 @@ speed and games.
 | 0.5.53 | Flutter colours (released) | Block Drop's pieces and Grimoji's fire and rock tiles draw in colour: metal2vulkan bounded the buffer of Impeller's gradient stops to the one stop its shaders declare. Found in a day with the shader dump and replacement. On NVIDIA only; issue 52's Intel Arc not tried |
 | 0.5.54 | Less CPU and memory (released) | A contributor's pull request 59, merged with one fix to the window's control replies. Idle window CPU 78 ms in 60 s (625 ms before); export and import byte-identical. The transfer and maker windows and Game controls were not clicked through |
 | 0.5.55 | iPhone 16 device frame (released) | A contributor's pull request 60 (issue 43), merged with fixes for growth on rotation and the saved size. Rotation, colours, the classic window, an edge resize and Game controls checked on NVIDIA; real mouse taps in the frame not tried here |
-| Next | See [Next versions](#next-versions-planned-2026-12-13) | A games table |
+| 0.5.56 | Games table (released) | Ten minutes each with scripted touch: six ran the whole time, Phira crashed in `glDeleteTextures` inside iOS's OpenGL ES engine |
+| Next | See [Next versions](#next-versions-planned-2026-12-13) | ETPad and Phira only with a new lead; the iPhone Duo's frame |
 | Later | Apple TV | Experiments first; see below |
 
 On 2026-12-08, 0.5.7 was put before faster creation: most recent reports are about phones that

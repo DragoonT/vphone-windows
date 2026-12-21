@@ -2,6 +2,25 @@
 
 ## Unreleased
 
+## 0.5.56 — 2026-12-21
+
+### Documentation
+
+- A games table in [Compatibility](https://atomsprout.com/vphone-windows/docs/compatibility#games-played-ten-minutes-each-on-0555):
+  seven free games and the LÖVE template, each played for ten minutes by a script sending touches
+  through the control service, on the installed 0.5.55 with the iPhone 16 (iOS 27.0.1) on the
+  NVIDIA test PC, 2026-12-20 and 2026-12-21. Foxwick and DevilutionX (shareware data) ran at a
+  median of 59 frames/s, Grimoji at 33 (it finished level 1), ETPad at 51 with its world still
+  black; Block Drop and the LÖVE template ran without fault. Phira crashed after 7 min 19 s inside
+  iOS's OpenGL ES engine (`glDeleteTextures`); not looked into. Sound was not judged and nobody
+  played by hand.
+
+### Not changed
+
+- The app is 0.5.55's apart from its version number; the emulator is 0.5.53's, and the maker
+  keeps 0.5.52's WSL tools archive.
+- The installed 0.5.56, `tools/smoke.py` with Settings and Foxwick: PASS; iOS answered after 97 s.
+
 ## 0.5.55 — 2026-12-20
 
 ### Added

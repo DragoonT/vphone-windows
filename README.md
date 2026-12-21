@@ -18,7 +18,7 @@ rendered by the host GPU.
   <sub>iPhone 16 (top) and iPhone Duo, folded and unfolded (bottom). <a href="https://atomsprout.com/vphone-windows/">More on the site</a>.</sub>
 </p>
 
-> **Status: 0.5.55 (2026-12-20), early proof of feasibility.** It boots and is usable on one machine. There is
+> **Status: 0.5.56 (2026-12-21), early proof of feasibility.** It boots and is usable on one machine. There is
 > an installer for the emulator, but you still make the phone image yourself. It is not fast and
 > has had only a few hours of testing. See [What works](#what-works) and
 > [Known limits](#known-limits) before expecting anything.
@@ -517,8 +517,10 @@ The plan, with what is realistic and the open tasks for each version, is in
   test PC, 625 ms before.
 - **0.5.55, done:** an iPhone 16 opens in a device frame drawn from the CC0 OpenFrames artwork,
   with six colours and the plain window as a menu choice (a contributor's pull request, issue 43).
-- **Next** (planned 2026-12-20; details in the roadmap): 0.5.56 a table of free games played ten
-  to fifteen minutes each.
+- **0.5.56, done:** a table of seven free games played ten minutes each by a script with touch,
+  in [Compatibility](docs/compatibility.md#games-played-ten-minutes-each-on-0555). Foxwick and
+  DevilutionX ran at about 59 frames/s; Phira crashed in iOS's OpenGL ES engine.
+- **Next:** see the roadmap; ETPad's black world and Phira only with a new lead.
 
 Not planned: Apple ID sign-in, the App Store and iMessage. A virtual phone does not pass
 Apple's device check and no workable route is known.
