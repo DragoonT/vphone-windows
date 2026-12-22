@@ -2,6 +2,8 @@
 
 ## Unreleased
 
+## 0.5.60 — 2026-12-21
+
 ### Fixed
 
 - The emulator kept every network connection made to it open after it was closed. Each request

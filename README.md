@@ -18,7 +18,7 @@ rendered by the host GPU.
   <sub>iPhone 16 (top) and iPhone Duo, folded and unfolded (bottom). <a href="https://atomsprout.com/vphone-windows/">More on the site</a>.</sub>
 </p>
 
-> **Status: 0.5.59 (2026-12-21), early proof of feasibility.** It boots and is usable on one machine. There is
+> **Status: 0.5.60 (2026-12-21), early proof of feasibility.** It boots and is usable on one machine. There is
 > an installer for the emulator, but you still make the phone image yourself. It is not fast and
 > has had only a few hours of testing. See [What works](#what-works) and
 > [Known limits](#known-limits) before expecting anything.
@@ -526,6 +526,10 @@ The plan, with what is realistic and the open tasks for each version, is in
   mipmaps (Phira did after about seven minutes).
 - **0.5.59, done:** a phone made before 0.5.58 gets that fix by itself at its first start with
   0.5.59, and the fix's progress window now shows when the app is started from the Start menu.
+- **0.5.60, done:** stability. The emulator no longer keeps every closed connection open (about
+  60 socket handles a minute during scripted play), shutting down or restarting Windows waits
+  while iOS shuts down cleanly, a drive with less than 10 GB free is named at the start, and a
+  hung vphoned at a start is named with the way out (iOS's own Settings > General > Shut Down).
 - **Next:** see the roadmap; ETPad's black world and Phira's letters only with a new lead.
 
 Not planned: Apple ID sign-in, the App Store and iMessage. A virtual phone does not pass

@@ -30,7 +30,7 @@ here on their own: they are no longer merged with upstream, and a fix from upstr
 hand where it applies. The QEMU fork's upstreams have nothing newer than our pin. Checked on
 2026-12-12.
 
-For 0.5.60 (2026-12-22), qemu-vphone is pinned at `b960f23`, "win32: closing a socket closes
+For 0.5.60 (2026-12-21), qemu-vphone is pinned at `b960f23`, "win32: closing a socket closes
 it", on top of `43f3f0a`: QEMU's Windows socket close put the handle's flags back with the wrong
 mask, so the handle stayed protected from closing and every closed connection stayed open. With
 it, 100 control requests left no socket handles behind (before, each left one), and 20 of 21
