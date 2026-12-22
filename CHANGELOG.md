@@ -2,6 +2,38 @@
 
 ## Unreleased
 
+## 0.5.59 — 2026-12-21
+
+### Changed
+
+- The OpenGL ES mipmap fix of 0.5.58 (Phira's crash) is made by itself in a phone made before
+  0.5.58: there is nothing to choose. At a phone's first start with 0.5.59 the launcher searches
+  its disk once (about a minute, with a progress window) and makes the fix if the phone needs it.
+  It keeps the outcome in `.gles-mipmap-checked` in the phone folder, or the reason in
+  `.gles-mipmap-failed`, and does not search that disk again. A phone fixed with 0.5.58 is searched
+  once more and recorded as having the fix. A disk that another program holds open is tried again
+  at the next start. **Phone > Fix OpenGL ES mipmaps...** stays, to make the fix again, for
+  example after it failed.
+
+### Fixed
+
+- The progress window of the OpenGL ES mipmap fix did not appear when vphone-windows was started
+  from the Start menu: the launcher runs in a hidden PowerShell window, and the first window it
+  showed took that hidden state, so the phone seemed to take a minute longer to start with nothing
+  on screen. The window now shows, as the phone list already did.
+
+Checked on the test PC on 2026-12-21 with the installed app:
+- An iPhone Duo with iOS 27.1, made before 0.5.58, got the fix by itself at its first start (the
+  outcome file says `patched`). Phira then ran ten minutes of scripted play (242 actions), still
+  running at the end, with no crash lines.
+- An iPhone 16 already fixed with 0.5.58 was searched once and recorded as `already`.
+- With the fix asked for again, the launcher started as the Start menu starts it showed the
+  progress window, read through Windows UI Automation, from 6% to 100% in about 41 s; then the
+  phone started.
+- The menu item itself was still not clicked: UI Automation does not reach that menu and keys
+  sent to the window did not arrive. Its request file and the restart after it were checked as
+  described above.
+
 ## 0.5.58 — 2026-12-21
 
 ### Fixed

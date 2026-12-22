@@ -18,7 +18,7 @@ rendered by the host GPU.
   <sub>iPhone 16 (top) and iPhone Duo, folded and unfolded (bottom). <a href="https://atomsprout.com/vphone-windows/">More on the site</a>.</sub>
 </p>
 
-> **Status: 0.5.58 (2026-12-21), early proof of feasibility.** It boots and is usable on one machine. There is
+> **Status: 0.5.59 (2026-12-21), early proof of feasibility.** It boots and is usable on one machine. There is
 > an installer for the emulator, but you still make the phone image yourself. It is not fast and
 > has had only a few hours of testing. See [What works](#what-works) and
 > [Known limits](#known-limits) before expecting anything.
@@ -523,8 +523,9 @@ The plan, with what is realistic and the open tasks for each version, is in
 - **0.5.57, done:** while a phone is made, the quiet copy of iOS's files into the phone says
   every five minutes how much it has written, so it no longer looks stuck (issue 61).
 - **0.5.58, done:** OpenGL ES apps no longer close by themselves when they make a small texture's
-  mipmaps (Phira did after about seven minutes). An older phone gets the fix from
-  **Phone > Fix OpenGL ES mipmaps...**; a new phone has it from its first start.
+  mipmaps (Phira did after about seven minutes).
+- **0.5.59, done:** a phone made before 0.5.58 gets that fix by itself at its first start with
+  0.5.59, and the fix's progress window now shows when the app is started from the Start menu.
 - **Next:** see the roadmap; ETPad's black world and Phira's letters only with a new lead.
 
 Not planned: Apple ID sign-in, the App Store and iMessage. A virtual phone does not pass

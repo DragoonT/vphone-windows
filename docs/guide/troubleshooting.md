@@ -221,12 +221,14 @@ what was checked and what remains open.
 
 ## An OpenGL ES app closes by itself after some minutes
 
-On a phone made before 0.5.58, an OpenGL ES app or game that makes mipmaps for small textures can
-close by itself; Phira did after about seven minutes. Its crash report says "Trying to recursively
-lock an os_unfair_lock" in `glDeleteTextures_Exec` or another GL call. Choose
-**Phone > Fix OpenGL ES mipmaps...** and answer Yes: the phone shuts down, gets the fix at its
-next start (the launcher shows `Making the OpenGL ES mipmap fix in this phone`) and starts again.
-A phone made with 0.5.58 or later has the fix from its first start. See
+Before 0.5.58, an OpenGL ES app or game that makes mipmaps for small textures could close by
+itself; Phira did after about seven minutes. Its crash report says "Trying to recursively lock an
+os_unfair_lock" in `glDeleteTextures_Exec` or another GL call. From 0.5.59 the launcher makes the
+fix by itself at a phone's first start with that version (it shows
+`Making the OpenGL ES mipmap fix in this phone` for about a minute). If the app still closes this
+way, look for `.gles-mipmap-failed` in the phone folder: it holds the reason the fix was not made.
+**Phone > Fix OpenGL ES mipmaps...** tries again: the phone shuts down, gets the fix at its next
+start and starts again. See
 [Compatibility](../compatibility.md#phiras-crash-fixed-in-0558).
 
 ## The maker stops with "the SSH ramdisk did not answer in 30 min"

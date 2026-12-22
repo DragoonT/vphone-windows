@@ -630,9 +630,10 @@ try {
 } catch { }
 $env:Path = "$Dlls;$env:Path"
 
-# The OpenGL ES mipmap fix (vphone-glfix.ps1) is made here, once, while the phone is off: the
-# maker asks for it in a new phone, and Phone > Fix OpenGL ES mipmaps... in an older one.
-if (Test-Path -LiteralPath (Join-Path $VM '.gles-mipmap-pending')) {
+# The OpenGL ES mipmap fix (vphone-glfix.ps1) is made here, once, while the phone is off: in a new
+# phone, in an older phone at its first start with this version, and again after
+# Phone > Fix OpenGL ES mipmaps...
+if (Test-VphoneGLMipmapsWanted $VM) {
     $fixNote = $null
     if ($Gui) {
         Add-Type -AssemblyName System.Windows.Forms, System.Drawing
@@ -642,7 +643,8 @@ if (Test-Path -LiteralPath (Join-Path $VM '.gles-mipmap-pending')) {
         $fixForm.ClientSize = New-Object Drawing.Size(460, 90)
         $fixLabel = New-Object Windows.Forms.Label; $fixLabel.Dock = 'Fill'; $fixLabel.Padding = New-Object Windows.Forms.Padding(14)
         $fixLabel.Text = 'Making the OpenGL ES mipmap fix in this phone (once; about a minute)...'
-        $fixForm.Controls.Add($fixLabel); $fixForm.Show(); [Windows.Forms.Application]::DoEvents()
+        # The first window a process started hidden shows takes that hidden state (see the phone list).
+        $fixForm.Controls.Add($fixLabel); $fixForm.Show(); $fixForm.Hide(); $fixForm.Show(); [Windows.Forms.Application]::DoEvents()
         $fixShown = -1
         try {
             $fixNote = Repair-VphoneGLMipmaps $VM -Progress {

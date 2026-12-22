@@ -16,7 +16,7 @@ so stability and speed in use come first; making a phone gets fixes when reports
 Each milestone below is a version with a goal, a way to tell it is done, and a list of open
 tasks. Dates are not promised. Tick marks show what is done.
 
-## Where it stands (0.5.58, 2026-12-21)
+## Where it stands (0.5.59, 2026-12-21)
 
 What there is now, beside the numbers below (which are from 0.5.10 and were not measured again):
 
@@ -76,7 +76,8 @@ have, when a reporter has tried it. 0.5.x only: 0.6.0 waits for the owner's word
 | 0.5.56 | A games table (released 2026-12-21) | Seven free games and the LÖVE template, ten minutes each with scripted touch on the installed 0.5.55; see [compatibility.md](compatibility.md#games-played-ten-minutes-each-on-0555). Foxwick and DevilutionX at 59 frames/s, Grimoji 33, ETPad 51 with its world black; Phira crashed in iOS's OpenGL ES engine. Nobody played by hand; sound not judged |
 | 0.5.57 | The maker's quiet copy says how far it is (issue 61; released 2026-12-21) | In the cfw step the firmware install copies iOS's files into the phone and printed nothing for about 23 minutes on the test PC; a reporter's Ryzen 7 3800X passed 45 minutes and looked stuck. Every five minutes of quiet the maker reads how much the install has written and says so while it grows. Checked with a stand-in process in WSL; a full phone was not made again. The reporter was asked to let it run and to update |
 | 0.5.58 | Phira's crash (released 2026-12-21) | Made again in every scripted run and traced with QEMU's debugger stub: iOS's OpenGL ES renderer asks the paravirtual driver's textures `canGenerateMipmapLevels`, which they lack; the exception leaves GLEngine's lock held. Not our graphics translation. The launcher changes 8 bytes of the renderer in `Disk.img` (and the page's hash) while the phone is off: new phones at their first start, older ones from **Phone > Fix OpenGL ES mipmaps...**. Phira then ran ten minutes twice; see [compatibility.md](compatibility.md#phiras-crash-fixed-in-0558) |
-| 0.5.59 | The game closest to playable | Grimoji (33 frames/s) or Foxwick profiled for where its frame time goes; taps in a turned iPhone 16 window checked |
+| 0.5.59 | The mipmap fix by itself (released 2026-12-21) | A phone made before 0.5.58 gets the fix at its first start with 0.5.59, once; the outcome is kept in the phone folder. The fix's progress window had stayed hidden when the app was started from the Start menu; it shows now. An iPhone Duo (iOS 27.1) got the fix this way and Phira ran ten minutes on it. The menu item was still not clicked |
+| 0.5.60 | The game closest to playable | Grimoji (33 frames/s) or Foxwick profiled for where its frame time goes; taps in a turned iPhone 16 window checked |
 | Then | ETPad, and Phira's letters | Only with a new lead: ETPad's textures are already black when the game hands them over (lost on the guest CPU), Phira's glyph cache keeps missing. See [compatibility.md](compatibility.md#etpad-and-phira-what-was-found) |
 | Then | Smaller things | A game controller tried with real hardware; one of the games closest to playable profiled |
 
@@ -197,6 +198,7 @@ speed and games.
 | 0.5.56 | Games table (released) | Ten minutes each with scripted touch: six ran the whole time, Phira crashed in `glDeleteTextures` inside iOS's OpenGL ES engine |
 | 0.5.57 | The maker's quiet copy (released) | The cfw step's long copy into the phone reports how much it has written every five minutes (issue 61). Checked with a stand-in process; no full phone made again |
 | 0.5.58 | Phira's crash fixed (released) | OpenGL ES mipmaps always on the GPU: the CPU path asked the paravirtual driver a question it cannot answer, and the exception left GLEngine's lock held. Phira ran ten minutes twice on the iPhone 16; the menu item was not clicked, and the iPhone Duo was checked by a dry run only |
+| 0.5.59 | The mipmap fix by itself (released) | Older phones get the fix at their first start with 0.5.59; its progress window shows from the Start menu. Phira ran ten minutes on an iPhone Duo with iOS 27.1 fixed this way |
 | Next | See [Next versions](#next-versions-planned-2026-12-13) | ETPad and Phira only with a new lead; the iPhone Duo's frame |
 | Later | Apple TV | Experiments first; see below |
 

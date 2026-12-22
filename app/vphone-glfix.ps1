@@ -158,12 +158,26 @@ function Initialize-VphoneGLFix {
     if (-not ('VPhoneGLFix' -as [type])) { Add-Type -TypeDefinition $script:GLFixSource -Language CSharp }
 }
 
-# Applies the fix to $Folder's Disk.img if the phone asked for it (.gles-mipmap-pending, left by the
-# maker and by Phone > Fix OpenGL ES mipmaps...). The phone must be off. $Progress gets 0..1.
-# Answers a line for the user, or nothing when there was nothing to do.
+# True when the launcher should make the fix in $Folder before the phone starts: the phone asked
+# for it (.gles-mipmap-pending, left by the maker and by Phone > Fix OpenGL ES mipmaps...), or its
+# disk was never checked (a phone made before 0.5.58, at its first start with 0.5.59 or later).
+# .gles-mipmap-checked records a check that ended; .gles-mipmap-failed one that could not be made.
+function Test-VphoneGLMipmapsWanted([string]$Folder) {
+    if (Test-Path -LiteralPath (Join-Path $Folder '.gles-mipmap-pending')) { return $true }
+    if (-not (Test-Path -LiteralPath (Join-Path $Folder 'Disk.img'))) { return $false }
+    foreach ($n in '.gles-mipmap-checked', '.gles-mipmap-failed') {
+        if (Test-Path -LiteralPath (Join-Path $Folder $n)) { return $false }
+    }
+    return $true
+}
+
+# Applies the fix to $Folder's Disk.img when Test-VphoneGLMipmapsWanted says so. The phone must be
+# off. $Progress gets 0..1. Answers a line for the user, or nothing when there was nothing to do.
 function Repair-VphoneGLMipmaps([string]$Folder, [scriptblock]$Progress, [switch]$DryRun, [switch]$Force) {
     $pending = Join-Path $Folder '.gles-mipmap-pending'
-    if (-not $Force -and -not (Test-Path -LiteralPath $pending)) { return }
+    $checked = Join-Path $Folder '.gles-mipmap-checked'
+    $failed = Join-Path $Folder '.gles-mipmap-failed'
+    if (-not $Force -and -not (Test-VphoneGLMipmapsWanted $Folder)) { return }
     $disk = Join-Path $Folder 'Disk.img'
     Initialize-VphoneGLFix
     $report = $null
@@ -172,15 +186,17 @@ function Repair-VphoneGLMipmaps([string]$Folder, [scriptblock]$Progress, [switch
         $result = [VPhoneGLFix]::Run($disk, [bool]$DryRun, $report)
     } catch {
         $why = $_.Exception.InnerException; if (-not $why) { $why = $_.Exception }
-        if (-not $DryRun) {
+        # A disk that another program holds open (0x80070020) is tried again at the next start.
+        if (-not $DryRun -and ($why.HResult -band 0xFFFF) -ne 0x20) {
             # Do not search the whole disk again at every start: keep the reason instead.
-            Set-Content -LiteralPath (Join-Path $Folder '.gles-mipmap-failed') -Value $why.Message -Encoding UTF8
+            Set-Content -LiteralPath $failed -Value $why.Message -Encoding UTF8
             Remove-Item -LiteralPath $pending -Force -ErrorAction SilentlyContinue
         }
         return "The OpenGL ES mipmap fix was not made: $($why.Message)"
     }
     if ($DryRun) { return "Dry run: $result" }
-    Remove-Item -LiteralPath $pending -Force -ErrorAction SilentlyContinue
+    Set-Content -LiteralPath $checked -Value ("{0} {1:yyyy-MM-dd}" -f $result, (Get-Date)) -Encoding ASCII
+    Remove-Item -LiteralPath $pending, $failed -Force -ErrorAction SilentlyContinue
     switch ($result) {
         'patched' { 'OpenGL ES mipmap fix made: OpenGL ES apps now make mipmaps on the GPU' }
         'already' { 'This phone has the OpenGL ES mipmap fix already' }

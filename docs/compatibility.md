@@ -322,9 +322,12 @@ patches. The launcher makes the change in `Disk.img` while the phone is off; see
 With the change made in memory through the debugger, and again with it made in `Disk.img`,
 Phira ran ten minutes of the same scripted play twice, still running at the end.
 
-Not checked: other OpenGL ES apps that make mipmaps, other GPUs, and the iPad mini. On an iPhone
-Duo (iOS 27.1) the instructions and the hash were found, but that phone was not started with the
-change. Phira's missing letters are a separate fault and remain.
+From 0.5.59 the launcher makes the change by itself, once, in a phone that does not have it.
+On 2026-12-21 an iPhone Duo with iOS 27.1, made before 0.5.58, got it that way, and Phira then
+ran ten minutes of the same scripted play (242 actions), still running at the end.
+
+Not checked: other OpenGL ES apps that make mipmaps, other GPUs, and the iPad mini. Phira's
+missing letters are a separate fault and remain.
 
 ## Flutter apps' black shapes: fixed in 0.5.53
 

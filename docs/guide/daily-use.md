@@ -42,7 +42,7 @@ for what was and was not checked.
 | Jailbreak > Install Irisin... | | After a question, install the Irisin package manager and a root folder for packages, then open Irisin |
 | Jailbreak > Remove... | | After a question, remove Irisin and that folder with every package in it |
 | Turn on OpenGL ES... | | For a phone made before 0.5.32, answer Yes in the OpenGL ES box while it is running, then shut it down and start it again; see [Compatibility](../compatibility.md#why-opengl-es-fails) |
-| Fix OpenGL ES mipmaps... | | For a phone made before 0.5.58, after a Yes in the OpenGL ES mipmaps box: shut the phone down, change 8 bytes of iOS's OpenGL ES renderer in its disk (about a minute), and start it again; see [Compatibility](../compatibility.md#phiras-crash-fixed-in-0558) |
+| Fix OpenGL ES mipmaps... | | Make the OpenGL ES mipmap fix again (from 0.5.59 it is made by itself once per phone), after a Yes in the OpenGL ES mipmaps box: shut the phone down, change 8 bytes of iOS's OpenGL ES renderer in its disk (about a minute), and start it again; see [Compatibility](../compatibility.md#phiras-crash-fixed-in-0558) |
 | Set location... | | Turn Location Services on and set the phone's position to the latitude and longitude you type |
 | Use this PC's location | | Turn Location Services on and set the phone's position once to where Windows says this PC is (from 0.5.51). Windows works the position out itself, usually from nearby Wi-Fi networks with Microsoft's location service; the app sends nothing anywhere. Needs Location and "Let desktop apps access your location" on in Windows Settings > Privacy & security > Location; otherwise the status bar says so. The phone keeps the position until you set another |
 | Volume up | Ctrl+Up | Raise volume |
@@ -66,11 +66,16 @@ Screenshots go into `vphone` inside your Windows Pictures folder. Names use `vph
 kernel on the phone as `kernelcache.before-opengles`; there is no undo menu. The command-line
 form was verified on 2026-12-12 on an iPhone 16 with iOS 27.0.1; the menu itself was not clicked.
 
-**Phone > Fix OpenGL ES mipmaps...** also changes nothing unless you choose it, and a phone made
-with 0.5.58 or later gets it by itself at its first start. It has no undo. If the fix cannot be
+The OpenGL ES mipmap fix is made by the launcher by itself, once per phone: a new phone gets it
+at its first start, and from 0.5.59 a phone made earlier gets it at its first start with 0.5.59 or
+later (a window shows `Making the OpenGL ES mipmap fix in this phone` for about a minute). The
+outcome is kept in `.gles-mipmap-checked` in the phone folder, and the disk is not searched again.
+**Phone > Fix OpenGL ES mipmaps...** makes the fix again, for example after it failed. It has no
+undo. If the fix cannot be
 made, nothing is changed, the reason is shown and kept in `.gles-mipmap-failed` in the phone
-folder. The menu item was not clicked in testing; the launcher step it asks for was run on
-2026-12-21 on an iPhone 16 with iOS 27.0.1.
+folder. The menu item was not clicked in testing; the launcher step it asks for, with its
+progress window, was run on 2026-12-21 on an iPhone 16 with iOS 27.0.1, and the automatic fix of
+0.5.59 on an iPhone Duo with iOS 27.1.
 See [Compatibility](../compatibility.md#why-opengl-es-fails) for the operation and testing limits.
 
 ## Jailbreak

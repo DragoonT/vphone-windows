@@ -1581,16 +1581,16 @@ namespace VPhone {
         if ($answer -eq 'Yes') { & $openGLGo { Enable-VphoneGLES } $null @() }
     }.GetNewClosure())
     [void]$mPhone.DropDownItems.Add($i)
-    # A phone made before 0.5.58 lacks the OpenGL ES mipmap fix (vphone-glfix.ps1). It changes the
-    # phone's disk, so it is made by the launcher while the phone is off: this leaves the request
-    # in the phone folder, shuts the phone down and starts it again.
+    # The launcher makes the OpenGL ES mipmap fix (vphone-glfix.ps1) by itself once per phone. This
+    # asks for it again (after a failure, or for a disk copied back from elsewhere): it leaves the
+    # request in the phone folder, shuts the phone down and starts it again.
     $mipmapItem = New-Object Windows.Forms.ToolStripMenuItem; $mipmapItem.Text = 'Fix OpenGL ES &mipmaps...'
     $mipmapItem.Enabled = [bool]$VM
     $mipmapItem.Add_Click({
         if ($st.closing) { return }
         if ($st.install) { $state.Text = 'Wait until the app is installed'; return }
         $again = Test-Path -LiteralPath (Join-Path $PSScriptRoot 'bin\qemu-system-aarch64.exe')
-        $text = "Some OpenGL ES apps and games (Phira, for one) close by themselves after a while on a phone made before 0.5.58: iOS's OpenGL ES renderer asks the phone's graphics driver something it cannot answer while making a texture's mipmaps. This changes 8 bytes of that renderer in the phone's disk, so that it always makes mipmaps on the GPU. A phone made with 0.5.58 or later has the fix already, and then nothing is changed.`n`nThe phone is shut down first; the fix is made at its next start and takes about a minute.$(if ($again) { ' The phone then starts again by itself.' } else { ' Start the phone again afterwards.' })`n`nShut down and make the fix?"
+        $text = "Some OpenGL ES apps and games (Phira, for one) close by themselves after a while on a phone made before 0.5.58: iOS's OpenGL ES renderer asks the phone's graphics driver something it cannot answer while making a texture's mipmaps. This changes 8 bytes of that renderer in the phone's disk, so that it always makes mipmaps on the GPU. vphone-windows makes this fix by itself at a phone's first start with 0.5.59 or later; this makes it again, for example after it failed. A phone that has the fix already is not changed.`n`nThe phone is shut down first; the fix is made at its next start and takes about a minute.$(if ($again) { ' The phone then starts again by itself.' } else { ' Start the phone again afterwards.' })`n`nShut down and make the fix?"
         if ([Windows.Forms.MessageBox]::Show($f, $text, 'OpenGL ES mipmaps', 'YesNo', 'Question', 'Button2') -ne 'Yes') { return }
         try { Set-Content -LiteralPath (Join-Path $VM '.gles-mipmap-pending') -Value '' -Encoding ASCII }
         catch { $state.Text = "Could not ask for the fix: $($_.Exception.Message)"; return }
