@@ -608,3 +608,40 @@ after each write.
 Rendering into a linear image over host memory cost more on this card than the two copies the
 shadow makes, so the pull request was not merged. Not measured: AMD and Intel cards, and
 textures that are only sampled.
+
+## Where Grimoji's frame time goes (0.5.59)
+
+Measured on 2026-12-21 on the test PC (i9-14900F, RTX 4080 SUPER, Windows 11), the installed
+0.5.59, iPhone 16 with iOS 27.0.1, 8 guest CPUs, frame statistics on. Grimoji 0.4.3 was played by
+a script with random swaps (`_work` scratch scripts, not in the repository). Frame rates are the
+guest's frames per second; guest cores are the processes' CPU time from the control service over
+20 to 28 s.
+
+| Screen | Frames/s (median, 10th percentile) | Grimoji's process, guest cores |
+|---|---|---|
+| Level map | 56, 52 (6 min) | 2.0 |
+| Match board, music playing | 45, 35 (2 min) | 1.63 |
+| Match board, Silent Mode on | 43, 38 (1 min) | about 1.4 |
+| Match board, nobody touching | not measured | 1.36 |
+
+- The 33 frames/s in [the games table](compatibility.md#games-played-ten-minutes-each-on-0555) is
+  over ten minutes, most of them on the boosters screen; on the board it was about 45.
+- The game's music costs about one guest core in other processes (audiomxd, mediaplaybackd,
+  mediaparserd, AudioConverterService). Silent Mode stopped them but did not raise the frame rate:
+  they run on other guest CPUs.
+- The board keeps 1.36 guest cores busy with nobody touching it: its background moves every frame.
+- On the host, QEMU used about 4 cores. Of the busy samples of its CPU threads
+  (`tools/profile-cpu.py`, 30 s), 57% were in translated guest code, about 20% in memory access,
+  TLB and translated-block lookup helpers, 4% in atomics and 7% in locks; no single function stood
+  out. The thread that runs the graphics commands (`reims-vgpu.fifo`) used 58% of a core
+  (`tools/thread-cpu.ps1`), so the graphics side was not the limit.
+- So the frame rate is bound by how fast Grimoji's own threads (Flutter's engine) run on the
+  emulated CPUs. There is no game-specific fault to fix; a gain would have to come from faster
+  CPU emulation as a whole.
+
+Not found: which guest functions take the time. Stopping the phone through QEMU's debugger stub to
+read the program counters slowed the game to 10 frames/s, so those samples were not used; QEMU's
+`-perfmap` is not built on Windows; and iOS does not show another process's threads to `ps`, even
+as root. Foxwick was not measured again: it ran at 59 frames/s, the display's limit, in the games
+table.
+
