@@ -18,7 +18,7 @@ rendered by the host GPU.
   <sub>iPhone 16 (top) and iPhone Duo, folded and unfolded (bottom). <a href="https://atomsprout.com/vphone-windows/">More on the site</a>.</sub>
 </p>
 
-> **Status: 0.5.60 (2026-12-21), early proof of feasibility.** It boots and is usable on one machine. There is
+> **Status: 0.5.61 (2026-12-22), early proof of feasibility.** It boots and is usable on one machine. There is
 > an installer for the emulator, but you still make the phone image yourself. It is not fast and
 > has had only a few hours of testing. See [What works](#what-works) and
 > [Known limits](#known-limits) before expecting anything.
@@ -530,7 +530,11 @@ The plan, with what is realistic and the open tasks for each version, is in
   60 socket handles a minute during scripted play), shutting down or restarting Windows waits
   while iOS shuts down cleanly, a drive with less than 10 GB free is named at the start, and a
   hung vphoned at a start is named with the way out (iOS's own Settings > General > Shut Down).
-- **Next:** see the roadmap; ETPad's black world and Phira's letters only with a new lead.
+- **0.5.61, done:** three rare faults of the emulator that QEMU has since fixed, among them a virtual
+  CPU that could wait for good, and a better table for finding translated code. In iOS the gain in
+  speed is small (about 2% more frames in Grimoji; opening apps is unchanged).
+- **Next:** faster process switches and page table walks (0.5.62), then the rest of what a comparison
+  with other ARM translators showed (0.5.63); see the roadmap. ETPad's black world and Phira's letters only with a new lead.
 
 Not planned: Apple ID sign-in, the App Store and iMessage. A virtual phone does not pass
 Apple's device check and no workable route is known.

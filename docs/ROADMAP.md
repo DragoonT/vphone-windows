@@ -16,7 +16,7 @@ so stability and speed in use come first; making a phone gets fixes when reports
 Each milestone below is a version with a goal, a way to tell it is done, and a list of open
 tasks. Dates are not promised. Tick marks show what is done.
 
-## Where it stands (0.5.60, 2026-12-21)
+## Where it stands (0.5.61, 2026-12-22)
 
 What there is now, beside the numbers below (which are from 0.5.10 and were not measured again):
 
@@ -78,6 +78,9 @@ have, when a reporter has tried it. 0.5.x only: 0.6.0 waits for the owner's word
 | 0.5.58 | Phira's crash (released 2026-12-21) | Made again in every scripted run and traced with QEMU's debugger stub: iOS's OpenGL ES renderer asks the paravirtual driver's textures `canGenerateMipmapLevels`, which they lack; the exception leaves GLEngine's lock held. Not our graphics translation. The launcher changes 8 bytes of the renderer in `Disk.img` (and the page's hash) while the phone is off: new phones at their first start, older ones from **Phone > Fix OpenGL ES mipmaps...**. Phira then ran ten minutes twice; see [compatibility.md](compatibility.md#phiras-crash-fixed-in-0558) |
 | 0.5.59 | The mipmap fix by itself (released 2026-12-21) | A phone made before 0.5.58 gets the fix at its first start with 0.5.59, once; the outcome is kept in the phone folder. The fix's progress window had stayed hidden when the app was started from the Start menu; it shows now. An iPhone Duo (iOS 27.1) got the fix this way and Phira ran ten minutes on it. The menu item was still not clicked |
 | 0.5.60 | Stability (released 2026-12-21) | A two-hour game soak and 21 start/stop rounds on the test PC. Fixed: every closed connection to the emulator stayed open (QEMU's Windows socket close; about 60 handles a minute in scripted play), and a Windows shutdown or restart ended iOS like a power cut (the window now holds Windows until iOS is off). Added: a low free space note, and a status line when vphoned hangs at a start (one start in 21; vphoned's own bug, not fixed). A real Windows shutdown was not tried |
+| 0.5.61 | Small faults first (released 2026-12-22) | Four ARM translators were compared in a Linux guest; see [benchmarks.md](benchmarks.md#four-translators-compared-and-what-0561-took). Taken: a better slot for the table that finds translated code, and three fixes from QEMU. In iOS: about 2% more frames in Grimoji, opening apps unchanged. Shorter blocks and no inline branch prediction were tried too and stay as they were |
+| 0.5.62 | Page table walks (planned) | Process switches were 1.45 times as fast in FastQVM, nearly all of it from remembering page table walks. The same here, with a switch to turn it off |
+| 0.5.63 | The rest of the comparison (planned) | Where FastQVM's other gain comes from, and floating point, where a64box was about twice as fast. Only what helps in iOS is kept |
 | Done after 0.5.59 | Where Grimoji's frame time goes | Measured, not changed: about 45 frames/s on the match board, bound by Grimoji's own threads on the emulated CPUs; music costs a guest core but not frames; no game-specific fault. Foxwick is at the display's limit. See [benchmarks.md](benchmarks.md#where-grimojis-frame-time-goes-0559) |
 | Then | ETPad, and Phira's letters | Only with a new lead: ETPad's textures are already black when the game hands them over (lost on the guest CPU), Phira's glyph cache keeps missing. See [compatibility.md](compatibility.md#etpad-and-phira-what-was-found) |
 | Then | Smaller things | A game controller tried with real hardware; one of the games closest to playable profiled |
@@ -201,6 +204,7 @@ speed and games.
 | 0.5.58 | Phira's crash fixed (released) | OpenGL ES mipmaps always on the GPU: the CPU path asked the paravirtual driver a question it cannot answer, and the exception left GLEngine's lock held. Phira ran ten minutes twice on the iPhone 16; the menu item was not clicked, and the iPhone Duo was checked by a dry run only |
 | 0.5.59 | The mipmap fix by itself (released) | Older phones get the fix at their first start with 0.5.59; its progress window shows from the Start menu. Phira ran ten minutes on an iPhone Duo with iOS 27.1 fixed this way |
 | 0.5.60 | Stability (released) | Closed connections are closed (socket handles no longer grow), Windows shutdown waits for iOS, low free space is named, a hung vphoned is named. Two hours of play and 21 start/stop rounds on the iPhone 16 |
+| 0.5.61 | Small faults first (released) | A lost wake-up and two memory translation faults fixed after QEMU; a better jump cache slot after FastQVM. Grimoji about 2% more frames, opening apps unchanged |
 | Next | See [Next versions](#next-versions-planned-2026-12-13) | ETPad and Phira only with a new lead; the iPhone Duo's frame |
 | Later | Apple TV | Experiments first; see below |
 

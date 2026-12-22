@@ -30,6 +30,14 @@ here on their own: they are no longer merged with upstream, and a fix from upstr
 hand where it applies. The QEMU fork's upstreams have nothing newer than our pin. Checked on
 2026-12-12.
 
+For 0.5.61 (2026-12-22), qemu-vphone is pinned at `324c364`, four commits on top of `b960f23`:
+QEMU's "cpu-common: avoid empty work_mutex/broadcast storm and defer sync work" (by omgelf), the
+folded jump cache slot after FastQVM (github.com/Kuddev/fastqvm, the same QEMU base as ours), two
+fixes of QEMU's `cputlb.c`, and a test switch. `tools/translation-test` gave the same results as
+before for nine seeds. What was measured is in
+[benchmarks.md](benchmarks.md#four-translators-compared-and-what-0561-took). metal2vulkan and
+reims-vgpu are unchanged.
+
 For 0.5.60 (2026-12-21), qemu-vphone is pinned at `b960f23`, "win32: closing a socket closes
 it", on top of `43f3f0a`: QEMU's Windows socket close put the handle's flags back with the wrong
 mask, so the handle stayed protected from closing and every closed connection stayed open. With

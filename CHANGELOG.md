@@ -2,6 +2,32 @@
 
 ## Unreleased
 
+## 0.5.61 — 2026-12-22
+
+### Fixed
+
+Three faults of the emulator that QEMU's own project has since fixed. None was seen to happen here;
+all are of the kind that shows rarely, on a busy phone:
+
+- A virtual CPU could miss a wake-up while work was handed to it, and wait for good. The fix is
+  omgelf's in QEMU. It also saves needless wake-ups.
+- After a flush of a memory mapping made of large pages, the table that finds translated code could
+  still lead to code of the old mapping.
+- Two halves of a memory translation entry could be seen half exchanged by another thread.
+
+### Changed
+
+- The table that finds translated code uses its slots better: two places 1 KiB apart in a program
+  no longer push each other out. The idea is FastQVM's (github.com/Kuddev/fastqvm). In a small
+  Linux guest one object-heavy test program ran about 1.2 times as fast. In iOS the gain is small:
+  Grimoji drew about 2% more frames, and opening Settings and Maps took the same time as before,
+  within the error of the measurement. See
+  [benchmarks](docs/benchmarks.md#four-translators-compared-and-what-0561-took).
+
+Checked on 2026-12-22 on the test PC (i9-14900F, RTX 4080 SUPER, iPhone 16 with iOS 27.0.1): three
+and a quarter hours in one start with about 300 app launches and 25 minutes of scripted play in
+Grimoji, without a crash.
+
 ## 0.5.60 — 2026-12-21
 
 ### Fixed

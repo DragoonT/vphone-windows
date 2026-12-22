@@ -645,3 +645,48 @@ read the program counters slowed the game to 10 frames/s, so those samples were 
 as root. Foxwick was not measured again: it ran at 59 frames/s, the display's limit, in the games
 table.
 
+## Four translators compared, and what 0.5.61 took
+
+Measured on 2026-12-22 on the test PC (i9-14900F), in a WSL2 distribution of its own (Ubuntu 26.04),
+all built for Linux: our QEMU fork (`b960f23`, 0.5.60's), FastQVM (github.com/Kuddev/fastqvm,
+`f50c892a`, a fork with the same base as ours), a64box (github.com/jgarzik/a64box, `f47f8b64`, a new
+translator written in Rust) and Ubuntu's QEMU 10.2.1. The guest was a small Linux with 16 KiB pages,
+4 CPUs and 2 GiB, not iOS: a64box cannot run iOS. The test programs were written for this
+(`_work` scratch, not in the repository). Speed against ours, from the median of 6 runs (ours,
+FastQVM) or 3 (the others); higher is faster. All four gave the same results from every program.
+
+| Load | FastQVM | a64box | QEMU 10.2.1 |
+|---|---|---|---|
+| Code that runs for the first time | 1.54 | 9.06 | 1.50 |
+| Objects and virtual calls | 1.50 | 1.63 | 0.85 |
+| Strings | 0.94 | 0.97 | 0.67 |
+| Large, scattered code | 1.30 | 0.20 | 1.05 |
+| Floating point | 1.09 | 1.96 | 0.37 |
+| Memory pages mapped and unmapped | 1.14 | 0.45 | 0.39 |
+| Process switches on one CPU | 1.45 | 5.45 | 0.60 |
+| Lua, SQLite, zstd | 1.17, 1.07, 1.12 | 0.99, 1.04, 0.94 | 0.41, 0.61, 0.61 |
+
+With FastQVM's features switched off one at a time, only its cache of page table walks mattered
+(process switches 0.73 without it). In ours, the slot of the jump cache used too few address bits:
+with 16 KiB pages two places 1 KiB apart shared a slot. With the next bits folded in, as FastQVM does,
+the objects program ran 1.23 times and the scattered code 1.07 times as fast (2 runs each).
+
+The same change in iOS, on the Windows build, iPhone 16 with iOS 27.0.1, 8 guest CPUs, all in one start
+of the phone with the ways of translating switched while it ran:
+
+| Against 0.5.61 | Opening apps, time to appear | Grimoji, frames per second |
+|---|---|---|
+| Old jump cache slot | 0.99 ± 0.01 | 0.983 ± 0.009 |
+| No inline branch prediction | 1.03 ± 0.02 | 1.005 ± 0.006 |
+| Shorter blocks (`VPHONE_LONG_TB=1`) | 1.01 ± 0.01 | 0.999 ± 0.005 |
+| Both of these | 1.02 ± 0.01 | 1.010 ± 0.005 |
+
+The first column is a ratio of times (above 1 is slower), the second of frame rates (below 1 is
+slower), each with its standard error. Opening apps is Settings and Maps, opened again after they were
+ended, over the rounds after the first; Calendar and Notes were opened too but a location question from Maps
+covered them, so they are not counted. Grimoji ran 6 rounds of 40 seconds each way with scripted
+swaps, at about 51 frames per second; at the end it was on its level map, not on the match board.
+
+So a gain in the Linux guest says little about iOS. The better slot stays, for its small gain in
+Grimoji; the other two were left as they were.
+
