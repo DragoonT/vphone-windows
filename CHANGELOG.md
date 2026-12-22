@@ -2,6 +2,46 @@
 
 ## Unreleased
 
+### Fixed
+
+- The emulator kept every network connection made to it open after it was closed. Each request
+  of the window's menus and of `vphoned.py`, and each control-socket session, left one Windows
+  socket handle behind. During two hours of scripted play on the test PC (2026-12-21, the
+  game-test script asks iOS something every few seconds) the emulator's handles went from 2,368 to
+  9,826, about 60 a minute. QEMU's Windows code that closes a socket protected the handle from
+  being closed and did not take that protection off again. With the fix, 100 requests left no
+  handles behind. A phone left running for days was not tried.
+- Shutting down, restarting or signing out of Windows while a phone ran ended iOS like a power
+  cut. The window now holds Windows back with the reason "Shutting down iOS so that the phone is
+  not damaged", shuts iOS down without asking, and lets Windows go on when the emulator has gone.
+  iOS that has not shut down after 90 seconds is stopped, and so is an iOS that has not finished
+  starting. If **Shut down anyway** is chosen on Windows' screen, iOS still ends as before.
+
+### Added
+
+- When the drive of the phone folder has less than 10 GB free, the launcher says so before the
+  phone starts. The phone's disk grows as iOS writes, and a full drive can damage it.
+- iOS's control service (vphoned) can hang at a start: iOS works, but the window cannot reach it,
+  and the status bar kept "iOS is starting (about a minute)". After 8 minutes it now says "iOS does
+  not answer (N min). To start it again: Settings > General > Shut Down in iOS", and the question
+  when the window is closed before iOS has started says the same. iOS's own Shut Down turns the
+  phone off cleanly and the window then closes by itself. The hang is in vphoned, which comes from
+  vphone-cli, and is not fixed. See [Troubleshooting](docs/guide/troubleshooting.md).
+
+Checked on the test PC on 2026-12-21 (i9-14900F, RTX 4080 SUPER, iPhone 16 with iOS 27.0.1):
+- Two hours of scripted play with the installed 0.5.59 (Foxwick, then Grimoji, an hour each):
+  no crash, no new iOS crash report, both still running at the end; Foxwick 37 fps and Grimoji
+  49 fps (medians). The emulator's memory stayed near 12 GB; its handles grew as described above.
+- 21 starts and stops with the fixed emulator and this window, stopped in turn by the control
+  service, by `vphone.cmd -Stop` and by the message Windows sends at shutdown: iOS answered in 63
+  to 113 s, stopped in 9 to 21 s, logged "system off" each time, and the window closed. One start
+  had the vphoned hang above.
+- The message Windows sends at shutdown was sent to the window by a test program; Windows itself
+  was not shut down or restarted with a phone running. The low free space note was not seen on a
+  full drive.
+- **Settings > General > Shut Down** in iOS ended the emulator in 16 s with "system off", and the
+  window closed.
+
 ## 0.5.59 — 2026-12-21
 
 ### Changed

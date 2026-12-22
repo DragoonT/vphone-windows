@@ -55,7 +55,7 @@ for what was and was not checked.
 | Switch phone... | | Shut down, then show the list of phones |
 | Shut down | | Close through the shutdown confirmation |
 
-**Pause** stops the virtual phone's processors and keeps everything as it is. Paused, the emulator used 0.02 processor cores instead of several, but it keeps its memory (9 to 10 GB here). Press Ctrl+P again and iOS goes on from the same picture; the clock is set again. Measured on 2026-12-07 with one phone, paused for up to three minutes; longer pauses have not been tested. Shutting down or restarting Windows ends a paused phone like a power cut, so shut iOS down first.
+**Pause** stops the virtual phone's processors and keeps everything as it is. Paused, the emulator used 0.02 processor cores instead of several, but it keeps its memory (9 to 10 GB here). Press Ctrl+P again and iOS goes on from the same picture; the clock is set again. Measured on 2026-12-07 with one phone, paused for up to three minutes; longer pauses have not been tested. A paused phone is woken to shut down when Windows shuts down (next section).
 
 Auto-lock writes the phone setting and takes effect within about 20 seconds. Sound is raised four times on the PC side, because iOS plays to the emulated sound device at about a twentieth of full scale; `VPHONE_SOUND_GAIN` (1 to 16) changes that before the phone starts. How late it comes has not been measured.
 
@@ -158,6 +158,13 @@ The current source includes **Follow on X**. At startup the app checks GitHub's 
 ## Shut down and change phones
 
 Close the window or choose **Phone > Shut down**, then confirm. This requests a clean iOS shutdown, which took about 20 seconds in testing. Let it finish before starting again, copying the phone folder or replacing the emulator. If iOS seems stuck while shutting down, closing the window again asks "iOS is still shutting down. Stop it now?"; stopping it is like pulling the power, so use it only when the shutdown does not finish.
+
+Shutting down, restarting or signing out of Windows while a phone runs (since 0.5.60): the window
+holds Windows back with "Shutting down iOS so that the phone is not damaged", shuts iOS down
+without asking and closes when the emulator has gone; Windows then goes on. iOS that has not shut
+down after 90 seconds is stopped, and so is an iOS that has not finished starting. Choosing **Shut down anyway** on Windows' screen ends iOS like a
+power cut. A forced restart, such as one by Windows Update at a set time, may not wait either, so
+shut the phone down first when you can.
 
 The window helper and iOS are separate processes. Forcibly closing the helper can leave iOS running without a picture. From the install folder, request shutdown with:
 

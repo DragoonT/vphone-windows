@@ -630,6 +630,17 @@ try {
 } catch { }
 $env:Path = "$Dlls;$env:Path"
 
+# Disk.img is a sparse file that grows as iOS writes. On a full drive those writes fail, which can
+# leave the phone's disk damaged, so a drive with little room left is named before the start.
+try {
+    $drive = New-Object IO.DriveInfo ([IO.Path]::GetPathRoot((Resolve-Path -LiteralPath $VM).Path))
+    $freeGb = [math]::Floor($drive.AvailableFreeSpace / 1GB)
+    if ($freeGb -lt 10) {
+        $lowNote = "The drive of this phone ($($drive.Name.TrimEnd('\'))) has $freeGb GB free. The phone's disk grows as iOS writes, and if the drive fills up, the phone's disk can be damaged. Free some space on that drive."
+        if ($Gui) { Show-Note $lowNote 'Warning' } else { "Warning: $lowNote" }
+    }
+} catch { }
+
 # The OpenGL ES mipmap fix (vphone-glfix.ps1) is made here, once, while the phone is off: in a new
 # phone, in an older phone at its first start with this version, and again after
 # Phone > Fix OpenGL ES mipmaps...

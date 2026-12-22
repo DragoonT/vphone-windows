@@ -936,6 +936,8 @@ namespace VPhone {
         [DllImport("shell32.dll", CharSet = CharSet.Unicode)] public static extern int SetCurrentProcessExplicitAppUserModelID(string id);
         [DllImport("user32.dll", EntryPoint = "SendMessageW")] public static extern IntPtr SendMessage(IntPtr h, int m, IntPtr w, IntPtr l);
         [DllImport("user32.dll")] public static extern bool ReleaseCapture();
+        // Tells Windows why a shutdown, restart or sign-out waits for this window.
+        [DllImport("user32.dll", CharSet = CharSet.Unicode)] public static extern bool ShutdownBlockReasonCreate(IntPtr h, string reason);
         [DllImport("user32.dll")] public static extern bool GetClientRect(IntPtr h, out RECT r);
         [DllImport("user32.dll")] static extern bool GetWindowRect(IntPtr h, out RECT r);
         public static bool WindowAt(IntPtr h, System.Drawing.Rectangle target) {
@@ -984,7 +986,7 @@ namespace VPhone {
     if ($VM -and (Test-Path -LiteralPath (Join-Path $VM 'gfx-res')) -and (Get-Content -LiteralPath (Join-Path $VM 'gfx-res') -Raw) -match '^\s*(\d+)x(\d+)') {
         $st.native = @([int]$Matches[1], [int]$Matches[2])
     }
-    $st.foldable = [bool]($info -and $info.Foldable); $st.open = $false; $st.recovery = $false; $st.switch = $false; $st.restart = $false
+    $st.foldable = [bool]($info -and $info.Foldable); $st.open = $false; $st.recovery = $false; $st.switch = $false; $st.restart = $false; $st.endSession = $null
     $frameNames = @('Black', 'Red', 'Pink', 'Teal', 'Ultramarine', 'White')
     $frameDir = Join-Path $PSScriptRoot 'frames\iphone-16'
     $settingsFile = Join-Path $env:APPDATA 'vphone-windows\window.json'
@@ -2260,6 +2262,20 @@ namespace VPhone {
         $q = if ($st.pid) { Get-Process -Id $st.pid -ErrorAction SilentlyContinue } else { $null }
         if (-not $q -or [string]$st.closing -eq 'now') { return }
         $e.Cancel = $true
+        # Windows is shutting down, restarting or signing out. Ending the emulator now would be a
+        # power cut for iOS and its disk, so hold Windows back, shut iOS down without asking, and
+        # let Windows go on when the emulator has gone (the timer below closes the window).
+        if ($e.CloseReason -eq [Windows.Forms.CloseReason]::WindowsShutDown) {
+            if (-not $st.endSession) {
+                $st.endSession = [datetime]::UtcNow
+                try { [void][VPhone.Win]::ShutdownBlockReasonCreate($f.Handle, 'Shutting down iOS so that the phone is not damaged') } catch {}
+                if (-not $st.closing) {
+                    $st.closing = $true; $state.Text = 'Windows is shutting down: iOS shuts down first'
+                    if ($st.ready) { & $shutdown } else { $st.closing = 'now'; Stop-Process -Id $st.pid -Force -ErrorAction SilentlyContinue }
+                }
+            }
+            return
+        }
         if ($st.closing) {
             # iOS may hang while shutting down; a second X offers to stop it instead of doing nothing.
             if ([Windows.Forms.MessageBox]::Show($f, 'iOS is still shutting down. Stop it now?', 'vphone-windows', 'OKCancel', 'Warning') -ne 'OK') { return }
@@ -2270,7 +2286,7 @@ namespace VPhone {
             $st.closing = $true; $state.Text = 'iOS is shutting down'
             & $shutdown
         } else {
-            if ([Windows.Forms.MessageBox]::Show($f, 'iOS has not finished starting. Stop it now?', 'vphone-windows', 'OKCancel', 'Warning') -ne 'OK') { return }
+            if ([Windows.Forms.MessageBox]::Show($f, "iOS has not finished starting. Stop it now?`n`nStopping it is like pulling the power. If iOS shows its screen, Settings > General > Shut Down in iOS turns it off cleanly, and this window closes by itself.", 'vphone-windows', 'OKCancel', 'Warning') -ne 'OK') { return }
             $st.closing = 'now'; Stop-Process -Id $st.pid -Force -ErrorAction SilentlyContinue; $f.Close()
         }
     }.GetNewClosure())
@@ -2298,6 +2314,14 @@ namespace VPhone {
             if ($since) { $a.text = 'First start: iOS is preparing its data ({0} of about 13 min)' -f [int][Math]::Floor(([datetime]::Now - $since).TotalMinutes) }
         }
         if ($a.text) { $state.Text = $a.text }
+        # iOS's control service (vphoned) can hang at a start (one start in 13 on the test PC,
+        # 2026-12-21; upstream saw one in 15 to 20). iOS itself works then, but nothing here can
+        # reach it, and stopping the emulator is a power cut. iOS's own Shut Down still works.
+        if (-not $a.ready -and -not $a.recovery) {
+            $mins = 0
+            try { if ($st.proc) { $mins = [int][Math]::Floor(([datetime]::Now - $st.proc.StartTime).TotalMinutes) } } catch {}
+            if ($mins -ge 8) { $state.Text = "iOS does not answer ($mins min). To start it again: Settings > General > Shut Down in iOS" }
+        }
         if ($a.recovery -and -not $st.recovery) {
             $st.recovery = $true; $state.Text = 'Stopped in recovery mode: this phone cannot start iOS'
             if ([Windows.Forms.MessageBox]::Show($f, "This phone stopped in recovery mode: its boot loader did not find an iOS it can start. Waiting does not help.`n`nOpen the page that says what to do?", 'vphone-windows', 'YesNo', 'Warning') -eq 'Yes') { Start-Process $troubles }
@@ -2313,6 +2337,10 @@ namespace VPhone {
     $t.Interval = 3000; $script:ticks = 0
     $t.Add_Tick({
         $gone = $false
+        # iOS that does not finish shutting down within 90 s while Windows waits is stopped.
+        if ($st.endSession -and [string]$st.closing -ne 'now' -and ([datetime]::UtcNow - $st.endSession).TotalSeconds -gt 90 -and $st.pid) {
+            $st.closing = 'now'; Stop-Process -Id $st.pid -Force -ErrorAction SilentlyContinue
+        }
         if ($st.pid) {
             if (-not $st.proc) { $st.proc = Get-Process -Id $st.pid -ErrorAction SilentlyContinue }
             if (-not $st.proc -or $st.proc.HasExited) { $gone = $true }

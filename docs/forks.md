@@ -30,6 +30,14 @@ here on their own: they are no longer merged with upstream, and a fix from upstr
 hand where it applies. The QEMU fork's upstreams have nothing newer than our pin. Checked on
 2026-12-12.
 
+For 0.5.60 (2026-12-22), qemu-vphone is pinned at `b960f23`, "win32: closing a socket closes
+it", on top of `43f3f0a`: QEMU's Windows socket close put the handle's flags back with the wrong
+mask, so the handle stayed protected from closing and every closed connection stayed open. With
+it, 100 control requests left no socket handles behind (before, each left one), and 20 of 21
+starts and stops of an iPhone 16 were clean on the NVIDIA test machine; the other start hit the
+vphoned hang described in [Troubleshooting](guide/troubleshooting.md). metal2vulkan and reims-vgpu
+are unchanged.
+
 For 0.5.53 (2026-12-20), metal2vulkan is pinned at `8f60cae`, "memory: a device reference does
 not bound a dynamic index to its declared size", on top of `ad8dfcf`: a `device` buffer passed by
 reference is no longer bound to the size its shader declares, which turned Flutter's gradients
