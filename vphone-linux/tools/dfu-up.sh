@@ -10,6 +10,7 @@
 # Only the QEMU and exporter that a previous dfu-up.sh started for <run-dir> are stopped first.
 #
 # Env: QEMU (default: qemu/build),
+#      EXTRA_DISK=FILE (a raw image the guest sees as one more disk, read-only),
 #      GFX=1 WINDOW=1 (open the display window to watch), SMP (8), VUSB_DEBUG=1 (log every URB), VUSB_URB_TIMEOUT (seconds, default 300).
 set -euo pipefail
 VM=$(realpath "${1:?usage: dfu-up.sh <vm-dir> <run-dir>}")
@@ -56,11 +57,16 @@ for p in $(pgrep -x qemu-system-aar || true); do
 done
 sleep 2
 rm -f "$SOCK"
+extra=()
+if [ -n "${EXTRA_DISK:-}" ]; then
+  extra=(-drive "file=${EXTRA_DISK//,/,,},if=none,id=extra,format=raw,readonly=on,file.locking=off"
+         -device "${EXTRA_DISK_DEVICE:-virtio-blk-pci},drive=extra")
+fi
 (QEMU=${QEMU:-$PWD/qemu/build/qemu-system-aarch64} CID=0 SMP=${SMP:-8} \
   GFX=${GFX:-0} WINDOW=${WINDOW:-0} \
   DFLAGS=guest_errors LOG=$R/qemu.log timeout ${DFU_TIMEOUT:-43200} \
   ./run-vphone.sh "$VM" -chardev "socket,id=vusb,path=$SOCK,server=on,wait=off" \
-  -global vresearch-vusb.chardev=vusb > "$R/serial.log" 2> "$R/stderr.log" &)
+  -global vresearch-vusb.chardev=vusb "${extra[@]}" > "$R/serial.log" 2> "$R/stderr.log" &)
 for _ in $(seq 1 30); do [ -S "$SOCK" ] && break; sleep 1; done
 [ -S "$SOCK" ] || { echo "QEMU did not start; see $R/stderr.log" >&2; exit 1; }
 sleep 20   # AVPBooter reaches DFU

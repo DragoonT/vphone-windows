@@ -532,7 +532,16 @@ do_cfw() {
   dry "$T/restore-tree-mode.sh" "$VSETUP_DEVICES" "$NAME" ssh
   dry python3 "$T/nvram-autoboot.py" "$VM/nvram.bin" --auto-boot false
   dry "$T/dfu-stop.sh" "$VM"     # a QEMU left by an earlier, failed attempt
-  dry "$T/dfu-up.sh" "$VM" "$VM/.runs-sshrd"
+  # iOS's two system images (7 GB) go in over a virtual disk: under a minute, where the emulated USB
+  # cable takes over 20. Whatever fails here, cfw install below copies them over USB itself.
+  # VPHONE_CRYPTEX_DISK=0 leaves the disk out.
+  local cx=$VM/.cryptex-disk extra='' ios=disk1 cx_mount=''
+  if [ "${VPHONE_CRYPTEX_DISK:-1}" = 1 ]; then
+    dry "$T/cryptex-disk.sh" umount "$cx" || true    # left by an earlier, failed attempt
+    if dry "$T/cryptex-disk.sh" build "$VC" "$(echo "$VM"/*_Restore)" "$cx"; then extra=$cx/cryptex.img
+    else warn "the system images could not be put on a virtual disk; they go over USB (about 20 minutes more)"; fi
+  fi
+  dry env EXTRA_DISK="$extra" "$T/dfu-up.sh" "$VM" "$VM/.runs-sshrd"
   dry "$VC" recovery-probe --ecid "$ECID" --timeout 180 || { "$T/dfu-diagnose.sh" "$VM/.runs-sshrd"; return 1; }
   # --boot-ramdisk ends by waiting for restore mode, which the SSH ramdisk never enters: it runs
   # in the background under a time limit, and the step goes on once SSH answers.
@@ -561,9 +570,20 @@ do_cfw() {
       sleep 30
     done
   fi
-  dry "$T/ssh-ramdisk.sh" "$GIGALOCKER_SH"
-  dry timeout 1800 "$T/ssh-ramdisk.sh" '/usr/bin/mount_filesystems; /sbin/mount'
-  dry sudo "${cli_sudo_env[@]}" "$VC" cfw install -l "$VSETUP_DEVICES" "$NAME" --work-parent "$cfw_work_parent" --keep-artifacts
+  # The ramdisk's own script and ours name iOS's disk disk1; with the virtual disk it is another one.
+  if [ -n "$extra" ] && [ "$DRY" = 0 ]; then
+    ios=$("$T/cryptex-disk.sh" ios-disk) || die "the SSH ramdisk does not see the disk with iOS on it (run again with VPHONE_CRYPTEX_DISK=0)"
+    log "  iOS is on $ios in the SSH ramdisk"
+  fi
+  dry "$T/ssh-ramdisk.sh" "${GIGALOCKER_SH//disk1s/${ios}s}"
+  dry timeout 1800 "$T/ssh-ramdisk.sh" "sed s/disk1s/${ios}s/g /usr/bin/mount_filesystems | /bin/bash; /sbin/mount"
+  if [ -n "$extra" ]; then
+    if dry timeout 1800 "$T/cryptex-disk.sh" copy; then
+      if dry "$T/cryptex-disk.sh" mount "$cx"; then cx_mount=$cx/os; fi
+    else warn "copying the system images from the virtual disk failed; they go over USB (about 20 minutes more)"; fi
+  fi
+  dry sudo env VPHONE_CRYPTEX_OS_MOUNT="$cx_mount" "${cli_sudo_env[@]}" "$VC" cfw install -l "$VSETUP_DEVICES" "$NAME" --work-parent "$cfw_work_parent" --keep-artifacts
+  if [ -n "$extra" ]; then dry "$T/cryptex-disk.sh" umount "$cx"; fi
   # Leave the launch images of all system apps out of the first boot: up to 5 minutes, mostly waiting.
   # The phone works without it, so a failure here is only said. VPHONE_LAUNCH_IMAGES=1 keeps them.
   if [ "${VPHONE_LAUNCH_IMAGES:-0}" != 1 ]; then
@@ -572,6 +592,7 @@ do_cfw() {
   fi
   dry "$T/ssh-ramdisk.sh" 'sync; /sbin/umount /mnt2; /sbin/umount /mnt6; /sbin/umount /mnt1; sync'
   dry "$T/dfu-stop.sh" "$VM"     # the flip below edits Disk.img: no VM may have it open
+  dry rm -rf "$cx"
   dry "$VC" cfw flip-snapshot "$VM/Disk.img"
   # The ramdisk is done: the record goes back to the preset's choice (defer_gles). The OpenGL ES key
   # reaches the installed kernel at the first start ($VM/.opengles-pending stays).

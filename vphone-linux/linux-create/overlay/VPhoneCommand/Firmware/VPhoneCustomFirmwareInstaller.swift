@@ -3423,6 +3423,20 @@ struct VPhoneCustomFirmwareInstaller {
         }
         let osPopulated = try populated(os)
         let appPopulated = try populated(app)
+        #if os(Linux)
+        // setup/create-vm.sh copied both images inside the guest, from a virtual disk
+        // (tools/cryptex-disk.sh), and mounted the OS image here: keep its dyld cache as
+        // the copy below would, or the cache stage reads 7 GB back over the emulated USB.
+        if !replaceExisting, osPopulated, appPopulated,
+           let mount = ProcessInfo.processInfo.environment["VPHONE_CRYPTEX_OS_MOUNT"], !mount.isEmpty
+        {
+            do {
+                try VPhoneLinuxCacheStage.keepSeed(from: VPhoneConfinedDirectory.pin(absolutePath: mount), work: work.directory)
+            } catch {
+                print("  [·] \(mount) cannot be read; the dyld cache will be read from the guest: \(error)")
+            }
+        }
+        #endif
         if replaceExisting || !(osPopulated && appPopulated) {
             let manifest = work.file("iPhone-BuildManifest.plist")
             try restore.readData("iPhone-BuildManifest.plist").write(to: manifest)
