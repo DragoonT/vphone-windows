@@ -19,14 +19,17 @@ all are of the kind that shows rarely, on a busy phone:
 
 - The table that finds translated code uses its slots better: two places 1 KiB apart in a program
   no longer push each other out. The idea is FastQVM's (github.com/Kuddev/fastqvm). In a small
-  Linux guest one object-heavy test program ran about 1.2 times as fast. In iOS the gain is small:
-  Grimoji drew about 2% more frames, and opening Settings and Maps took the same time as before,
-  within the error of the measurement. See
+  Linux guest one object-heavy test program ran about 1.2 times as fast. The effect in iOS was not
+  measured before the release. See
   [benchmarks](docs/benchmarks.md#four-translators-compared-and-what-0561-took).
 
-Checked on 2026-12-22 on the test PC (i9-14900F, RTX 4080 SUPER, iPhone 16 with iOS 27.0.1): three
-and a quarter hours in one start with about 300 app launches and 25 minutes of scripted play in
-Grimoji, without a crash.
+Checked on 2026-12-22 on the test PC (i9-14900F, RTX 4080 SUPER, iPhone 16 with iOS 27.0.1): the
+installed release started iOS, opened Settings and Safari and shut down cleanly (`tools/smoke.py`).
+
+Correction, 2026-12-22: these notes first said that Grimoji drew about 2% more frames, that opening
+apps took the same time, and that the release ran for three and a quarter hours without a crash.
+The emulator in those tests was built before the new table and two of the three fixes were in it, so
+they say nothing about them. It had the first fix only.
 
 ## 0.5.60 — 2026-12-21
 

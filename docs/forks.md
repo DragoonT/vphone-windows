@@ -33,8 +33,8 @@ hand where it applies. The QEMU fork's upstreams have nothing newer than our pin
 For 0.5.61 (2026-12-22), qemu-vphone is pinned at `324c364`, four commits on top of `b960f23`:
 QEMU's "cpu-common: avoid empty work_mutex/broadcast storm and defer sync work" (by omgelf), the
 folded jump cache slot after FastQVM (github.com/Kuddev/fastqvm, the same QEMU base as ours), two
-fixes of QEMU's `cputlb.c`, and a test switch. `tools/translation-test` gave the same results as
-before for nine seeds. What was measured is in
+fixes of QEMU's `cputlb.c`, and a test switch. `tools/translation-test` found no
+difference in four seeds. What was measured is in
 [benchmarks.md](benchmarks.md#four-translators-compared-and-what-0561-took). metal2vulkan and
 reims-vgpu are unchanged.
 

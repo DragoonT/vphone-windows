@@ -671,22 +671,6 @@ With FastQVM's features switched off one at a time, only its cache of page table
 with 16 KiB pages two places 1 KiB apart shared a slot. With the next bits folded in, as FastQVM does,
 the objects program ran 1.23 times and the scattered code 1.07 times as fast (2 runs each).
 
-The same change in iOS, on the Windows build, iPhone 16 with iOS 27.0.1, 8 guest CPUs, all in one start
-of the phone with the ways of translating switched while it ran:
-
-| Against 0.5.61 | Opening apps, time to appear | Grimoji, frames per second |
-|---|---|---|
-| Old jump cache slot | 0.99 ± 0.01 | 0.983 ± 0.009 |
-| No inline branch prediction | 1.03 ± 0.02 | 1.005 ± 0.006 |
-| Shorter blocks (`VPHONE_LONG_TB=1`) | 1.01 ± 0.01 | 0.999 ± 0.005 |
-| Both of these | 1.02 ± 0.01 | 1.010 ± 0.005 |
-
-The first column is a ratio of times (above 1 is slower), the second of frame rates (below 1 is
-slower), each with its standard error. Opening apps is Settings and Maps, opened again after they were
-ended, over the rounds after the first; Calendar and Notes were opened too but a location question from Maps
-covered them, so they are not counted. Grimoji ran 6 rounds of 40 seconds each way with scripted
-swaps, at about 51 frames per second; at the end it was on its level map, not on the match board.
-
-So a gain in the Linux guest says little about iOS. The better slot stays, for its small gain in
-Grimoji; the other two were left as they were.
-
+The same change in iOS was not measured before the release. A first version of this page had a table of
+iOS figures; the emulator they were taken with was built without the change, so they compared the same
+code with itself and were removed on 2026-12-22.

@@ -531,8 +531,8 @@ The plan, with what is realistic and the open tasks for each version, is in
   while iOS shuts down cleanly, a drive with less than 10 GB free is named at the start, and a
   hung vphoned at a start is named with the way out (iOS's own Settings > General > Shut Down).
 - **0.5.61, done:** three rare faults of the emulator that QEMU has since fixed, among them a virtual
-  CPU that could wait for good, and a better table for finding translated code. In iOS the gain in
-  speed is small (about 2% more frames in Grimoji; opening apps is unchanged).
+  CPU that could wait for good, and a better table for finding translated code. Its
+  effect in iOS was not measured before the release.
 - **Next:** faster process switches and page table walks (0.5.62), then the rest of what a comparison
   with other ARM translators showed (0.5.63); see the roadmap. ETPad's black world and Phira's letters only with a new lead.
 
