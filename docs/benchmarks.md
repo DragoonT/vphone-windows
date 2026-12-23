@@ -671,6 +671,37 @@ With FastQVM's features switched off one at a time, only its cache of page table
 with 16 KiB pages two places 1 KiB apart shared a slot. With the next bits folded in, as FastQVM does,
 the objects program ran 1.23 times and the scattered code 1.07 times as fast (2 runs each).
 
-The same change in iOS was not measured before the release. A first version of this page had a table of
+The same change in iOS was not measured before the release; it was for 0.5.62, below. A first version of this page had a table of
 iOS figures; the emulator they were taken with was built without the change, so they compared the same
 code with itself and were removed on 2026-12-22.
+
+## The same changes in iOS (0.5.62)
+
+Measured on 2026-12-22 on the test PC (i9-14900F, RTX 4080 SUPER, Windows), iPhone 16 with iOS 27.0.1,
+with the emulator built from qemu-vphone `9b73f15`. One start of iOS; a file switched the features
+while it ran, and the emulator's log confirmed each switch. The order of the settings was turned round
+from round to round.
+
+- Apps: Settings, Calendar, Notes and Reminders, each closed and opened three times per setting and
+  round (first opening after the switch, then two more). Five rounds, 360 launches, none failed. The
+  first round is left out. Time until the app has appeared, against 0.5.62 as released; above 1 is slower.
+- Grimoji: started again for each setting, then scripted play for 30 seconds on its map screen. Five
+  rounds. Mean frames per second against 0.5.62; below 1 is slower.
+
+The figure after ± is the standard error.
+
+| Changed from 0.5.62 | First opening | Later openings | Grimoji's frames |
+|---|---|---|---|
+| Walk cache off | 1.007 ± 0.008 | 1.013 ± 0.009 | 0.997 ± 0.025 |
+| Old slot in the jump cache (before 0.5.61) | 1.015 ± 0.007 | 1.015 ± 0.008 | 1.000 ± 0.015 |
+| Both, and without 0.5.61's fix for large mappings | 1.051 ± 0.011 | 1.069 ± 0.013 | 0.904 ± 0.019 |
+| Branch prediction for indirect jumps off | 1.092 ± 0.007 | 1.084 ± 0.008 | 0.990 ± 0.008 |
+| The same, and short blocks of translated code | 1.217 ± 0.008 | 1.227 ± 0.007 | 0.908 ± 0.017 |
+
+The third line is close to 0.5.60, but not the same: the cheaper way to make translation entries has no
+switch and stayed on. Its effect is more than the sum of the first two; why was not looked into. The
+last two lines are not changes of these releases. They show that two older defaults are right.
+
+In the Linux guest of the comparison above, against 0.5.61: process switches on one CPU 1.26 to 1.29
+times as fast, on several CPUs 1.10, starting programs 1.08, the rest unchanged. FastQVM is still ahead
+on the first (1.43 to 1.49).

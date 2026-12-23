@@ -30,6 +30,13 @@ here on their own: they are no longer merged with upstream, and a fix from upstr
 hand where it applies. The QEMU fork's upstreams have nothing newer than our pin. Checked on
 2026-12-12.
 
+For 0.5.62 (2026-12-22), qemu-vphone is pinned at `9b73f15`, three commits on top of `324c364`:
+translation entries made with less work, a cache of page table walks after FastQVM
+(`VPHONE_WALK_CACHE=0` turns it off), and its storage enlarged for Windows. The cache is only used
+for a machine without EL2 and EL3, as the phone's is. `tools/translation-test` found no difference in six
+seeds; the figures are in [benchmarks.md](benchmarks.md#the-same-changes-in-ios-0562). metal2vulkan
+and reims-vgpu are unchanged.
+
 For 0.5.61 (2026-12-22), qemu-vphone is pinned at `324c364`, four commits on top of `b960f23`:
 QEMU's "cpu-common: avoid empty work_mutex/broadcast storm and defer sync work" (by omgelf), the
 folded jump cache slot after FastQVM (github.com/Kuddev/fastqvm, the same QEMU base as ours), two

@@ -2,6 +2,25 @@
 
 ## Unreleased
 
+## 0.5.62 — 2026-12-22
+
+### Changed
+
+- The emulator remembers its last walks of iOS's page tables, so that a memory page used again after
+  a process switch is found with less work. The idea is FastQVM's (github.com/Kuddev/fastqvm). Entries
+  of the memory translation table are also made with less work. In a small Linux guest a process
+  switching test on one CPU ran about 1.26 times as fast as with 0.5.61. Set `VPHONE_WALK_CACHE=0`
+  before the start to turn the walk cache off.
+- In iOS the changes of 0.5.61 and 0.5.62 together make apps appear about 5% to 7% sooner, and
+  Grimoji draws about 10% more frames (47.2 against 42.6 a second). Switched off
+  one at a time, the walk cache and 0.5.61's table each make only about 1% to 1.5% of difference to
+  apps and none that could be measured to Grimoji; why both together make more was not looked into. See [benchmarks](docs/benchmarks.md#the-same-changes-in-ios-0562).
+
+Checked on 2026-12-22 on the test PC (i9-14900F, RTX 4080 SUPER, iPhone 16 with iOS 27.0.1): two
+hours in one start with 360 app launches and 30 short runs of scripted play in Grimoji, no failed launch
+and no crash; `tools/translation-test` found no difference in six seeds; a page table stress test in
+the Linux guest passed 8 of 8 times. Two hours do not show what happens after days.
+
 ## 0.5.61 — 2026-12-22
 
 ### Fixed
