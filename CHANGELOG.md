@@ -2,6 +2,25 @@
 
 ## Unreleased
 
+## 0.5.65 — 2026-12-23
+
+### Changed
+
+- Setting iOS up, until now the longest part of making a phone, took 8 minutes instead of 32 on the
+  test PC. iOS's two large system images (7 GB) used to be copied into the phone over an emulated USB
+  cable, which took 25 minutes. They are now on a virtual disk that the phone copies from by itself, in
+  76 seconds with a check that every file is there with its size. If anything about that fails, the maker
+  says so and copies them the old way.
+- The maker's list of steps shows the new times.
+- Needs the new WSL tools archive, which the maker fetches by itself.
+
+Checked on 2026-12-23 on the test PC (i9-14900F, RTX 4080 SUPER): an iPhone 16 with iOS 27.0.1 made
+from nothing with the released tools archive and the firmware already downloaded in 33 minutes (56 with
+0.5.64), first start finished after 7 minutes, all 258 apps there. The old way was seen to take over
+when the disk could not be made and when the check of the copy failed; those two runs were
+stopped once it was copying, not run to the end. In the timed run the last step, the copy to
+Windows, was cut off by the test script and done again; its time is the second one's (4 minutes). The iPhone Duo and the iPad mini were not made with it.
+
 ## 0.5.64 — 2026-12-23
 
 ### Changed

@@ -59,13 +59,12 @@ the minutes so far and the test machine's time for that part, and the parts to c
 machine's time. A bar above it shows the share of the estimated time that is behind; it does not
 move during the preparing steps and the download, which have no estimate. **Show log** puts the
 maker's log in the box, and **Show steps** brings the list back. The line above the box says where it is and about how long is left, for example
-**Step 5 of 6, part 7 of 9: Install iOS. 12 min so far. About 50 min left on a PC like the test
+**Step 5 of 6, part 7 of 9: Install iOS. 12 min so far. About 20 min left on a PC like the test
 PC.** The nine parts are the ones the log names: checking the tools, laying out the folder, the
 firmware download, the graphics driver, unpacking, changing the boot files, installing iOS, setting
 iOS up, and the copy to Windows. The time left is the test machine's time for the parts to come
-(iPhone 16: installing is the mean of two creations on 2026-12-10, 19 and 37 minutes; setting up
-is one creation on 2026-12-11 with the tools of 0.5.18, 30 minutes; times 1.35 for an iPhone Duo,
-which was not made again with these tools). It is not fitted to your PC, so on a slower PC
+(iPhone 16, one creation on 2026-12-23 with the tools of 0.5.65: installing 19 minutes, setting up 8;
+times 1.35 for an iPhone Duo, which was not made again with these tools). It is not fitted to your PC, so on a slower PC
 the real time is longer; a part that runs a quarter over says **This part is taking longer than on
 the test PC**. The firmware download is not in the estimate.
 
@@ -97,6 +96,11 @@ compiling:
 The first start on Windows then took about 13 minutes. The download time depends on your
 connection. The tools archive was given as a local file in this run; in a separate test
 downloading it took 1 min 46 s. The environment used 45 GB.
+
+With 0.5.65 on the same PC (2026-12-23, iPhone 16, firmware already downloaded) making the phone took
+33 minutes: installing iOS 19, setting it up 8, the copy to Windows about 3. iOS's two large system
+images go in over a virtual disk; if that fails, the maker copies them over the emulated USB cable,
+which takes about 25 minutes more.
 
 With 0.5.64 on the same PC (2026-12-23, iPhone 16, firmware already downloaded) making the phone took
 56 minutes, and the first start 7 minutes. Getting the graphics driver took 8 seconds of that; before

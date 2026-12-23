@@ -246,9 +246,8 @@ function Format-PcCheck($Check) {
 }
 
 # The parts of making a phone, in order, with how long each took on the test machine (seconds,
-# iPhone 16, firmware already downloaded. Installing: the mean of two creations of 2026-12-10, one
-# with 8 processors and one with 6, 19 and 37 minutes. Setting up: one creation of 2026-12-11 with
-# the tools of 0.5.18, 8 processors, 30 minutes; it was 46 and 40 before). Key is the name
+# iPhone 16, firmware already downloaded: one creation of 2026-12-23 with the tools of 0.5.65, 8
+# processors. Installing took 19 and 37 minutes in two creations of 2026-12-10). Key is the name
 # create-vm.sh gives its step in the log; 'copy' is the maker's own sixth step. Seconds 0: too short
 # to count, or (the download) not this PC's speed but the connection's.
 $MakeParts = @(
@@ -258,8 +257,8 @@ $MakeParts = @(
     [pscustomobject]@{ Key = 'gpu-driver'; Title = 'Get the graphics driver'; ShortTitle = 'Get the graphics driver'; Seconds = 0 }
     [pscustomobject]@{ Key = 'prepare'; Title = 'Unpack the firmware'; ShortTitle = 'Unpack the firmware'; Seconds = 19 }
     [pscustomobject]@{ Key = 'patch'; Title = 'Change the boot files for the emulator'; ShortTitle = 'Change the boot files for the emulator'; Seconds = 52 }
-    [pscustomobject]@{ Key = 'restore'; Title = 'Install iOS'; ShortTitle = 'Install iOS'; Seconds = 1685 }
-    [pscustomobject]@{ Key = 'cfw'; Title = 'Set iOS up (the longest part; quiet for long stretches)'; ShortTitle = 'Set iOS up'; Seconds = 1777 }
+    [pscustomobject]@{ Key = 'restore'; Title = 'Install iOS'; ShortTitle = 'Install iOS'; Seconds = 1140 }
+    [pscustomobject]@{ Key = 'cfw'; Title = 'Set iOS up'; ShortTitle = 'Set iOS up'; Seconds = 480 }
     [pscustomobject]@{ Key = 'copy'; Title = 'Copy the phone to Windows'; ShortTitle = 'Copy the phone to Windows'; Seconds = 145 }
 )
 

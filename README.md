@@ -18,7 +18,7 @@ rendered by the host GPU.
   <sub>iPhone 16 (top) and iPhone Duo, folded and unfolded (bottom). <a href="https://atomsprout.com/vphone-windows/">More on the site</a>.</sub>
 </p>
 
-> **Status: 0.5.64 (2026-12-23), early proof of feasibility.** It boots and is usable on one machine. There is
+> **Status: 0.5.65 (2026-12-23), early proof of feasibility.** It boots and is usable on one machine. There is
 > an installer for the emulator, but you still make the phone image yourself. It is not fast and
 > has had only a few hours of testing. See [What works](#what-works) and
 > [Known limits](#known-limits) before expecting anything.
@@ -539,7 +539,9 @@ The plan, with what is realistic and the open tasks for each version, is in
   to 6% sooner (iPhone 16 on the test PC); no measurable change in Grimoji.
 - **0.5.64, done:** making a phone gets the graphics driver in 8 seconds instead of about 6 minutes, and
   a new phone's first start is about 3 minutes shorter (iPhone 16 on the test PC).
-- **Next:** a shorter and simpler making of the phone (0.5.65 on); see the roadmap. ETPad's black world and Phira's letters only with a new lead.
+- **0.5.65, done:** iOS's large files reach a new phone over a virtual disk, in 76 seconds instead of 25
+  minutes. An iPhone 16 is made in 33 minutes on the test PC, without the downloads (56 before).
+- **Next:** a simpler making of the phone (0.5.66 on); see the roadmap. ETPad's black world and Phira's letters only with a new lead.
 
 Not planned: Apple ID sign-in, the App Store and iMessage. A virtual phone does not pass
 Apple's device check and no workable route is known.
