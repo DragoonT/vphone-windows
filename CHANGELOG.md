@@ -14,7 +14,8 @@
 - In iOS the changes of 0.5.61 and 0.5.62 together make apps appear about 5% to 7% sooner, and
   Grimoji draws about 10% more frames (47.2 against 42.6 a second). Switched off
   one at a time, the walk cache and 0.5.61's table each make only about 1% to 1.5% of difference to
-  apps and none that could be measured to Grimoji; why both together make more was not looked into. See [benchmarks](docs/benchmarks.md#the-same-changes-in-ios-0562).
+  apps and none that could be measured to Grimoji; why both together make more was not looked into.
+  See [benchmarks](docs/benchmarks.md#the-same-changes-in-ios-0562).
 
 Checked on 2026-12-22 on the test PC (i9-14900F, RTX 4080 SUPER, iPhone 16 with iOS 27.0.1): two
 hours in one start with 360 app launches and 30 short runs of scripted play in Grimoji, no failed launch
