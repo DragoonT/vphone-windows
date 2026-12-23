@@ -98,6 +98,13 @@ The first start on Windows then took about 13 minutes. The download time depends
 connection. The tools archive was given as a local file in this run; in a separate test
 downloading it took 1 min 46 s. The environment used 45 GB.
 
+With 0.5.64 on the same PC (2026-12-23, iPhone 16, firmware already downloaded) making the phone took
+56 minutes, and the first start 7 minutes. Getting the graphics driver took 8 seconds of that; before
+0.5.64 it was a whole installation of cloudOS on a temporary phone, about 6 minutes there. A phone made
+from 0.5.64 on also leaves out drawing the launch images of all apps at the first start: one method
+of `SpringBoard.migrator` in the phone's system is changed, and the original is kept beside it as
+`SpringBoard.bak`.
+
 What was verified for 0.4.0 is in the [changelog](https://github.com/atomsprout/vphone-windows/blob/main/CHANGELOG.md).
 Second-PC use, AMD/Intel GPUs, other CPUs and Windows 10 remain unverified.
 The four non-current APFS modules were built but not loaded.

@@ -2,6 +2,27 @@
 
 ## Unreleased
 
+## 0.5.64 — 2026-12-23
+
+### Changed
+
+- Making a phone gets the graphics driver in seconds. The maker used to install Apple's cloudOS on a
+  temporary phone only to read one driver from it (about 6 minutes on the test PC, 20 to 30 on
+  slower ones, and the part where some PCs stopped with "Device did not reconnect in DFU or recovery
+  mode"). The cloudOS image names its own key in its header, so the driver is now read straight from
+  it: 8 seconds, and the same file. If that fails, the old way is used.
+- The first start of a new phone is about 3 minutes shorter. iOS drew the launch images of all its
+  apps ahead and waited up to five minutes for them, mostly with idle processors; a new phone no
+  longer asks for them. iOS makes each image when it is needed, so an app's very first opening
+  took about 2 seconds longer (mean of 15 apps, one run each); after that there was no difference.
+  This changes one system file of the phone (its original is kept). Phones already made are not changed.
+- Needs the new WSL tools archive, which the maker fetches by itself. Its programs are those of 0.5.52;
+  only scripts changed.
+
+Checked on 2026-12-23 on the test PC (i9-14900F, RTX 4080 SUPER): an iPhone 16 with iOS 27.0.1 made
+from nothing with the released tools archive and the firmware already downloaded in 56 minutes, first start finished after 7 minutes, all 258
+apps there as on a phone made the old way. The iPhone Duo and the iPad mini were not made with it.
+
 ## 0.5.63 — 2026-12-23
 
 ### Changed

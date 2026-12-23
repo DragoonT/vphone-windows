@@ -2303,15 +2303,15 @@ namespace VPhone {
             & $later { param($n) try { [void](Invoke-Vphoned 'display.rotation' @{ orientation = $n } 20000) } catch {} } @($name) { param($r, $failed) }
         }
         $st.first = $a.first; $st.ready = $a.ready; $st.setup = $a.setup; $st.unlock = $a.unlock
-        # Say how long the first start has been going, against the 12 and 14 minutes the whole of it
-        # took on the test machine (2026-12-10, two phones). Short: the bar is as wide as the phone.
+        # Say how long the first start has been going, against the 7 minutes the whole of it
+        # took on the test machine (2026-12-23, a phone made with 0.5.64). Short: the bar is as wide as the phone.
         if ($a.text -and $a.text.StartsWith('First start: iOS is preparing its data')) {
             $since = $null
             try {
                 if ($st.proc) { $since = $st.proc.StartTime }
                 elseif ($st.pid) { $since = (Get-Process -Id $st.pid -ErrorAction Stop).StartTime }
             } catch {}
-            if ($since) { $a.text = 'First start: iOS is preparing its data ({0} of about 13 min)' -f [int][Math]::Floor(([datetime]::Now - $since).TotalMinutes) }
+            if ($since) { $a.text = 'First start: iOS is preparing its data ({0} of about 7 min)' -f [int][Math]::Floor(([datetime]::Now - $since).TotalMinutes) }
         }
         if ($a.text) { $state.Text = $a.text }
         # iOS's control service (vphoned) can hang at a start (one start in 13 on the test PC,

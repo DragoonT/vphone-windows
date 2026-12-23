@@ -272,7 +272,7 @@ If it still stops there, report it at [github.com/atomsprout/vphone-windows/issu
 
 This is a different stop from the one above: the phone left DFU mode but did not come back in
 recovery mode within the wait, 100 seconds by default. On a slow or old processor the emulated
-start of iBSS can take longer than that (issue 58; not confirmed yet). From 0.5.51 the wait can be made longer in the part that gets the graphics driver, and from 0.5.52 in every restore of the creation. Close vphone-windows, open PowerShell, and set the wait:
+start of iBSS can take longer than that (issue 58; not confirmed yet). From 0.5.64 the part that gets the graphics driver no longer does this at all, unless the image cannot be read. From 0.5.51 the wait can be made longer in the part that gets the graphics driver, and from 0.5.52 in every restore of the creation. Close vphone-windows, open PowerShell, and set the wait:
 
 ```powershell
 $env:VPHONE_RESTORE_TIMEOUT_SCALE = '40'

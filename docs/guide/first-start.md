@@ -23,9 +23,10 @@ The archive contains Apple software and personal data; do not share or publish i
 
 A newly made phone has not started in WSL. Its first start happens on Windows.
 The window waits for iOS to prepare its data and shows
-**First start: iOS is preparing its data (N of about 13 min)**. Let it finish. N counts from the
-start of the emulator; 13 minutes is what the whole first start took on the test machine (12 and 14
-minutes, two phones, 2026-12-10), and a PC with fewer performance cores takes longer.
+**First start: iOS is preparing its data (N of about 7 min)**. Let it finish. N counts from the
+start of the emulator; 7 minutes is what the whole first start took on the test machine (a phone made
+with 0.5.64, 2026-12-23), and a PC with fewer performance cores takes longer. A phone made before
+0.5.64 took about 10 minutes that day: iOS also drew the launch images of all its apps ahead.
 It then skips the setup assistant and unlocks. The status is **First start finished**.
 
 If the status changes to **First start: iOS is running very slowly on this PC (a disk write waited
@@ -41,7 +42,7 @@ The status bar then says **Locked: press Ctrl+H to unlock**. To keep the screen 
 Settings > Display & Brightness > Auto-Lock; go back one page after
 choosing, or the choice is not saved.
 
-In the 0.3.3 test (i9-14900F, NVIDIA, 2026-12-07) this took about 13 minutes without any input;
+In the 0.3.3 test (i9-14900F, NVIDIA, 2026-12-07) the first start took about 13 minutes without any input;
 an earlier test phone took about 45 minutes. App icons can stay grey squares for the first minutes.
 
 On later starts, the window has a menu bar above the phone picture and a status bar below it.

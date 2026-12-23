@@ -359,6 +359,11 @@ in a release. Check the hash independently:
 Get-FileHash -Algorithm SHA256 ARCHIVE.tar.zst
 ```
 
+When only scripts under `vphone-linux/` changed, the archive of the release before can be used with the
+changed files put in: take them with `git -c core.autocrlf=false archive` (on Windows a plain `git
+archive` writes CRLF line ends, which bash cannot run), set `commit=` in `PREBUILT` to the new commit and
+add `binaries_from=` with the commit the programs were built from. 0.5.64's archive was made so.
+
 The maker checks downloaded archives against both SHA256 and commit. A local
 `-Tools` override logs its hash but does not enforce the published hash or
 commit. `-Build` selects compilation instead of the archive.

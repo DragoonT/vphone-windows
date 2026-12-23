@@ -18,7 +18,7 @@ rendered by the host GPU.
   <sub>iPhone 16 (top) and iPhone Duo, folded and unfolded (bottom). <a href="https://atomsprout.com/vphone-windows/">More on the site</a>.</sub>
 </p>
 
-> **Status: 0.5.63 (2026-12-23), early proof of feasibility.** It boots and is usable on one machine. There is
+> **Status: 0.5.64 (2026-12-23), early proof of feasibility.** It boots and is usable on one machine. There is
 > an installer for the emulator, but you still make the phone image yourself. It is not fast and
 > has had only a few hours of testing. See [What works](#what-works) and
 > [Known limits](#known-limits) before expecting anything.
@@ -212,7 +212,7 @@ phone folder: choose the folder that has
 `Disk.img` directly inside. The choice is remembered. The first start on Windows waits for iOS
 data preparation, then skips the setup assistant, and unlocks. A new phone locks itself after a
 minute; press Ctrl+H to unlock, or choose **Phone > Auto-lock > Never** once.
-In the 0.3.3 test (i9-14900F, NVIDIA, 2026-12-07), first start took about 13 minutes.
+On the test PC (i9-14900F, NVIDIA, 2026-12-23, a phone made with 0.5.64) the first start took 7 minutes.
 Later starts of the tested phone take about a minute.
 
 **Every day.** Start it from the Start menu. Click and drag with the mouse as a finger, type
@@ -537,7 +537,9 @@ The plan, with what is realistic and the open tasks for each version, is in
   measured; the figures first published here were wrong.
 - **0.5.63, done:** three kinds of work are done in the translated code itself. Apps appear about 4%
   to 6% sooner (iPhone 16 on the test PC); no measurable change in Grimoji.
-- **Next:** see the roadmap. ETPad's black world and Phira's letters only with a new lead.
+- **0.5.64, done:** making a phone gets the graphics driver in 8 seconds instead of about 6 minutes, and
+  a new phone's first start is about 3 minutes shorter (iPhone 16 on the test PC).
+- **Next:** a shorter and simpler making of the phone (0.5.65 on); see the roadmap. ETPad's black world and Phira's letters only with a new lead.
 
 Not planned: Apple ID sign-in, the App Store and iMessage. A virtual phone does not pass
 Apple's device check and no workable route is known.
