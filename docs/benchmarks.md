@@ -671,37 +671,57 @@ With FastQVM's features switched off one at a time, only its cache of page table
 with 16 KiB pages two places 1 KiB apart shared a slot. With the next bits folded in, as FastQVM does,
 the objects program ran 1.23 times and the scattered code 1.07 times as fast (2 runs each).
 
-The same change in iOS was not measured before the release; it was for 0.5.62, below. A first version of this page had a table of
+The same change in iOS was not measured before the release; it was later, below. A first version of this page had a table of
 iOS figures; the emulator they were taken with was built without the change, so they compared the same
 code with itself and were removed on 2026-12-22.
 
 ## The same changes in iOS (0.5.62)
 
-Measured on 2026-12-22 on the test PC (i9-14900F, RTX 4080 SUPER, Windows), iPhone 16 with iOS 27.0.1,
-with the emulator built from qemu-vphone `9b73f15`. One start of iOS; a file switched the features
-while it ran, and the emulator's log confirmed each switch. The order of the settings was turned round
-from round to round.
+No gain in iOS could be measured from the changes of 0.5.61 and 0.5.62. In the table below, "0.5.63's three
+and those of 0.5.61 and 0.5.62 off" is no slower than "0.5.63's three off".
 
-- Apps: Settings, Calendar, Notes and Reminders, each closed and opened three times per setting and
-  round (first opening after the switch, then two more). Five rounds, 360 launches, none failed. The
-  first round is left out. Time until the app has appeared, against 0.5.62 as released; above 1 is slower.
-- Grimoji: started again for each setting, then scripted play for 30 seconds on its map screen. Five
-  rounds. Mean frames per second against 0.5.62; below 1 is slower.
-
-The figure after ± is the standard error.
-
-| Changed from 0.5.62 | First opening | Later openings | Grimoji's frames |
-|---|---|---|---|
-| Walk cache off | 1.007 ± 0.008 | 1.013 ± 0.009 | 0.997 ± 0.025 |
-| Old slot in the jump cache (before 0.5.61) | 1.015 ± 0.007 | 1.015 ± 0.008 | 1.000 ± 0.015 |
-| Both, and without 0.5.61's fix for large mappings | 1.051 ± 0.011 | 1.069 ± 0.013 | 0.904 ± 0.019 |
-| Branch prediction for indirect jumps off | 1.092 ± 0.007 | 1.084 ± 0.008 | 0.990 ± 0.008 |
-| The same, and short blocks of translated code | 1.217 ± 0.008 | 1.227 ± 0.007 | 0.908 ± 0.017 |
-
-The third line is close to 0.5.60, but not the same: the cheaper way to make translation entries has no
-switch and stayed on. Its effect is more than the sum of the first two; why was not looked into. The
-last two lines are not changes of these releases. They show that two older defaults are right.
+Correction, 2026-12-23: this section had a table that said apps appeared 5% to 7% sooner and Grimoji drew
+about 10% more frames with these changes. It was wrong. The features were switched while iOS ran, and
+as long as a switch was on, the emulator compared its name as text in places that run very often. The
+more features were switched off, the slower that made the emulator, so the old behaviour looked worse
+than it was. Every line of that table was affected, and it was removed. A normal start has no such
+switch and never had that cost.
 
 In the Linux guest of the comparison above, against 0.5.61: process switches on one CPU 1.26 to 1.29
 times as fast, on several CPUs 1.10, starting programs 1.08, the rest unchanged. FastQVM is still ahead
 on the first (1.43 to 1.49).
+
+## What 0.5.63 gives in iOS
+
+Measured on 2026-12-22 and 23 on the test PC (i9-14900F, RTX 4080 SUPER, Windows), iPhone 16 with iOS
+27.0.1, with the emulator built from qemu-vphone `43ac745`. One start of iOS; a file switched the
+features while it ran, now at the cost of testing a flag, and the emulator's log confirmed each switch.
+The order of the settings was turned round from round to round.
+
+- Apps: Settings, Calendar, Notes and Reminders, each closed and opened three times per setting and
+  round (first opening after the switch, then two more). Five rounds, 360 launches, none failed. The
+  first round is left out. Time until the app has appeared, against 0.5.63; above 1 is slower.
+- Grimoji: started again for each setting, then scripted play for 30 seconds on its map screen. Five
+  rounds, all counted. Mean frames per second against 0.5.63; below 1 is slower.
+
+The figure after ± is the standard error.
+
+| Changed from 0.5.63 | First opening | Later openings | Grimoji's frames |
+|---|---|---|---|
+| Indirect branches: jump cache in the generated code off | 1.019 ± 0.013 | 1.012 ± 0.005 | 0.922 ± 0.031 |
+| Atomic instructions in the generated code off | 1.008 ± 0.010 | 1.006 ± 0.006 | 1.008 ± 0.022 |
+| Unaligned accesses in the generated code off | 1.016 ± 0.011 | 1.027 ± 0.009 | 1.033 ± 0.021 |
+| 0.5.63's three off | 1.047 ± 0.012 | 1.062 ± 0.010 | 0.962 ± 0.040 |
+| 0.5.63's three and those of 0.5.61 and 0.5.62 off | 1.044 ± 0.010 | 1.044 ± 0.006 | 0.979 ± 0.032 |
+
+- So apps appear about 4% to 6% sooner. In Grimoji nothing can be concluded: with all three off the
+  difference is within the error, and in the last round something slowed several settings, the
+  unchanged one among them (47.5 frames a second there, 50.5 to 57.0 in the rounds before).
+- The last line is close to 0.5.60, but not the same: the cheaper way to make translation entries and
+  the three fixes have no switch and stayed on.
+- In the Linux guest of the comparison above, the jump cache made the objects program 1.09 times and Lua
+  1.12 times as fast, and large, scattered code and code that runs for the first time slower (0.94 and
+  0.95). Atomic instructions made the objects program about 1.09 times as fast again.
+- Unaligned accesses rely on the processor doing an access within 16 bytes in one piece. On the
+  i9-14900F's two kinds of core, 1.28 billion test loads within a cache line showed no torn value.
+  No such guarantee was found for AMD, so this part is off there by default and was not tried.

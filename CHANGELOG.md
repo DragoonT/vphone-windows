@@ -2,6 +2,32 @@
 
 ## Unreleased
 
+## 0.5.63 — 2026-12-23
+
+### Changed
+
+- Three kinds of work are now done in the translated code itself, without a call into the emulator:
+  indirect branches with many targets (after FastQVM, github.com/Kuddev/fastqvm), iOS's atomic
+  instructions, and memory accesses that are not aligned. On the test PC apps appear about 4% to 6%
+  sooner than with these three off. No difference in Grimoji's frames could be told from the error of the
+  measurement. See [benchmarks](docs/benchmarks.md#what-0563-gives-in-ios).
+- The unaligned part is on by default only on Intel processors with AVX. The guarantee it needs was
+  tested on the i9-14900F; no such guarantee was found for AMD, and it was not tried there. `VPHONE_FAST_UNALIGNED`
+  set to 0 or 1 before the start turns it off or on. `VPHONE_IBC_JCACHE=0` and
+  `VPHONE_INLINE_ATOMICS=0` turn the other two off.
+- `tools/translation-test` also covers atomic instructions and unaligned accesses.
+
+### Corrected
+
+- The speed figures published with 0.5.62 (apps 5% to 7% sooner, 10% more frames in Grimoji) were wrong
+  and are taken back; see the correction under 0.5.62.
+
+Checked on the test PC (i9-14900F, RTX 4080 SUPER, iPhone 16 with iOS 27.0.1): 360 app launches and 30
+short runs of scripted play in Grimoji in one start, none failed;
+`tools/translation-test` found no difference in 20 seeds. Before the last change, which is to the test
+switches only, 20 rounds of start and shutdown had no crash, and vphoned hung in one of them, as it
+did in one of 21 with 0.5.60. AMD processors were not tried.
+
 ## 0.5.62 — 2026-12-22
 
 ### Changed
@@ -11,16 +37,18 @@
   of the memory translation table are also made with less work. In a small Linux guest a process
   switching test on one CPU ran about 1.26 times as fast as with 0.5.61. Set `VPHONE_WALK_CACHE=0`
   before the start to turn the walk cache off.
-- In iOS the changes of 0.5.61 and 0.5.62 together make apps appear about 5% to 7% sooner, and
-  Grimoji draws about 10% more frames (47.2 against 42.6 a second). Switched off
-  one at a time, the walk cache and 0.5.61's table each make only about 1% to 1.5% of difference to
-  apps and none that could be measured to Grimoji; why both together make more was not looked into.
-  See [benchmarks](docs/benchmarks.md#the-same-changes-in-ios-0562).
+- In iOS no gain from this or from 0.5.61's table could be measured; see the correction below.
 
 Checked on 2026-12-22 on the test PC (i9-14900F, RTX 4080 SUPER, iPhone 16 with iOS 27.0.1): two
 hours in one start with 360 app launches and 30 short runs of scripted play in Grimoji, no failed launch
 and no crash; `tools/translation-test` found no difference in six seeds; a page table stress test in
 the Linux guest passed 8 of 8 times. Two hours do not show what happens after days.
+
+Correction, 2026-12-23: these notes first said that the changes of 0.5.61 and 0.5.62 together make
+apps appear about 5% to 7% sooner and Grimoji draw about 10% more frames. That was wrong. The test
+switch that turned the old behaviour on slowed the emulator down by itself. Measured again
+with that repaired, the two releases' changes made no difference in iOS that could be told from the
+error of the measurement. See [benchmarks](docs/benchmarks.md#the-same-changes-in-ios-0562).
 
 ## 0.5.61 — 2026-12-22
 

@@ -18,7 +18,7 @@ rendered by the host GPU.
   <sub>iPhone 16 (top) and iPhone Duo, folded and unfolded (bottom). <a href="https://atomsprout.com/vphone-windows/">More on the site</a>.</sub>
 </p>
 
-> **Status: 0.5.62 (2026-12-22), early proof of feasibility.** It boots and is usable on one machine. There is
+> **Status: 0.5.63 (2026-12-23), early proof of feasibility.** It boots and is usable on one machine. There is
 > an installer for the emulator, but you still make the phone image yourself. It is not fast and
 > has had only a few hours of testing. See [What works](#what-works) and
 > [Known limits](#known-limits) before expecting anything.
@@ -533,9 +533,11 @@ The plan, with what is realistic and the open tasks for each version, is in
 - **0.5.61, done:** three rare faults of the emulator that QEMU has since fixed, among them a virtual
   CPU that could wait for good, and a better table for finding translated code. Its
   effect in iOS was not measured before the release.
-- **0.5.62, done:** the emulator remembers its walks of iOS's page tables. Together with 0.5.61's table,
-  apps appear about 5% to 7% sooner and Grimoji draws about 10% more frames (iPhone 16 on the test PC).
-- **Next:** the rest of what a comparison with other ARM translators showed (0.5.63); see the roadmap. ETPad's black world and Phira's letters only with a new lead.
+- **0.5.62, done:** the emulator remembers its walks of iOS's page tables. No gain in iOS could be
+  measured; the figures first published here were wrong.
+- **0.5.63, done:** three kinds of work are done in the translated code itself. Apps appear about 4%
+  to 6% sooner (iPhone 16 on the test PC); no measurable change in Grimoji.
+- **Next:** see the roadmap. ETPad's black world and Phira's letters only with a new lead.
 
 Not planned: Apple ID sign-in, the App Store and iMessage. A virtual phone does not pass
 Apple's device check and no workable route is known.
