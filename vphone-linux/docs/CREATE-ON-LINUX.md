@@ -111,18 +111,20 @@ Keep working in your main shell: the `VC` variable above and the `vms/myphone` p
 there. Running the attacher in the main shell would block it, and a new shell would not have `VC`
 (set it again there if you do switch).
 
-**2.3 Get the GPU driver.** It ships in the cloudOS IPSW's AEA-encrypted cryptex, and Apple's key
-server no longer gives out the key for 23E5207q, so take it from a stock cloudOS restore instead, as
-vphone-cli does on a Mac:
+**2.3 Get the GPU driver.** It ships in the cloudOS IPSW's AEA-encrypted system image. Apple's key
+server no longer gives out the key for 23E5207q, but the image's own header names it, so no server is
+asked:
 
 ```sh
 tools/gpu-driver-from-cloudos.sh ipsws/cloudOS-26.4-23E5207q.ipsw drivers/
 # -> drivers/AppleParavirtGPUMetalIOGPUFamily.bundle
 ```
 
-This restores the stock cloudOS into a temporary VM (about 20 minutes), reads the driver from its
-System volume with 7-Zip (no root, no mount), and deletes the VM. It needs about 5 GB free while it
-runs. On the test PC it gave the same driver as vphone-cli on a Mac (SHA-1 `b5d95b38…`). You need it
+This decrypts the image and reads the driver from it with 7-Zip (no VM, no root, no mount). It takes
+seconds and needs about 2.5 GB free while it runs. On the test PC it gave the same driver as
+vphone-cli on a Mac (SHA-1 `b5d95b38…`). If the image cannot be read, or with `GPU_DRIVER_RESTORE=1`,
+the script restores the stock cloudOS into a temporary VM instead, as vphone-cli does on a Mac: that
+needs step 3's USB helpers, about 5 GB free and 6 to 30 minutes. You need it
 once; keep `drivers/` for later VMs.
 
 **2.4 Merge and patch the firmware** into the VM from step 1:

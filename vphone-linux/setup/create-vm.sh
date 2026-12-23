@@ -335,8 +335,7 @@ do_firmware() {
   log "  firmware: $IOS_LOCAL + ${CLOUDOS_LOCAL:-cloudOS $PAIR_CLOUDOS}"
 }
 
-# The GPU driver's cryptex keys are not public (Apple answers 403 for the 23E5207q), so it
-# comes from a stock cloudOS restore. Look in the usual places; GPU_DRIVER_BUNDLE= wins.
+# The GPU driver comes from the system image in the cloudOS IPSW. Look in the usual places; GPU_DRIVER_BUNDLE= wins.
 # A usable bundle has the three files `fw prepare` checks; an extraction that was interrupted
 # or only partly read leaves a folder without them.
 gpu_bundle_ok() {
@@ -352,9 +351,10 @@ find_gpu_bundle() {
   return 1
 }
 
-# Extract the GPU driver once (shared by every VM): tools/gpu-driver-from-cloudos.sh restores
-# the stock cloudOS just downloaded into a temporary VM (~20-30 min) and keeps only the driver,
-# in $VSETUP_RELEASE. It needs the same USB helpers as the restore below.
+# Extract the GPU driver once (shared by every VM): tools/gpu-driver-from-cloudos.sh reads it from
+# the cloudOS IPSW just downloaded and keeps only the driver, in $VSETUP_RELEASE. If the image
+# cannot be read, it restores the stock cloudOS into a temporary VM (6-30 min), which needs the same
+# USB helpers as the restore below.
 do_gpu_driver() {
   if find_gpu_bundle >/dev/null; then log "  GPU driver: $(find_gpu_bundle)"; return 0; fi
   [ "$DRY" = 1 ] || [ -s "$CLOUDOS_LOCAL" ] ||
@@ -365,7 +365,7 @@ do_gpu_driver() {
     log "  the GPU driver at $old is incomplete (kept as $old.incomplete-$$); extracting it again"
     dry mv -- "$old" "$old.incomplete-$$"
   fi
-  log "  Extracting the GPU driver from a stock cloudOS restore (once; about 20-30 minutes)"
+  log "  Extracting the GPU driver from the cloudOS IPSW (once)"
   usb_helpers
   dry env VC="$VC" "$T/gpu-driver-from-cloudos.sh" "$CLOUDOS_LOCAL" "$VSETUP_RELEASE"
 }
@@ -564,6 +564,12 @@ do_cfw() {
   dry "$T/ssh-ramdisk.sh" "$GIGALOCKER_SH"
   dry timeout 1800 "$T/ssh-ramdisk.sh" '/usr/bin/mount_filesystems; /sbin/mount'
   dry sudo "${cli_sudo_env[@]}" "$VC" cfw install -l "$VSETUP_DEVICES" "$NAME" --work-parent "$cfw_work_parent" --keep-artifacts
+  # Leave the launch images of all system apps out of the first boot: up to 5 minutes, mostly waiting.
+  # The phone works without it, so a failure here is only said. VPHONE_LAUNCH_IMAGES=1 keeps them.
+  if [ "${VPHONE_LAUNCH_IMAGES:-0}" != 1 ]; then
+    dry python3 "$T/skip-launch-images.py" "$VC" ||
+      warn "iOS will draw every system app's launch image on the first boot (up to 5 minutes longer)"
+  fi
   dry "$T/ssh-ramdisk.sh" 'sync; /sbin/umount /mnt2; /sbin/umount /mnt6; /sbin/umount /mnt1; sync'
   dry "$T/dfu-stop.sh" "$VM"     # the flip below edits Disk.img: no VM may have it open
   dry "$VC" cfw flip-snapshot "$VM/Disk.img"

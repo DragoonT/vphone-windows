@@ -384,8 +384,8 @@ do_phase release && {
     cp "$r/OpenSEP/OpenSEP.bin" OpenSEP/OpenSEP.bin 2>/dev/null || cp "$r/OpenSEP.bin" OpenSEP/OpenSEP.bin )
 }
 
-# The GPU driver needs a stock cloudOS restore (~20-30 min); create-vm.sh does it in its
-# gpu-driver step, once, after downloading the cloudOS IPSW.
+# The GPU driver comes from the cloudOS IPSW; create-vm.sh gets it in its gpu-driver step, once,
+# after downloading the IPSW.
 # Omarchy / Hyprland: float the iPhone window at its own shape instead of tiling it.
 if do_phase deps && [ -f "${XDG_CONFIG_HOME:-$HOME/.config}/hypr/hyprland.lua" ] &&
    [ ! -f "${XDG_CONFIG_HOME:-$HOME/.config}/hypr/vphone-linux.lua" ] &&

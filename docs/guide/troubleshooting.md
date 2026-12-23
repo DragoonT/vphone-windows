@@ -169,7 +169,7 @@ There are two forms.
 **"On Linux, the cloudOS GPU driver cannot be extracted with a temporary VM yet. Pass
 --gpu-driver-bundle ..."** Your vphone-linux checkout is too old: its `create-vm.sh` goes from
 `firmware` straight to `prepare`. Current versions have a `gpu-driver` step in between that
-extracts the driver from cloudOS (20-30 minutes, once). Clone this project's sources as shown in
+extracts the driver from cloudOS (once; seconds from 0.5.64, 6 to 30 minutes before). Clone this project's sources as shown in
 the section above and run the same `create-vm.sh` command from it; finished steps and
 downloaded firmware are reused.
 
