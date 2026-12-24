@@ -2,6 +2,13 @@
 
 ## Unreleased
 
+### Added
+
+- The launcher can start more than one phone, each with its own folder and control ports.
+  Use Phone > Start another phone..., or specify each folder with `-VM`. `-Phones` can
+  divide host resources, and `-ListRunning`, `-Stop -VM` and `-StopAll` manage running phones.
+  The launcher checks for a disk already in use. Simultaneous iOS guests have not been verified.
+
 ## 0.5.67 — 2026-12-24
 
 ### Changed

@@ -53,6 +53,7 @@ for what was and was not checked.
 | Pause | Ctrl+P | Stop the whole phone, or let it go on; see below |
 | Export phone... | | Shut down, then export to a new ZIP file |
 | Switch phone... | | Shut down, then show the list of phones |
+| Start another phone... | | Show the list of phones and start one more; this one keeps running |
 | Shut down | | Close through the shutdown confirmation |
 
 **Pause** stops the virtual phone's processors and keeps everything as it is. Paused, the emulator used 0.02 processor cores instead of several, but it keeps its memory (9 to 10 GB here). Press Ctrl+P again and iOS goes on from the same picture; the clock is set again. Measured on 2026-12-07 with one phone, paused for up to three minutes; longer pauses have not been tested. A paused phone is woken to shut down when Windows shuts down (next section).
@@ -184,7 +185,9 @@ double-click one to start it. **Phones** in the Start menu always shows the list
 | Open an exported phone... | Unpack a phone from [another PC](move-to-another-pc.md) and add it |
 | Remove from list | Forget the phone; its files stay where they are |
 
-**Phone > Switch phone...** shuts the running phone down and shows the list. One phone runs at a time.
+**Phone > Switch phone...** shuts the running phone down and shows the list. **Phone > Start another
+phone...** shows it with this phone left running; phones that run are marked **(running)**. See
+[Several phones at once](../command-line.md#several-phones-at-once) for what each one takes.
 A phone whose folder or drive is missing is shown as **(not found)**.
 
 From the install folder, this starts a phone and adds it to the list:

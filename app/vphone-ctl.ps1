@@ -999,7 +999,7 @@ namespace VPhone {
     if ($info -and $info.Id -eq 'iPhone17,3') { $frame = New-Object VPhone.PhoneFrame }
     $f = New-Object VPhone.ShellForm
     if ($frame) { $frame.Owner = $f }
-    $f.Text = $(if ($env:REIMS_VGPU_WINDOW_TITLE) { $env:REIMS_VGPU_WINDOW_TITLE } else { 'vphone-windows' }) + $(if ($info) { ': ' + $info.Title }); $f.AutoScaleMode = 'None'; $f.StartPosition = 'Manual'
+    $f.Text = $(if ($env:REIMS_VGPU_WINDOW_TITLE) { $env:REIMS_VGPU_WINDOW_TITLE } else { 'vphone-windows' }) + $(if ($info) { ': ' + $info.Title }) + $(if ($env:VPHONE_WINDOW_NAME) { " ($env:VPHONE_WINDOW_NAME)" }); $f.AutoScaleMode = 'None'; $f.StartPosition = 'Manual'
     $f.BackColor = [Drawing.Color]::Black
     $icoPath = Join-Path $PSScriptRoot 'vphone.ico'
     $icons = @()
@@ -1750,6 +1750,14 @@ namespace VPhone {
         if (-not $st.closing) { $st.switch = $false }
     }.GetNewClosure())
     [void]$mPhone.DropDownItems.Add($switch)
+    # The list again, with this phone left running.
+    $another = New-Object Windows.Forms.ToolStripMenuItem; $another.Text = 'Start a&nother phone...'
+    $another.Enabled = $switch.Enabled
+    $anotherLauncher = Join-Path $PSScriptRoot 'vphone.ps1'
+    $another.Add_Click({
+        Start-Process powershell -WindowStyle Hidden -ArgumentList @('-NoProfile', '-ExecutionPolicy', 'Bypass', '-File', "`"$anotherLauncher`"", '-Gui', '-ChooseVM')
+    }.GetNewClosure())
+    [void]$mPhone.DropDownItems.Add($another)
 
     # Size: the window's client area is the picture plus the two bars, at the picture's shape.
     $chrome = { if ($st.framed) { $header.Height + $topGap.Height + $footer.Height + $bottomGap.Height } else { $menu.Height + $bar.Height } }.GetNewClosure()
@@ -1962,6 +1970,12 @@ namespace VPhone {
         }
         $f.Location = New-Object Drawing.Point(($area.Left + [int](($area.Width - $f.Width) / 2)), ($area.Top + [int](($area.Height - $f.Height) / 2)))
         $st.restoredWindowSize = $true
+    }
+    # Beside the phones that already run, not on top of them: right, left, further right, ...
+    $slot = 0
+    if ([int]::TryParse($env:VPHONE_WINDOW_SLOT, [ref]$slot) -and $slot -gt 0) {
+        $shift = [int][math]::Ceiling($slot / 2.0) * ($f.Width + 16) * $(if ($slot % 2) { 1 } else { -1 })
+        $f.Left = [math]::Max($area.Left, [math]::Min($f.Left + $shift, $area.Right - $f.Width))
     }
     $st.normalClientSize = $f.ClientSize
     $f.Add_ClientSizeChanged({
@@ -2228,7 +2242,7 @@ namespace VPhone {
         if ($st.wc) { $st.wc.Dispose(); $st.wc = $null }
         if ($st.proc) { $st.proc.Dispose(); $st.proc = $null }
         if ($st.switch) {
-            # Not before the emulator is gone: the launcher refuses to start a second one.
+            # Not before the emulator is gone: the next phone gets its cores and its memory then.
             $old = if ($st.pid) { Get-Process -Id $st.pid -ErrorAction SilentlyContinue }
             if ($old) { try { [void]$old.WaitForExit(15000) } finally { $old.Dispose() } }
             Start-Process powershell -WindowStyle Hidden -ArgumentList @('-NoProfile', '-ExecutionPolicy', 'Bypass', '-File', "`"$launcher`"", '-Gui', '-ChooseVM')
@@ -2516,8 +2530,9 @@ elseif ($Rpc) {
     Invoke-Vphoned $Rpc $p | ConvertTo-Json -Depth 8
 }
 elseif ($Stop) {
-    $q = Get-Process qemu-system-aarch64 -ErrorAction SilentlyContinue
+    $q = if ($QemuPid) { Get-Process -Id $QemuPid -ErrorAction SilentlyContinue } else { Get-Process qemu-system-aarch64 -ErrorAction SilentlyContinue }
     if (-not $q) { 'vphone is not running.'; exit 0 }
+    if (@($q).Count -gt 1) { 'Several phones are running. Stop one with: vphone.cmd -Stop -VM "<folder>"'; exit 1 }
     $resumed = $false
     if ($Qmp -gt 0) {
         try {
@@ -2545,6 +2560,6 @@ elseif ($Stop) {
         exit 1
     }
     'iOS is shutting down...'
-    if ($q.WaitForExit(90000)) { 'vphone stopped.'; exit 0 } else { 'Still running after 90 s; close it with: taskkill /IM qemu-system-aarch64.exe /F'; exit 1 }
+    if ($q.WaitForExit(90000)) { 'vphone stopped.'; exit 0 } else { "Still running after 90 s; close it with: taskkill $(if ($QemuPid) { "/PID $QemuPid" } else { '/IM qemu-system-aarch64.exe' }) /F"; exit 1 }
 }
 else { Get-Content $PSCommandPath -TotalCount 12 | ForEach-Object { $_ -replace '^# ?', '' } }

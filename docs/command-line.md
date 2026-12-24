@@ -24,7 +24,40 @@ Run launcher commands from the installed app folder, or prefix them with `app\` 
 | `-Smp 6` / `-Smp 4` | Set the number of guest CPUs. Without it the default is eight, or fewer when the PC has fewer: never more than the physical cores the guest CPUs run on (from 0.5.12; the performance cores of a hybrid CPU, otherwise all cores) and never more than their threads, and never fewer than two. `VPHONE_SMP_CORES=0` in the environment turns the physical-core limit off |
 | `-Safe` | Start the phone in safe mode for this start only (from 0.5.37; see [Safe mode](#safe-mode)) |
 | `-Export <file.zip>` | Export the selected stopped phone to a new ZIP; does not boot it |
-| `-Stop` | Shut the phone down cleanly |
+| `-Stop` | Shut the phone down cleanly. With several running, `-Stop -VM <folder>` says which one |
+| `-StopAll` | Shut every running phone down cleanly, one after the other |
+| `-ListRunning` | List the phones that run, with their guest CPUs and ports |
+| `-Phones 2` | Share the PC between this many phones; see [Several phones at once](#several-phones-at-once) |
+
+### Several phones at once
+
+Start the next phone while the first one runs: **Phone > Start another phone...** in the installed copy,
+or the launcher with the other phone's `-VM`. Every phone needs its own folder. A phone that already runs
+is not started a second time, because two emulators on one disk destroy it.
+
+A phone takes 9 to 10 GB of memory. When less than that is free, the launcher warns before it starts another.
+
+Each phone gets processor cores that no other phone counts on, because guest CPUs without a core of their
+own stall iOS (see [Guest CPUs and cores](#guest-cpus-and-cores)). The first phone takes up to eight
+performance cores, so the second one then runs on the efficiency cores and is slower. To give both the same,
+start both with `-Phones 2`; on eight performance cores each then gets four guest CPUs on four of them:
+
+```powershell
+.\vphone.cmd -VM "C:\vphone\ios27" -Phones 2
+```
+
+```powershell
+.\vphone.cmd -VM "C:\vphone\second" -Phones 2
+```
+
+`VPHONE_PHONES=2` in the environment does the same for phones started from the Start menu. When no kind of
+core has four left, the phone gets four guest CPUs on all cores, and the launcher says so.
+
+The first phone uses the usual ports, 4455 (QMP) and 4456 (control); the next ones use 4465 and 4466, 4475 and
+4476, and so on. `-ListRunning` shows them. `vphone-ctl.ps1` takes the control port as `-Port`.
+
+The arrangement of cores, ports and shutdown was checked with a stand-in for the emulator. Two phones with iOS
+have not been run at once yet, so there are no speed figures.
 
 The installed copy keeps its list of phones in `%APPDATA%\vphone-windows\phones.txt` and the last one used in `vm-folder.txt` there. `-VM` adds a phone to the list; without `-VM` and `-Gui`, the last one used is started. Non-hybrid CPUs, multiple processor groups and detection failures keep the existing affinity. See the [launcher source](https://github.com/atomsprout/vphone-windows/blob/main/app/vphone.ps1) for the full parameter list.
 

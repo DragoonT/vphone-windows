@@ -6,6 +6,10 @@
 # -Safe starts the phone in safe mode: its graphics leave out the features that drivers have
 # mishandled, and the graphics card works on copies of the phone's memory. Slower; for a PC where
 # the phone does not start or crashes.
+# Several phones can run at once, each from its own folder: start the next one with its -VM. -Phones 2
+# (or VPHONE_PHONES=2 in the environment) says from the first one on that the PC is shared by two, so
+# that each gets half of the fast cores. -ListRunning shows the phones that run; -Stop -VM <folder>
+# stops one of them, -StopAll all of them.
 param(
     [string]$VM   = (Join-Path $PSScriptRoot '..\_work\vm-ios27'),
     [string]$Qemu = (Join-Path $PSScriptRoot '..\_work\out\qemu-release\qemu-system-aarch64.exe'),
@@ -15,7 +19,9 @@ param(
     [int]$Vsock = 4456, [switch]$Stop, [switch]$NoBar, [string[]]$Extra = @(),
     # -Gui: started from a shortcut, so report through dialogs instead of a console.
     # -ChooseVM: show the list of phones even when there is only one (installed copy only).
-    [switch]$Gui, [switch]$ChooseVM, [switch]$AllCores, [string]$Export, [switch]$Safe
+    [switch]$Gui, [switch]$ChooseVM, [switch]$AllCores, [string]$Export, [switch]$Safe,
+    # Names of their own: PowerShell takes $List and $list for one variable, and a [switch] stays one.
+    [int]$Phones = 0, [switch]$ListRunning, [switch]$StopAll
 )
 $ErrorActionPreference = 'Stop'
 . (Join-Path $PSScriptRoot 'vphone-transfer-ui.ps1')
@@ -161,7 +167,7 @@ function Show-Phones {
     $list.Dock = 'Fill'; $list.View = 'Details'; $list.FullRowSelect = $true; $list.MultiSelect = $false; $list.HideSelection = $false
     $list.AccessibleName = 'Phones'
     $g = $f.CreateGraphics(); $k = $g.DpiX / 96.0; $g.Dispose()
-    foreach ($c in @(@('Phone', 130), @('iOS', 80), @('Folder', 460))) { [void]$list.Columns.Add($c[0], [int]($c[1] * $k)) }
+    foreach ($c in @(@('Phone', 180), @('iOS', 80), @('Folder', 460))) { [void]$list.Columns.Add($c[0], [int]($c[1] * $k)) }
     $bar = New-Object Windows.Forms.FlowLayoutPanel
     $bar.Dock = 'Bottom'; $bar.AutoSize = $true; $bar.Padding = New-Object Windows.Forms.Padding(0, 8, 0, 0)
     $state = @{ folder = $null }
@@ -178,10 +184,11 @@ function Show-Phones {
         $list.BeginUpdate()
         try {
             $list.Items.Clear()
+            $busy = @(Get-RunningPhones | ForEach-Object { $_.Key })
             foreach ($folder in @(Get-Phones)) {
                 $ok = Test-PhoneFolder $folder
                 $info = if ($ok) { Get-PhoneInfo $folder } else { [pscustomobject]@{ Title = '(not found)'; Ios = '' } }
-                $row = New-Object Windows.Forms.ListViewItem($info.Title)
+                $row = New-Object Windows.Forms.ListViewItem($info.Title + $(if ($busy -contains (Get-FolderKey $folder)) { ' (running)' }))
                 [void]$row.SubItems.Add([string]$info.Ios); [void]$row.SubItems.Add($folder)
                 $row.Tag = @{ folder = $folder; ok = $ok }
                 if (-not $ok) { $row.ForeColor = [Drawing.SystemColors]::GrayText }
@@ -497,25 +504,34 @@ function Show-FirstStart {
         $state.folder
     } finally { $f.Dispose(); if ($boldFont) { $boldFont.Dispose() }; if ($font) { $font.Dispose() }; if ($icon) { $icon.Dispose() } }
 }
-trap { if ($Gui){ Show-Note "$_" 'Error' }; break }
+# Held by one start at a time, from the look at the running phones until this one is among them: two
+# starts at the same moment would take the same ports, or the same phone.
+$startLock = $null
+function Enter-Start {
+    $script:startLock = New-Object Threading.Mutex($false, 'Local\vphone-windows-start')
+    # An error here is a start that ended without letting go; the lock is ours then.
+    $mine = $true
+    try { $mine = $script:startLock.WaitOne(180000) } catch { }
+    if (-not $mine) {
+        $script:startLock.Dispose(); $script:startLock = $null
+        throw 'Another phone is still being started. Try again in a moment.'
+    }
+}
+function Exit-Start {
+    if (-not $script:startLock) { return }
+    try { $script:startLock.ReleaseMutex() } catch { }
+    $script:startLock.Dispose(); $script:startLock = $null
+}
+trap { if ($startLock) { Exit-Start }; if ($Gui){ Show-Note "$_" 'Error' }; break }
 $ctl = Join-Path $PSScriptRoot 'vphone-ctl.ps1'
-# What the window needs to reach a running phone: written when the phone starts, read when its
-# window was lost (its process killed) while the phone kept running.
-$runningFile = Join-Path $env:APPDATA 'vphone-windows\running.json'
 function Start-PhoneWindow($s) {
     Start-Process powershell -WindowStyle Hidden -ArgumentList @('-NoProfile', '-ExecutionPolicy', 'Bypass',
         '-File', "`"$ctl`"", '-Attend', '-Control', $s.Control, '-Port', $s.Vsock, '-Qmp', $s.Qmp, '-QemuPid', $s.Pid,
         '-VM', ('"' + $s.VM + '"'), '-DropFile', "`"$($s.DropFile)`"")
 }
-# A running phone whose window is gone gets a new window. True when that was done.
-function Resume-PhoneWindow {
-    if (-not (Test-Path -LiteralPath $runningFile)) { return $false }
-    try { $s = Get-Content -LiteralPath $runningFile -Raw -Encoding UTF8 | ConvertFrom-Json } catch { return $false }
-    $q = Get-Process -Id ([int]$s.Pid) -ErrorAction SilentlyContinue
-    if (-not $q -or $q.ProcessName -ne 'qemu-system-aarch64') { return $false }
-    # The same process, not a later one that was given the same id.
-    if ($q.StartTime.ToUniversalTime().ToString('o') -ne [string]$s.Started) { return $false }
-    if (-not [int]$s.Vsock -or $s.NoBar) { return $false }
+# A running phone (of Get-RunningPhones) whose window is gone gets a new window. True when that was done.
+function Resume-PhoneWindow($s) {
+    if (-not [int]$s.Control -or -not [int]$s.Vsock -or $s.NoBar) { return $false }
     $mark = "-QemuPid $($s.Pid) "
     $window = Get-CimInstance Win32_Process -Filter "Name='powershell.exe'" -ErrorAction SilentlyContinue |
         Where-Object { $_.ProcessId -ne $PID -and $_.CommandLine -and $_.CommandLine.Contains('-Attend') -and $_.CommandLine.Contains($mark) }
@@ -523,8 +539,43 @@ function Resume-PhoneWindow {
     Start-PhoneWindow $s
     return $true
 }
-if ($Stop) {
+function Format-RunningPhone($s) {
+    "$(if ($s.VM) { $s.VM } else { '(unknown phone)' }): process $($s.Pid), $($s.Smp) guest CPUs, -Port $($s.Vsock) for vphone-ctl.ps1, QMP $($s.Qmp)"
+}
+if ($ListRunning) {
+    $running = @(Get-RunningPhones)
+    if ($running.Count) { $running | ForEach-Object { Format-RunningPhone $_ } } else { 'No phone is running.' }
+    exit 0
+}
+if ($Stop -or $StopAll) {
     $global:LASTEXITCODE = 0
+    # -VM, the ports or -StopAll say which phones are meant, or there is only one. (-Qmp 0 is no port: it
+    # leaves the question whether the phone is paused out.)
+    $byVsock = $PSBoundParameters.ContainsKey('Vsock'); $byQmp = $PSBoundParameters.ContainsKey('Qmp')
+    $running = @(Get-RunningPhones | Where-Object { $_.VM })
+    if ($PSBoundParameters.ContainsKey('VM')) {
+        $key = Get-FolderKey $VM
+        if (Test-Path -LiteralPath $VM) { $key = Get-FolderKey (Resolve-Path -LiteralPath $VM).ProviderPath }
+        $running = @($running | Where-Object { $_.Key -eq $key })
+        if (-not $running.Count) { "This phone is not running: $VM"; exit 0 }
+    } elseif ($byVsock -or $byQmp) {
+        $running = @($running | Where-Object { (-not $byVsock -or $_.Vsock -eq $Vsock) -and (-not $byQmp -or -not $Qmp -or $_.Qmp -eq $Qmp) })
+    }
+    if ($running.Count -gt 1 -and -not $StopAll) {
+        'Several phones are running. Stop one with -Stop -VM "<folder>", or all with -StopAll:'
+        $running | ForEach-Object { '  ' + (Format-RunningPhone $_) }
+        exit 1
+    }
+    if ($running.Count) {
+        $failed = 0
+        foreach ($s in $running) {
+            if ($running.Count -gt 1) { "$($s.VM):" }
+            $global:LASTEXITCODE = 0
+            & $ctl -Port $s.Vsock -Qmp $(if ($byQmp) { $Qmp } else { $s.Qmp }) -QemuPid $s.Pid -Stop
+            if ($global:LASTEXITCODE) { $failed = 1 }
+        }
+        exit $failed
+    }
     & $ctl -Port $Vsock -Qmp $Qmp -Stop
     exit $(if ($null -eq $global:LASTEXITCODE) { 0 } else { [int]$global:LASTEXITCODE })
 }
@@ -548,10 +599,8 @@ if (Test-Path -LiteralPath $packagedQemu -PathType Leaf) {
             $VM = Show-FirstStart
             if (-not $VM) { exit 1 }
         } elseif ($ChooseVM -or $usable.Count -gt 1) {
-            if (-not $ChooseVM -and (Get-Process qemu-system-aarch64 -ErrorAction SilentlyContinue)) {
-                if (Resume-PhoneWindow) { exit 0 }
-                Show-Note 'vphone-windows is already running. Use Phone > Switch phone in its window to start another phone.' 'Warning'; exit 1
-            }
+            # A phone that lost its window gets it back first: that is what the user is looking for.
+            if (-not $ChooseVM) { foreach ($s in @(Get-RunningPhones)) { if (Resume-PhoneWindow $s) { exit 0 } } }
             $VM = Show-Phones
             if (-not $VM) { exit 0 }
         }
@@ -569,15 +618,37 @@ if ($Export) {
     if (Show-PhoneTransfer $null 'Export' $VM $Export) { exit 0 }
     exit 1
 }
-if (Get-Process qemu-system-aarch64 -ErrorAction SilentlyContinue) {
-    if (Resume-PhoneWindow) {
-        if (-not $Gui) { 'vphone-windows is already running; its window was gone and has been opened again.' }
-        exit 0
+Enter-Start
+$others = @(Get-RunningPhones)
+if ($others.Count) {
+    # Without -VM a development copy has no phone of its own to start: the running one is meant.
+    $same = @(if (Test-Path -LiteralPath $VM) {
+        $key = Get-FolderKey (Resolve-Path -LiteralPath $VM).ProviderPath
+        $others | Where-Object { $_.Key -eq $key }
+    } elseif (-not $PSBoundParameters.ContainsKey('VM')) { $others })
+    foreach ($s in $same) {
+        if (Resume-PhoneWindow $s) {
+            Exit-Start
+            if (-not $Gui) { 'This phone is already running; its window was gone and has been opened again.' }
+            exit 0
+        }
     }
-    $msg = 'vphone-windows is already running. Stop it with the Shut down button, or: vphone.cmd -Stop'
-    if ($Gui) { Show-Note $msg 'Warning' } else { $msg }
-    exit 1
+    $msg = if ($same.Count) {
+        "This phone is already running. Stop it with Phone > Shut down in its window, or: vphone.cmd -Stop -VM `"$($same[0].VM)`""
+    } elseif (@($others | Where-Object { -not $_.VM }).Count) {
+        'An emulator is running, and which phone it runs could not be read (was it started as administrator?). Nothing was started: two emulators on one phone destroy its disk. Shut that phone down first.'
+    } elseif ((Test-Path -LiteralPath (Join-Path $VM 'Disk.img')) -and (Test-PhoneDiskOpen $VM)) {
+        "The disk of this phone is in use by another program, so it was not started: $VM"
+    }
+    if ($msg) {
+        Exit-Start
+        if ($Gui) { Show-Note $msg 'Warning' } else { $msg }
+        exit 1
+    }
 }
+if ($Phones -le 0) { $Phones = 1; if ($env:VPHONE_PHONES -match '^[1-9]$') { $Phones = [int]$env:VPHONE_PHONES } }
+$ports = Get-PhonePorts $Qmp $Vsock $PSBoundParameters.ContainsKey('Qmp') $PSBoundParameters.ContainsKey('Vsock') $others
+$Qmp = $ports.Qmp; $Vsock = $ports.Vsock
 $VM = (Resolve-Path -LiteralPath $VM).Path.Replace([char]92, [char]47)
 # Start-Process below reads [ and ] in a log file's path as a wildcard and stops with a message that
 # does not name the folder. Say what is wrong instead.
@@ -705,6 +776,31 @@ if (-not $AllCores) {
         $perfMask = [VPhoneCores2]::Performance(); $physical = [VPhoneCores2]::Cores
     } catch { }
 }
+# With other phones, or with -Phones, the cores are divided first (Get-PhoneCores); what follows then
+# finds the number of guest CPUs already set, as if it had been asked for.
+$fixedSmp = $PSBoundParameters.ContainsKey('Smp'); $coreKind = 0
+if ($others.Count -or $Phones -gt 1) {
+    $kinds = @()
+    try { Initialize-VPhoneCores; $kinds = @([VPhoneCores2]::Kinds() | ForEach-Object { [pscustomobject]@{ Mask = [long]$_[0]; Cores = [int]$_[1]; Threads = [int]$_[2] } }) } catch { }
+    $busy = $others
+    if ($AllCores -and $kinds.Count) {
+        $kinds = @([pscustomobject]@{ Mask = [long]0; Cores = [int]($kinds | Measure-Object Cores -Sum).Sum; Threads = [int]($kinds | Measure-Object Threads -Sum).Sum })
+        $busy = @($others | ForEach-Object { [pscustomobject]@{ Kind = 0; Smp = $_.Smp } })
+    }
+    $share = Get-PhoneCores $kinds $busy $(if ($fixedSmp) { $Smp } else { 0 }) $Phones
+    $Smp = $share.Smp; $fixedSmp = $true; $coreKind = $share.Kind
+    if ($share.Shared) {
+        $perfMask = [long]0; $env:VPHONE_CPUS = 'all'
+        $sharedNote = "The phones that run have taken this PC's cores, so this one shares them: expect all of them to be slow, and this one to take long to start. Better: shut them down and start each with -Phones $($others.Count + 1)."
+        if (-not $Gui) { "Warning: $sharedNote" }
+    } elseif ($coreKind -gt 0) {
+        # QEMU's own placement knows only the fastest cores; the affinity mask below does it here.
+        $perfMask = $kinds[$coreKind].Mask; $env:VPHONE_CPUS = 'all'
+    } elseif ($env:VPHONE_CPUS -eq 'all' -and -not $AllCores -and $perfMask) {
+        # Left behind by the window of a phone on slower cores that this start came from.
+        $env:VPHONE_CPUS = $null
+    }
+}
 # More guest CPUs than host threads stall the start: iOS spins on locks whose holders are not
 # running (issue 3; with eight guest CPUs held to four host threads the phone was not up after
 # 20 minutes, and answered 19 seconds after the limit was lifted).
@@ -715,19 +811,19 @@ if ($perfMask) {
     $threads = 0
     for ($bit = 0; $bit -lt 64; $bit++) { if (($perfMask -shr $bit) -band 1) { $threads++ } }
 }
-if (-not $PSBoundParameters.ContainsKey('Smp') -and $threads -lt $Smp) { $Smp = [Math]::Max(2, $threads) }
+if (-not $fixedSmp -and $threads -lt $Smp) { $Smp = [Math]::Max(2, $threads) }
 # The same holds for two guest CPUs on the two threads of one core. On six performance cores (twelve
 # threads) eight guest CPUs did not reach the Home Screen in 15 minutes, with iOS waiting seconds for
 # single disk writes; six did in 73 s (2026-12-10, the test machine held to six cores; a user's
 # i9-13900H showed the same log). So no more guest CPUs than physical cores either. VPHONE_SMP_CORES=0
 # turns this off.
-if (-not $PSBoundParameters.ContainsKey('Smp') -and $physical -gt 0 -and $physical -lt $Smp -and $env:VPHONE_SMP_CORES -ne '0') { $Smp = [Math]::Max(2, $physical) }
+if (-not $fixedSmp -and $physical -gt 0 -and $physical -lt $Smp -and $env:VPHONE_SMP_CORES -ne '0') { $Smp = [Math]::Max(2, $physical) }
 # QEMU pins itself to the performance cores as well (os-win32.c); -AllCores must turn that off too.
 if ($AllCores) { $env:VPHONE_CPUS = 'all' }
 # With few performance cores the guest's CPUs fill them. QEMU then keeps only those threads and its
 # main thread there, and lets graphics and disk threads use the efficiency cores (pull request 7).
 # VPHONE_CPUS=tiered in the environment asks for this on any hybrid CPU.
-elseif ($perfMask -and ($threads -lt $Smp + 2 -or $env:VPHONE_CPUS -eq 'tiered')) {
+elseif ($perfMask -and $coreKind -eq 0 -and ($threads -lt $Smp + 2 -or $env:VPHONE_CPUS -eq 'tiered')) {
     $env:VPHONE_CPUS = 'tiered'; $perfMask = [long]0
 }
 
@@ -751,9 +847,27 @@ if ($env:VPHONE_TB_SIZE -match '^[0-9]+$') {
         if (-not ('VPhoneCores2' -as [type]) -and (Get-Command Initialize-VPhoneCores -ErrorAction SilentlyContinue)) { Initialize-VPhoneCores }
         if ('VPhoneCores2' -as [type]) { $memBytes = [VPhoneCores2]::TotalMemory() }
         $hostGb = if ($memBytes -gt 0) { $memBytes / 1GB } else { (Get-CimInstance Win32_ComputerSystem -ErrorAction Stop).TotalPhysicalMemory / 1GB }
+        # Phones that share the PC share its memory: each counts with its part of it.
+        $hostGb = $hostGb / [Math]::Max($Phones, $others.Count + 1)
         if ($hostGb -ge 60) { $tbSize = 8192 } elseif ($hostGb -ge 30) { $tbSize = 6144 } elseif ($hostGb -ge 22) { $tbSize = 4096 }
     } catch { }
 }
+# A phone too many for the PC's memory makes Windows swap, and then every one of them crawls.
+if ($others.Count -and $Mem -match '^(\d+)([GgMm]?)$') {
+    $needGb = [double]$Matches[1] / $(if ($Matches[2] -eq 'G') { 1 } else { 1024 }) + 2
+    $haveGb = 0.0
+    try { Initialize-VPhoneCores; $haveGb = [VPhoneCores2]::FreeMemory() / 1GB } catch { }
+    if ($haveGb -gt 0 -and $haveGb -lt $needGb) {
+        $memNote = 'This PC has {0:N0} GB of memory free, and one more phone takes about {1:N0} GB. Windows would have to swap, and every phone would become very slow.' -f $haveGb, $needGb
+        if ($Gui) {
+            Add-Type -AssemblyName System.Windows.Forms
+            if ([Windows.Forms.MessageBox]::Show("$memNote`n`nStart it anyway?", 'vphone-windows', 'YesNo', 'Warning', 'Button2') -ne 'Yes') { Exit-Start; exit 1 }
+        } else { "Warning: $memNote" }
+    }
+}
+# With several phones the window says which one it is and opens beside the others.
+$env:VPHONE_WINDOW_NAME = if ($others.Count -or $Phones -gt 1) { Split-Path $VM -Leaf } else { $null }
+$env:VPHONE_WINDOW_SLOT = if ($others.Count) { [string]$others.Count } else { $null }
 $a = @(
     '-M', $machine, '-accel', "tcg,tb-size=$tbSize",
     '-smp', "$Smp,maxcpus=$($Smp + 1)", '-m', $Mem, '-bios', "$VM/$rom",
@@ -784,17 +898,14 @@ if ($perfMask) {
     # Optional optimization: a failure leaves affinity alone.
     try { $p.ProcessorAffinity = [IntPtr]$perfMask } catch { }
 }
-$running = [ordered]@{ Pid = $p.Id; Started = ''; Control = $controlPort; Vsock = $Vsock; Qmp = $Qmp; VM = $VM; DropFile = $dropFile; NoBar = [bool]$NoBar }
-try {
-    $running.Started = $p.StartTime.ToUniversalTime().ToString('o')
-    [void](New-Item -ItemType Directory -Force -Path (Split-Path $runningFile -Parent))
-    Set-Content -LiteralPath $runningFile -Value ($running | ConvertTo-Json -Compress) -Encoding UTF8
-} catch { }
+$running = @{ Pid = $p.Id; Control = $controlPort; Vsock = $Vsock; Qmp = $Qmp; VM = $VM; DropFile = $dropFile; NoBar = [bool]$NoBar; Smp = $Smp; Kind = $coreKind }
+try { Save-RunningPhone $p $running } catch { }
+Exit-Start
 if ($Vsock -gt 0 -and -not $NoBar) {
     # Waits for iOS, sets its clock, unlocks it and shows the Home/Lock/Volume bar.
     Start-PhoneWindow $running
 }
 if (-not $Gui) {
     "vphone-windows started (pid $($p.Id)); the iPhone window appears in about a minute."
-    "Stop it with: vphone.cmd -Stop"
+    if ($others.Count) { "Stop it with: vphone.cmd -Stop -VM `"$VM`"" } else { 'Stop it with: vphone.cmd -Stop' }
 }
