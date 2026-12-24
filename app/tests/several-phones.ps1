@@ -80,6 +80,11 @@ try {
     Check 'no command line' (Read-EmulatorArguments $null).VM ''
     Check 'spellings of one folder' (Get-FolderKey ($tmp + '/A/../Phone/')) (Get-FolderKey (Join-Path $tmp 'phone'))
 
+    # Memory that phones just started have not taken yet; this process stands in for one of them.
+    $mine = (Get-Process -Id $PID).WorkingSet64 / 1GB
+    Check 'memory to come' ([Math]::Abs((Get-MemoryToCome @([pscustomobject]@{ Pid = $PID }) 10) - (10 - $mine)) -lt 0.1) $true
+    Check 'no memory to come from a phone that is gone or full' (Get-MemoryToCome @([pscustomobject]@{ Pid = 0x7ffffff0 }, [pscustomobject]@{ Pid = $PID }) 0.001) 0
+
     # 5. A disk that another program has open.
     [IO.File]::WriteAllText((Join-Path $tmp 'Disk.img'), 'x')
     Check 'disk not in use' (Test-PhoneDiskOpen $tmp) $false

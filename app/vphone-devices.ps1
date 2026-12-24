@@ -268,6 +268,17 @@ function Test-PhoneDiskOpen([string]$Folder) {
     $true
 }
 
+# The memory, in GB, that the phones which run will still take: one that was just started has touched
+# little of what it needs yet.
+function Get-MemoryToCome($Others, [double]$EachGb) {
+    $sum = 0.0
+    foreach ($o in $Others) {
+        $q = Get-Process -Id $o.Pid -ErrorAction SilentlyContinue
+        if ($q) { $sum += [Math]::Max(0.0, $EachGb - $q.WorkingSet64 / 1GB); $q.Dispose() }
+    }
+    $sum
+}
+
 function Test-PortFree([int]$Port) {
     $l = New-Object Net.Sockets.TcpListener([Net.IPAddress]::Loopback, $Port)
     try { $l.Start(); $true } catch { $false } finally { $l.Stop() }

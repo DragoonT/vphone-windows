@@ -2,16 +2,29 @@
 
 ## Unreleased
 
+## 0.5.69 — 2026-12-24
+
 ### Added
 
-- The launcher can start more than one phone, each with its own folder and control ports.
-  Use Phone > Start another phone..., or specify each folder with `-VM`. `-Phones` can
-  divide host resources, and `-ListRunning`, `-Stop -VM` and `-StopAll` manage running phones.
-  The launcher checks for a disk already in use. By bboytech (pull request 63).
-  Two iPhone 16 with iOS 27.0.1 ran at once on the test PC (i9-14900F, 32 GB) on 2026-12-24, each with `-Phones 2`:
-  both answered and opened Settings, a second start of the same phone was refused, one was shut down
-  while the other went on, and `-StopAll` shut both down. About 1 GB of memory was left. Speed was not
-  measured, and the menu item and the place of the windows were not looked at.
+- Several phones can run at once, each from its own folder: **Phone > Start another phone...**, or the launcher with
+  the other phone's `-VM`. `-ListRunning` shows them, `-Stop -VM` stops one, `-StopAll` all. A phone
+  that already runs, or whose disk is in use, is not started a second time. By bboytech (pull request 63).
+- **Two phones at once** in the list of phones, the same as `-Phones 2` on the command line: each phone gets half of
+  the fast processor cores from its next start. Without it the first phone takes up to eight fast cores and
+  the next one gets the slower ones; the launcher now asks before it starts such a phone.
+- The warning about too little memory for one more phone also counts what a phone that was just started will still take.
+
+Checked on 2026-12-24 on the test PC (i9-14900F, RTX 4080 SUPER, 32 GB):
+- An iPhone 16 (iOS 27.0.1) and an iPhone Duo (iOS 27.1), and two iPhone 16, ran at once. One went on while the other was
+  shut down, and a second start of the same phone was refused. Their windows opened side by side.
+- Time until an app shows, median of 15 or 16 of iOS's own apps on an iPhone 16: 5.5 s with one phone running alone; 4.0 and
+  3.9 s on two phones with half of the fast cores each, both opening apps at the same moment (one run each, and those had opened
+  the apps just before). A second phone on the slower cores had not opened the 16 apps after more than four
+  minutes.
+- Two phones left 0.4 GB of the 32 GB free. A PC with less memory was not tried, nor were three phones or games.
+- The list, its new box and the question were used in the installed app. The menu item **Start another phone...**, which
+  opens that list, was not clicked itself.
+Making a phone is unchanged and uses the WSL tools archive of 0.5.67.
 
 ## 0.5.68 — 2026-12-24
 

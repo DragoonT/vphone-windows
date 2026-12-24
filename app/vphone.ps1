@@ -82,6 +82,8 @@ function Import-Phone($Owner) {
 # versions before 0.5.3 had alone.
 $phonesFile = Join-Path $env:APPDATA 'vphone-windows\phones.txt'
 $savedFile = Join-Path $env:APPDATA 'vphone-windows\vm-folder.txt'
+# Exists while "Two phones at once" in the list of phones is ticked.
+$twoFile = Join-Path $env:APPDATA 'vphone-windows\two-phones.txt'
 function Get-LastPhone {
     if (Test-Path -LiteralPath $savedFile) { return ([string](Get-Content -LiteralPath $savedFile -Raw -Encoding UTF8)).Trim() }
     return ''
@@ -215,7 +217,19 @@ function Show-Phones {
         & $fill ''
     })
     $bar.Controls.AddRange(@($start, $make, $add, $open, $forget))
-    $f.Controls.Add($list); $f.Controls.Add($bar); $f.AcceptButton = $start
+    $two = New-Object Windows.Forms.CheckBox
+    $two.Text = 'Two phones at once: each gets half of the fast processor cores from its next start'
+    $two.Dock = 'Bottom'; $two.AutoSize = $true; $two.Padding = New-Object Windows.Forms.Padding(4, 8, 0, 0)
+    $two.Checked = Test-Path -LiteralPath $twoFile
+    $two.Add_CheckedChanged({
+        try {
+            if ($two.Checked) {
+                [void](New-Item -ItemType Directory -Force -Path (Split-Path $twoFile -Parent))
+                [IO.File]::WriteAllText($twoFile, '2')
+            } else { [IO.File]::Delete($twoFile) }
+        } catch { Show-Note "$_" 'Warning' }
+    })
+    $f.Controls.Add($list); $f.Controls.Add($two); $f.Controls.Add($bar); $f.AcceptButton = $start
     & $fill (Get-LastPhone)
     $f.Add_Shown({ $f.Activate(); $list.Select() })
     # Started hidden from a shortcut, the first show of a window is swallowed; spend it here.
@@ -517,6 +531,13 @@ function Enter-Start {
         throw 'Another phone is still being started. Try again in a moment.'
     }
 }
+# Asked before a phone starts without fast cores of its own. True to start it all the same.
+function Confirm-SlowPhone {
+    Add-Type -AssemblyName System.Windows.Forms
+    $tip = if ($Phones -gt 1) { "This PC has too few fast cores for one more phone." }
+        else { "For two phones of the same speed: shut the other one down, tick `"Two phones at once`" in the list of phones, and start both again." }
+    [Windows.Forms.MessageBox]::Show("The phones that run have taken this PC's fast processor cores, so this one would be much slower.`n`n$tip`n`nStart it anyway?", 'vphone-windows', 'YesNo', 'Question', 'Button2') -eq 'Yes'
+}
 function Exit-Start {
     if (-not $script:startLock) { return }
     try { $script:startLock.ReleaseMutex() } catch { }
@@ -646,7 +667,7 @@ if ($others.Count) {
         exit 1
     }
 }
-if ($Phones -le 0) { $Phones = 1; if ($env:VPHONE_PHONES -match '^[1-9]$') { $Phones = [int]$env:VPHONE_PHONES } }
+if ($Phones -le 0) { $Phones = if ($env:VPHONE_PHONES -match '^[1-9]$') { [int]$env:VPHONE_PHONES } elseif (Test-Path -LiteralPath $twoFile) { 2 } else { 1 } }
 $ports = Get-PhonePorts $Qmp $Vsock $PSBoundParameters.ContainsKey('Qmp') $PSBoundParameters.ContainsKey('Vsock') $others
 $Qmp = $ports.Qmp; $Vsock = $ports.Vsock
 $VM = (Resolve-Path -LiteralPath $VM).Path.Replace([char]92, [char]47)
@@ -792,10 +813,12 @@ if ($others.Count -or $Phones -gt 1) {
     if ($share.Shared) {
         $perfMask = [long]0; $env:VPHONE_CPUS = 'all'
         $sharedNote = "The phones that run have taken this PC's cores, so this one shares them: expect all of them to be slow, and this one to take long to start. Better: shut them down and start each with -Phones $($others.Count + 1)."
-        if (-not $Gui) { "Warning: $sharedNote" }
+        if (-not $Gui) { "Warning: $sharedNote" } elseif (-not (Confirm-SlowPhone)) { Exit-Start; exit 1 }
     } elseif ($coreKind -gt 0) {
         # QEMU's own placement knows only the fastest cores; the affinity mask below does it here.
         $perfMask = $kinds[$coreKind].Mask; $env:VPHONE_CPUS = 'all'
+        if (-not $Gui) { "Warning: the phones that run have taken the fast cores, so this one runs on the slower ones and is much slower. Better: shut them down and start each with -Phones $($others.Count + 1)." }
+        elseif (-not (Confirm-SlowPhone)) { Exit-Start; exit 1 }
     } elseif ($env:VPHONE_CPUS -eq 'all' -and -not $AllCores -and $perfMask) {
         # Left behind by the window of a phone on slower cores that this start came from.
         $env:VPHONE_CPUS = $null
@@ -855,10 +878,10 @@ if ($env:VPHONE_TB_SIZE -match '^[0-9]+$') {
 # A phone too many for the PC's memory makes Windows swap, and then every one of them crawls.
 if ($others.Count -and $Mem -match '^(\d+)([GgMm]?)$') {
     $needGb = [double]$Matches[1] / $(if ($Matches[2] -eq 'G') { 1 } else { 1024 }) + 2
-    $haveGb = 0.0
-    try { Initialize-VPhoneCores; $haveGb = [VPhoneCores2]::FreeMemory() / 1GB } catch { }
-    if ($haveGb -gt 0 -and $haveGb -lt $needGb) {
-        $memNote = 'This PC has {0:N0} GB of memory free, and one more phone takes about {1:N0} GB. Windows would have to swap, and every phone would become very slow.' -f $haveGb, $needGb
+    $haveGb = $null
+    try { Initialize-VPhoneCores; $haveGb = [VPhoneCores2]::FreeMemory() / 1GB - (Get-MemoryToCome $others $needGb) } catch { }
+    if ($null -ne $haveGb -and $haveGb -lt $needGb) {
+        $memNote = 'This PC has {0:N0} GB of memory left for it, and one more phone takes about {1:N0} GB. Windows would have to swap, and every phone would become very slow.' -f [Math]::Max(0, $haveGb), $needGb
         if ($Gui) {
             Add-Type -AssemblyName System.Windows.Forms
             if ([Windows.Forms.MessageBox]::Show("$memNote`n`nStart it anyway?", 'vphone-windows', 'YesNo', 'Warning', 'Button2') -ne 'Yes') { Exit-Start; exit 1 }

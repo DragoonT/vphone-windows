@@ -39,8 +39,9 @@ A phone takes 9 to 10 GB of memory. When less than that is free, the launcher wa
 
 Each phone gets processor cores that no other phone counts on, because guest CPUs without a core of their
 own stall iOS (see [Guest CPUs and cores](#guest-cpus-and-cores)). The first phone takes up to eight
-performance cores, so the second one then runs on the efficiency cores and is slower. To give both the same,
-start both with `-Phones 2`; on eight performance cores each then gets four guest CPUs on four of them:
+performance cores, so the second one then runs on the efficiency cores and is much slower; the launcher
+says so first. To give both the same, tick **Two phones at once** in the list of phones, or start both with
+`-Phones 2`; on eight performance cores each then gets four guest CPUs on four of them:
 
 ```powershell
 .\vphone.cmd -VM "C:\vphone\ios27" -Phones 2
@@ -57,7 +58,10 @@ The first phone uses the usual ports, 4455 (QMP) and 4456 (control); the next on
 4476, and so on. `-ListRunning` shows them. `vphone-ctl.ps1` takes the control port as `-Port`.
 
 Two iPhone 16 with iOS 27.0.1 ran at once on 2026-12-24 on the test PC (i9-14900F, 32 GB of memory), both
-started with `-Phones 2`; about 1 GB of memory was left. Their speed was not measured.
+started with `-Phones 2`; less than 1 GB of memory was left. iOS's own apps opened in about 4 s on both at the same
+time, against 5.5 s on one phone alone that had not opened them before, so no loss was seen. Games were not tried.
+
+### The list of phones
 
 The installed copy keeps its list of phones in `%APPDATA%\vphone-windows\phones.txt` and the last one used in `vm-folder.txt` there. `-VM` adds a phone to the list; without `-VM` and `-Gui`, the last one used is started. Non-hybrid CPUs, multiple processor groups and detection failures keep the existing affinity. See the [launcher source](https://github.com/atomsprout/vphone-windows/blob/main/app/vphone.ps1) for the full parameter list.
 

@@ -184,6 +184,7 @@ double-click one to start it. **Phones** in the Start menu always shows the list
 | Add a phone folder... | Add a phone folder that is already on this PC |
 | Open an exported phone... | Unpack a phone from [another PC](move-to-another-pc.md) and add it |
 | Remove from list | Forget the phone; its files stay where they are |
+| Two phones at once | Give each phone half of the fast processor cores from its next start, for running two of them (from 0.5.69) |
 
 **Phone > Switch phone...** shuts the running phone down and shows the list. **Phone > Start another
 phone...** shows it with this phone left running; phones that run are marked **(running)**. See
