@@ -2,6 +2,27 @@
 
 ## Unreleased
 
+## 0.5.68 — 2026-12-24
+
+### Fixed
+
+- At some starts iOS ran, but its window could not reach it: the status bar stayed at "iOS is starting",
+  and the menus, clock, unlock and shutdown did not work until the phone was started again. The window
+  tries to connect every few seconds from the start. When a try arrived while iOS's control service
+  (vphoned) was just opening its port, iOS dropped the port without telling vphoned, and refused every later
+  connection. The emulator now finds out harmlessly whether the port is open, and connects only when it
+  has been open for three seconds. vphone-cli found this cause and changed vphoned; the change here is in the
+  emulator, so phones that are already made have it too.
+- The 0.5.67 notes said the control service "was not listening" at such a start. By the phone's own log it had
+  started to listen; iOS had dropped its port.
+
+Checked on 2026-12-24 on the test PC (i9-14900F, RTX 4080 SUPER, an iPhone 16 with iOS 27.0.1): with 0.5.67's
+emulator 1 of 20 starts could not be reached; with the fix, 42 of 42 could (these waited one second instead of three).
+To provoke the fault, up to 150 connections a second were tried from the start on: 2 of 12
+starts could not be reached with 0.5.67's emulator, and all 12 could with the released one. No other iPhone
+model was tried.
+Making a phone is unchanged and uses the WSL tools archive of 0.5.67.
+
 ## 0.5.67 — 2026-12-24
 
 ### Changed

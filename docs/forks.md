@@ -30,6 +30,12 @@ here on their own: they are no longer merged with upstream, and a fix from upstr
 hand where it applies. The QEMU fork's upstreams have nothing newer than our pin. Checked on
 2026-12-12.
 
+For 0.5.68 (2026-12-24), qemu-vphone is pinned at `ddbc466`, one commit on top of `a68e08c`:
+"virtio-vsock-user: no REQUEST to an iOS port between bind() and listen()". The cause was found by
+vphone-cli (its commit `7eef201e`), which works around it in vphoned; ours is in the device, for phones with an
+older vphoned. `VPHONE_VSOCK_DEBUG=1` prints the packets. metal2vulkan and reims-vgpu are unchanged. The WSL
+tools archive is still 0.5.67's: making a phone does not use this device.
+
 For 0.5.67 (2026-12-24), qemu-vphone is pinned at `a68e08c`, one commit on top of `43ac745`:
 "virtio-pci: write the used ring where iOS reads it". iOS's `AppleVirtIOQueue` reads a queue's used
 ring at the first 4 KiB boundary after the avail ring, but gives the device the first boundary after

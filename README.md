@@ -18,7 +18,7 @@ rendered by the host GPU.
   <sub>iPhone 16 (top) and iPhone Duo, folded and unfolded (bottom). <a href="https://atomsprout.com/vphone-windows/">More on the site</a>.</sub>
 </p>
 
-> **Status: 0.5.67 (2026-12-24), early proof of feasibility.** It boots and is usable on one machine. There is
+> **Status: 0.5.68 (2026-12-24), early proof of feasibility.** It boots and is usable on one machine. There is
 > an installer for the emulator, but you still make the phone image yourself. It is not fast and
 > has had only a few hours of testing. See [What works](#what-works) and
 > [Known limits](#known-limits) before expecting anything.
@@ -544,6 +544,7 @@ The plan, with what is realistic and the open tasks for each version, is in
 - **0.5.66, done:** installing iOS on a new phone is shorter. An iPhone 16 is made in 22 minutes on the
   test PC, without the downloads (56 with 0.5.64).
 - **0.5.67, done:** an iPhone Duo is made in 28 minutes on the test PC, without the downloads (48 before).
+- **0.5.68, done:** the window no longer fails to reach iOS at some starts.
 - **Next:** a simpler making of the phone; see the roadmap. ETPad's black world and Phira's letters only with a new lead.
 
 Not planned: Apple ID sign-in, the App Store and iMessage. A virtual phone does not pass
