@@ -459,7 +459,11 @@ usb_helpers() {
 }
 
 # One restore from a blank disk. Its failures are returned, not fatal: do_restore tries again.
+# $1: seal the System volume the quick way (1) or with a check of every file first, four minutes of
+# one guest thread (0). The seal and the check of its hash are the same (tools/restore-options.py).
+# $2: how much is sent to the boot stages at once (tools/vusb-usbip.py).
 restore_once() {
+  local fast=$1 bulk=$2
   dry "$T/dfu-stop.sh" "$VM" || return 1    # a QEMU left by an earlier, failed attempt
   # An earlier attempt that failed part way left an APFS container on Disk.img (this restore's
   # newfs_apfs then fails: "Resource busy"), firmware in nvram.bin and keys in SEPStorage: restore
@@ -469,7 +473,9 @@ restore_once() {
     size=$(stat -c %s "$VM/$f")
     truncate -s 0 "$VM/$f" && truncate -s "$size" "$VM/$f" || return 1
   done
-  dry "$T/dfu-up.sh" "$VM" "$VM/.runs-dfu" || return 1
+  dry python3 "$T/restore-options.py" "$(echo "$VM"/*_Restore)" "fast-mtree=$fast" ||
+    warn "the restore's options could not be set; it goes on as they are"
+  dry env VUSB_BULK="$bulk" "$T/dfu-up.sh" "$VM" "$VM/.runs-dfu" || return 1
   dry "$VC" recovery-probe --ecid "$ECID" --timeout 180 || { "$T/dfu-diagnose.sh" "$VM/.runs-dfu"; return 1; }
   # restore-wait.sh: the tool can wait forever for the device to come back after a finished
   # restore (issue #19); the log is $VM/.runs-dfu/restore.log.
@@ -481,10 +487,17 @@ restore_once() {
 # to ASR"). Every attempt starts from blank files, so repeating it is safe.
 do_restore() {
   usb_helpers
-  local attempt
+  local attempt fast=${VPHONE_RESTORE_FAST_MTREE:-1} bulk=${VUSB_BULK:-16384}
   for attempt in 1 2 3; do
-    if restore_once; then return 0; fi
-    warn "restore attempt $attempt of 3 failed"
+    if restore_once "$fast" "$bulk"; then return 0; fi
+    warn "restore attempt $attempt of 3 failed; its logs are kept in $VM/.runs-dfu.failed-$attempt"
+    if [ "$DRY" = 0 ]; then
+      rm -rf "$VM/.runs-dfu.failed-$attempt"
+      cp -r "$VM/.runs-dfu" "$VM/.runs-dfu.failed-$attempt" 2>/dev/null || true
+      find "$VM/.runs-dfu.failed-$attempt" -type s -delete 2>/dev/null || true
+    fi
+    # The last one as a real device is restored: every file checked, single USB packets.
+    if [ "$attempt" = 2 ]; then fast=0 bulk=0; fi
   done
   "$T/dfu-stop.sh" "$VM" || true
   die "the restore failed three times; see $VM/.runs-dfu/restore.log"

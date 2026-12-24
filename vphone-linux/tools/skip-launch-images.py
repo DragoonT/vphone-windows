@@ -17,7 +17,7 @@ import hashlib, os, struct, subprocess, sys, tempfile
 
 PATH = "/mnt1/System/Library/DataClassMigrators/SpringBoard.migrator/SpringBoard"
 METHOD = b"shouldRecreateSystemAppLaunchImages"
-PACIBSP = 0xD503237F
+PROLOGUE = (0xD503237F, 0xDAC1A7FE)   # pacibsp; pacibsppc, as on the iPhone Duo's processor
 PATCH = struct.pack("<II", 0x52800000, 0xD65F03C0)  # mov w0, #0; ret
 HERE = os.path.dirname(os.path.abspath(__file__))
 
@@ -82,7 +82,7 @@ def main():
     if data[at:at + 8] == PATCH:
         print("    launch images: already left out of the first boot")
         return 0
-    if struct.unpack_from("<I", data, at)[0] != PACIBSP:
+    if struct.unpack_from("<I", data, at)[0] not in PROLOGUE:
         print("    SpringBoard.migrator's method does not begin as expected; left as it is", file=sys.stderr)
         return 3
     with tempfile.TemporaryDirectory() as tmp:

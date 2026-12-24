@@ -61,6 +61,8 @@ MSG_PAYLOAD_MAX = VUSB_MSG_MAX - 6
 # stock build's 48 KiB packets cannot fit the device buffers and reset the
 # RestoreOS during NORData.  Host URBs are forwarded whole.
 CTRL_TIMEOUT = 5.0
+# Bytes of a bulk transfer to DFU/recovery handed over at once. 0: one USB packet, 512.
+BULK_SIZE = int(os.environ.get("VUSB_BULK", "16384"))
 URB_TIMEOUT = float(os.environ.get("VUSB_URB_TIMEOUT", "30"))
 USB_TRACE = os.environ.get("VPHONE_USB_TRACE") == "1"
 USB_TRACE_FILE = os.environ.get("VPHONE_USB_TRACE_FILE")
@@ -663,8 +665,10 @@ class USBIPBridge:
                     # device's 32 KiB mux buffers, so pass each URB whole.
                     await self.usb.transfer(ep, False, payload)
                 else:
-                    # DFU/recovery MMIO controller: its receive buffer is small.
-                    packet_size = self.endpoint_sizes.get(ep, 512)
+                    # DFU/recovery MMIO controller: its receive buffer is small. iBoot takes
+                    # 16 KiB at once, which sends the 233 MB restore ramdisk in about a quarter of
+                    # the time that single 512-byte USB packets need.
+                    packet_size = BULK_SIZE or self.endpoint_sizes.get(ep, 512)
                     for offset in range(0, length, packet_size):
                         await self.usb.transfer(ep, False, payload[offset:offset + packet_size])
                 actual = length

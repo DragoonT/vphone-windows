@@ -178,6 +178,8 @@ export VPHONE_XPAGE_LINKS=${VPHONE_XPAGE_LINKS:-1}
 # The return's lookup (helper_vphone_lookup_fast) otherwise stalls on that entry's cache miss
 # (38% of its time); inline, QEMU's share of vCPU time fell from 47.8% to 44.6%.
 export VPHONE_RET_PREFETCH=${VPHONE_RET_PREFETCH:-2}
+# Translated blocks that go on across forward branches, as vphone-windows runs the phone (0 turns it off).
+export VPHONE_LONG_TB=${VPHONE_LONG_TB:-3}
 # Broadcast TLB flushes (XNU's TLBI ...IS, thousands a second) as a barrier: every vCPU flushes its
 # own TLB and the source waits for them, falling back on QEMU's exclusive section (which stops
 # every vCPU) only when one is late (qemu accel/tcg/cputlb.c, QEMU_TLB_UNSYNCED). 0 restores the
