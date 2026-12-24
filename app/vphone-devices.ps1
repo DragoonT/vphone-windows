@@ -246,7 +246,7 @@ function Format-PcCheck($Check) {
 }
 
 # The parts of making a phone, in order, with how long each took on the test machine (seconds,
-# iPhone 16, firmware already downloaded: one creation of 2026-12-23 with the tools of 0.5.65, 8
+# iPhone 16, firmware already downloaded: one creation of 2026-12-23 with the tools of 0.5.66, 8
 # processors. Installing took 19 and 37 minutes in two creations of 2026-12-10). Key is the name
 # create-vm.sh gives its step in the log; 'copy' is the maker's own sixth step. Seconds 0: too short
 # to count, or (the download) not this PC's speed but the connection's.
@@ -257,10 +257,17 @@ $MakeParts = @(
     [pscustomobject]@{ Key = 'gpu-driver'; Title = 'Get the graphics driver'; ShortTitle = 'Get the graphics driver'; Seconds = 0 }
     [pscustomobject]@{ Key = 'prepare'; Title = 'Unpack the firmware'; ShortTitle = 'Unpack the firmware'; Seconds = 19 }
     [pscustomobject]@{ Key = 'patch'; Title = 'Change the boot files for the emulator'; ShortTitle = 'Change the boot files for the emulator'; Seconds = 52 }
-    [pscustomobject]@{ Key = 'restore'; Title = 'Install iOS'; ShortTitle = 'Install iOS'; Seconds = 1140 }
-    [pscustomobject]@{ Key = 'cfw'; Title = 'Set iOS up'; ShortTitle = 'Set iOS up'; Seconds = 480 }
-    [pscustomobject]@{ Key = 'copy'; Title = 'Copy the phone to Windows'; ShortTitle = 'Copy the phone to Windows'; Seconds = 145 }
+    [pscustomobject]@{ Key = 'restore'; Title = 'Install iOS'; ShortTitle = 'Install iOS'; Seconds = 720; Duo = 760 }
+    [pscustomobject]@{ Key = 'cfw'; Title = 'Set iOS up'; ShortTitle = 'Set iOS up'; Seconds = 300; Duo = 1790 }
+    [pscustomobject]@{ Key = 'copy'; Title = 'Copy the phone to Windows'; ShortTitle = 'Copy the phone to Windows'; Seconds = 255; Duo = 255 }
 )
+
+# How long a part took on the test machine. An iPhone Duo's processor needs 4 GB of iOS's shared cache
+# changed, which goes back into the phone over the emulated USB cable: setting it up is much longer.
+function Get-PartSeconds($Part, [string]$DeviceId) {
+    if ($DeviceId -eq 'iPhone19,4' -and $Part.PSObject.Properties['Duo']) { return $Part.Duo }
+    $Part.Seconds
+}
 
 # Follows a maker's log. State is a hashtable that starts empty; Lines are the log's new lines; Now
 # is when they were read. It keeps the maker's step (Step, StepText), the part being worked on
@@ -288,21 +295,19 @@ function Update-MakeState([hashtable]$State, [string[]]$Lines, [datetime]$Now) {
 }
 
 # One line for the window: which part of the creation this is and about how long is left. The time
-# is the test machine's for the parts to come, times 1.35 for an iPhone Duo (its whole creation took
-# that much longer there). It is not fitted to this PC: in the two creations measured, the one whose
+# is the test machine's for the parts to come (Get-PartSeconds). It is not fitted to this PC: in the two creations measured, the one whose
 # installing took twice as long was the faster one at setting up, so one part's time says nothing
 # about the next. An estimate: it says "about", names the test PC and rounds to five minutes.
 function Get-MakeProgress([hashtable]$State, [string]$DeviceId, [datetime]$Now) {
     if (-not $State.Step) { return '' }
     $head = "Step $($State.Step) of 6"
-    $model = if ($DeviceId -eq 'iPhone19,4') { 1.35 } else { 1.0 }
     $at = -1
     for ($i = 0; $i -lt $MakeParts.Count; $i++) { if ($MakeParts[$i].Key -eq $State.Part) { $at = $i } }
     $left = 0.0; $spent = [Math]::Max(0.0, ($Now - $State.Since).TotalSeconds); $over = $false
     for ($i = 0; $i -lt $MakeParts.Count; $i++) {
         $part = $MakeParts[$i]
         if ($State.Took.ContainsKey($part.Key) -and $i -ne $at) { continue }
-        $whole = $part.Seconds * $model
+        $whole = Get-PartSeconds $part $DeviceId
         if ($i -eq $at) {
             if ($whole -gt 0 -and $spent -gt $whole * 1.25) { $over = $true }
             $left += [Math]::Max($whole - $spent, $whole * 0.1)
@@ -327,7 +332,6 @@ function Get-MakeProgress([hashtable]$State, [string]$DeviceId, [datetime]$Now) 
 # Fraction is the share of the estimated time that is behind; it stays 0 through the preparing
 # steps and the download, which have no estimate.
 function Get-MakeSteps([hashtable]$State, [string]$DeviceId, [datetime]$Now) {
-    $model = if ($DeviceId -eq 'iPhone19,4') { 1.35 } else { 1.0 }
     $about = { param([double]$s) if ($s -lt 90) { 'about a minute on the test PC' } else { "about $([int][Math]::Round($s / 60)) min on the test PC" } }
     $took = { param([double]$s) if ($s -le 0) { 'already done' } elseif ($s -lt 60) { "$([int]$s) s" } else { "$([int][Math]::Floor($s / 60)) min" } }
     $lines = New-Object Collections.Generic.List[string]
@@ -340,7 +344,7 @@ function Get-MakeSteps([hashtable]$State, [string]$DeviceId, [datetime]$Now) {
     $spent = if ($State.ContainsKey('Since')) { [Math]::Max(0.0, ($Now - $State.Since).TotalSeconds) } else { 0.0 }
     $total = 0.0; $behind = 0.0
     for ($i = 0; $i -lt $MakeParts.Count; $i++) {
-        $part = $MakeParts[$i]; $whole = $part.Seconds * $model; $total += $whole
+        $part = $MakeParts[$i]; $whole = Get-PartSeconds $part $DeviceId; $total += $whole
         $title = $part.ShortTitle
         if ($i -eq $at) {
             $behind += [Math]::Min($spent, $whole)

@@ -2,6 +2,35 @@
 
 ## Unreleased
 
+## 0.5.66 — 2026-12-23
+
+### Changed
+
+- Making an iPhone 16 took 22 minutes on the test PC instead of 33 (56 with 0.5.64), without the
+  downloads. Installing iOS took 12 minutes instead of 19, setting it up 5 instead of 8:
+  - The files a phone needs to start for its installation (250 MB, sent twice) go in 16 KB pieces and
+    not in single USB packets of 512 bytes. Each such start took about 45 seconds instead of 4 minutes.
+  - iOS's system volume is sealed without first checking every one of its 497,000 files, with an option
+    of Apple's own restore program. The seal is the same, and its hash is still compared with Apple's.
+  - The emulator that makes the phone uses the longer translated blocks that the Windows app has used
+    since 0.5.6.
+- The shorter first start of 0.5.64 now works on an iPhone Duo too: 8 minutes instead of 12.
+- The time left in the maker's window uses an iPhone Duo's own times.
+- An installation of iOS that fails is tried again as before. Now each failed try leaves its logs, and
+  the third try goes back to the slower ways above.
+- Needs the new WSL tools archive, which the maker fetches by itself.
+
+Checked on 2026-12-23 on the test PC (i9-14900F, RTX 4080 SUPER) with the released tools, except that the
+script that shortens the first start was changed afterwards for the iPhone Duo and tried on a finished Duo: an
+iPhone 16 with iOS 27.0.1 made from nothing with the firmware already downloaded, first start finished after 7
+minutes, all 258 apps there. An iPhone Duo with iOS 27.1 was made too: 48 minutes, 30 of
+them setting iOS up, because 4 GB of its changed system files still go in over the emulated USB cable; all 260
+apps were there. (A first try was cut off by the test script; the maker went on from there.) The iPad mini was not made with it.
+
+While this was being made, one of about 35 starts of the installation failed before the
+installer answered, for a reason not found: its log had been overwritten by the next try, which worked. That is why logs
+are now kept.
+
 ## 0.5.65 — 2026-12-23
 
 ### Changed

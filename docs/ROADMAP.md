@@ -16,7 +16,7 @@ so stability and speed in use come first; making a phone gets fixes when reports
 Each milestone below is a version with a goal, a way to tell it is done, and a list of open
 tasks. Dates are not promised. Tick marks show what is done.
 
-## Where it stands (0.5.65, 2026-12-23)
+## Where it stands (0.5.66, 2026-12-23)
 
 What there is now, beside the numbers below (which are from 0.5.10 and were not measured again):
 
@@ -83,8 +83,9 @@ have, when a reporter has tried it. 0.5.x only: 0.6.0 waits for the owner's word
 | 0.5.63 | The rest of the comparison (released 2026-12-23) | Indirect branches with many targets, atomic instructions and unaligned accesses are done in the generated code. Apps appear about 4% to 6% sooner; no measurable change in Grimoji. Floating point, where a64box was about twice as fast, was not taken up. See [benchmarks.md](benchmarks.md#what-0563-gives-in-ios) |
 | 0.5.64 | Making a phone, first part (released 2026-12-23) | The graphics driver is read from the cloudOS image in 8 seconds instead of about 6 minutes, and the first start no longer waits up to 5 minutes for launch images (about 3 minutes shorter). An iPhone 16 made from nothing with the released tools |
 | 0.5.65 | Making a phone: the long copy (released 2026-12-23) | iOS's two large system images reach the phone through a virtual disk instead of the emulated USB cable: 76 seconds instead of 25 minutes. Making an iPhone 16 took 33 minutes instead of 56. The longest part is now installing iOS, 19 minutes, most of it Apple's system image over the same cable |
-| 0.5.66 | Making a phone: a second one (planned) | A phone that was never started is kept, and further phones of the same model on the same PC are made from it. Done when two such phones run and differ where they must |
-| 0.5.67 on | Making a phone without WSL (to be tried first) | The restore run by a Windows program. A trial decides whether it is worth the work |
+| 0.5.66 | Making a phone: installing iOS (released 2026-12-23) | An iPhone 16 in 22 minutes instead of 33: larger transfers to the boot stages, the quick way to the same seal, longer translated blocks. Not sealing at all was tried too: iBoot does not start such a system. What is left of installing is mostly Apple's 8.9 GB system image, received, unpacked and checked by the phone in about 6 minutes |
+| Next | Making a phone: a second one (planned) | A phone that was never started is kept, and further phones of the same model on the same PC are made from it. Done when two such phones run and differ where they must |
+| Then | Making a phone without WSL (to be tried first) | The restore run by a Windows program. A trial decides whether it is worth the work |
 | Done after 0.5.59 | Where Grimoji's frame time goes | Measured, not changed: about 45 frames/s on the match board, bound by Grimoji's own threads on the emulated CPUs; music costs a guest core but not frames; no game-specific fault. Foxwick is at the display's limit. See [benchmarks.md](benchmarks.md#where-grimojis-frame-time-goes-0559) |
 | Then | ETPad, and Phira's letters | Only with a new lead: ETPad's textures are already black when the game hands them over (lost on the guest CPU), Phira's glyph cache keeps missing. See [compatibility.md](compatibility.md#etpad-and-phira-what-was-found) |
 | Then | Smaller things | A game controller tried with real hardware; one of the games closest to playable profiled |
@@ -213,6 +214,7 @@ speed and games.
 | 0.5.63 | The rest of the comparison (released) | Three kinds of work moved into the generated code: apps about 4% to 6% sooner |
 | 0.5.64 | Making a phone, first part (released) | The graphics driver in 8 seconds instead of 6 minutes; the first start about 3 minutes shorter |
 | 0.5.65 | Making a phone: the long copy (released) | 76 seconds instead of 25 minutes; an iPhone 16 in 33 minutes |
+| 0.5.66 | Making a phone: installing iOS (released) | An iPhone 16 in 22 minutes |
 | Next | See [Next versions](#next-versions-planned-2026-12-13) | ETPad and Phira only with a new lead; the iPhone Duo's frame |
 | Later | Apple TV | Experiments first; see below |
 
