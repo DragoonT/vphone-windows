@@ -17,7 +17,7 @@
   <sub>上:iPhone 16;下:iPhone Duo,折叠和展开。<a href="https://atomsprout.com/vphone-windows/">网站上有更多截图</a>。</sub>
 </p>
 
-> **状态:0.5.69 (2026-12-24),早期可行性验证。** 目前只在一台机器上能启动、能用。模拟器有安装包,但手机镜像仍要自己做。速度不快,只测了几个小时。使用前请先看[能做什么](#能做什么)和[已知限制](#已知限制)。
+> **状态:0.5.69 (2026-12-24)。** iPhone 16、iPhone Duo 和 iPad mini 都能在窗口里启动和使用;滚动流畅,打开应用要几秒。模拟器有安装包,手机要自己做:在测试机上连下载约 50 分钟。只在一台装 NVIDIA 显卡的电脑上开发和测试。使用前请先看[能做什么](#能做什么)和[已知限制](#已知限制)。
 
 ## 这是什么
 
@@ -34,9 +34,10 @@ vphone-windows 是 [vphone-linux](https://github.com/YahiaAngelo/vphone-linux) �
 
 ## 能做什么
 
-只在一台机器上测过:Windows 11,Intel 大小核 CPU(用 16 个性能核线程),32 GB 内存,RTX 4080 SUPER,iOS 27.0.1(iPhone17,3 镜像,2 倍缩放)。从 0.5.3 起,iPhone Duo(iOS 27.1)也能启动、触摸和折叠;下面的速度数字不是它的,它更慢。
+只在一台机器上测过:Windows 11,Intel 大小核 CPU(用 16 个性能核线程),32 GB 内存,RTX 4080 SUPER,iPhone 16 用 iOS 27.0.1(iPhone17,3,2 倍缩放)。iPhone Duo(iOS 27.1)能启动、触摸和折叠;它更慢,下面的速度数字不是它的。也能做 iPad mini(iPadOS 27.0.1);在它上面试过的 49 个应用里,46 个画出了界面。
 
 - 约 1 分钟到锁屏;启动器随后自动对时并解锁。
+- 可以同时运行多部手机,各有自己的窗口(0.5.69)。两部约需要 32 GB 内存。
 - 主屏幕、设置、Safari(真实网页)、天气(真实数据)、主屏幕小组件、Safari 里播放视频。
 - 声音:iOS 通过 virtio 声卡出声。从 0.5.7 起在电脑这边放大 4 倍。
 - 用鼠标在窗口上触摸(点按、滑动、长按),以及键盘输入。
@@ -54,13 +55,13 @@ vphone-windows 是 [vphone-linux](https://github.com/YahiaAngelo/vphone-linux) �
 
 | 测试机上的 iPhone 16 | 实测 |
 |---|---|
-| 启动到主屏幕进程有响应 | 约 1 分 35 秒;新手机的第一次启动用了 12 到 14 分钟 |
+| 启动到窗口连上 iOS | 40 次启动为 61 到 83 秒(2026-12-24);新手机的第一次启动用了 7 分钟 |
 | 启动调用后应用出现 | 约 3.5–5 秒(设置曾到 5.53 秒) |
 | 已打开的应用里滚动 | 约 70 帧/秒 |
 | osu! 教程关,由脚本操作 | 每秒帧数中位数 54,最慢的一秒 25 |
 | 主屏幕空闲 | 占 0.4–0.6 个主机核 |
 
-应用、滚动和空闲的数字:开机 6 分钟后、精简后台服务、QEMU 绑定性能核。开机后的前几分钟更慢。这些数字来自不同的 0.x 版本;测法见 [docs/benchmarks.md](docs/benchmarks.md)。iPhone Duo 更慢:主屏幕进程 2 分到 2 分 15 秒才有响应,约五分钟后才稳定下来;它的应用打开时间和帧率还没有测过。
+应用、滚动和空闲的数字:开机 6 分钟后、精简后台服务、QEMU 绑定性能核。开机后的前几分钟更慢。这些数字来自不同的 0.x 版本;测法见 [docs/benchmarks.md](docs/benchmarks.md)。iPhone Duo 更慢,启动后约五分钟才稳定下来;它的帧率还没有测过。
 
 <p>
   <img src="docs/images/home-weather.jpg" width="200" alt="主屏幕:电池和天气小组件">
@@ -72,7 +73,7 @@ vphone-windows 是 [vphone-linux](https://github.com/YahiaAngelo/vphone-linux) �
 
 ## 游戏和应用
 
-十个应用在测试机上的结果见[应用和游戏兼容性](docs/compatibility.md)(英文)。它们都安装成功。
+结果见[应用和游戏兼容性](docs/compatibility.md)(英文)。七个免费游戏各由脚本玩了十分钟:Foxwick 和 DevilutionX 约 59 帧/秒,Grimoji 约 45。最早试的十个应用也列在那里,它们都安装成功。
 Metal 应用在已测试的范围内可以工作,包括通过 MoltenVK 使用 Metal 的 RetroArch。从 0.5.32 起,已测试的 OpenGL ES 应用也能绘制:ClassiCube 能进入生成的世界;PPSSPP 不用改设置就能显示 OpenGL ES 主菜单;VCMI 显示语言页,Delta 显示空的 Games 页面,iDOS 显示 DOS 提示符。Phira 能绘制并响应触摸,但有字母缺失或错误、面板滑动时留下拖影的问题。0.5.32 之前做好的手机需用一次 **Phone > Turn on OpenGL ES...**,然后关机再启动;新手机不需要操作。这次只在 NVIDIA 显卡、iPhone 16 和 iOS 27.0.1 上测试,每个应用看了 30 秒到几分钟,只试到[记录的范围](docs/compatibility.md#why-opengl-es-fails)(英文)。DevilutionX 从 0.5.23 起可以绘制(能开始新游戏,人物能在城镇里走动)。从 0.3.0 起,窗口自动将启动看门狗的倍率设为 10,
 从手机下次启动起生效;调整后 osu! 和 RetroArch 都能启动。osu! 的一个关卡已打通,约 54 帧/秒,
 由脚本移动鼠标完成。键盘和手柄可以绑定到屏幕上的位置(见[游戏操作](docs/guide/game-controls.md),英文);手柄没有实测。
@@ -83,10 +84,11 @@ Metal 应用在已测试的范围内可以工作,包括通过 MoltenVK 使用 Me
 - **相机能打开,但没有画面。** 还没有给它送图像。
 - **开机后头几分钟偏慢。** iOS 的后台服务会占用好几个核,这段时间帧率大约低三分之一。
 - **新镜像里定位服务是关的。** 手机没有 GPS。**Phone > Set location...**(设置位置)会打开定位服务并设一个位置;**Phone > Use this PC's location** 会设成 Windows 给这台电脑的位置。之后天气会弹一次授权。
-- **安装包里没有手机镜像。** 里面是模拟器,不含 iOS。做镜像仍然需要 WSL2 和几个小时。
-- **安装包只在一台机器上测过。**
+- **安装包里没有手机镜像。** 里面是模拟器,不含 iOS。做手机需要 WSL2、150 GiB 空间,在测试机上约 50 分钟,电脑或网络慢会更久([时间花在哪里](docs/guide/phone-folder.md#how-long-it-takes),英文)。
+- **我们只在一台装 NVIDIA 显卡的电脑上测过。** AMD 和 Intel 显卡的情况只来自用户报告,见 [FAQ](docs/guide/faq.md#does-it-work-on-amd-or-intel-gpus)(英文)。很老的处理器可能做不完手机([issue 58](https://github.com/atomsprout/vphone-windows/issues/58))。
+- **有一位用户的 Microsoft Defender 把安装包当成 `Trojan:Win32/Wacatac.B!ml` 删掉了**([issue 64](https://github.com/atomsprout/vphone-windows/issues/64)),见[排错](docs/guide/troubleshooting.md#defender-removes-the-installer)(英文)。
 - **窗口由一个辅助进程绘制。** 如果这个辅助进程被强行关掉,画面会消失,但 iOS 还在运行。这时 `vphone.cmd -Stop` 仍然可以正常关机。
-- **没测长时间稳定性。**
+- **长时间测试很少。** 两个游戏由脚本连续玩两小时没有崩溃(0.5.59,2026-12-21);更长的没有试过。
 - 图形库里的 Windows 代码是新写的,只审过一部分。
 
 ## 用脚本控制手机
@@ -116,7 +118,7 @@ Metal 应用在已测试的范围内可以工作,包括通过 MoltenVK 使用 Me
 wsl --install --no-distribution
 ```
 
-打开程序，点击 **Make an iPhone 16**、**Make an iPhone Duo** 或 **Make an iPad mini**。只要电脑检查没有报告问题，制作就在默认目录里开始；窗口里的列表显示各个部分和大约还要多久。
+打开程序，点击 **Make an iPhone 16**、**Make an iPhone Duo** 或 **Make an iPad mini**。只要电脑检查没有报告问题，制作就在默认目录里开始；窗口里的列表显示各个部分和大约还要多久。在测试机上,iPhone 16 约 40 分钟,iPhone Duo 约 45 分钟,其中下载 17 分钟;第一次启动另需 7 到 8 分钟。
 制作工具创建独立的 Ubuntu 26.04 WSL2 环境 `vphone-make`；你自己的 Linux 发行版无需设置，
 也不会被移除。默认目标目录是 `%LOCALAPPDATA%\vphone-windows\phone`。
 由于所有 WSL 发行版共享内核和网络，制作工具会停止各运行中发行版内本项目残留的 USB 辅助进程。
@@ -141,7 +143,7 @@ wsl --install --no-distribution
 0.4.0 的验证记录见[更新日志](CHANGELOG.md)。第二台电脑、AMD/Intel 显卡、其他 CPU
 和 Windows 10 仍未验证；四个非当前内核模块已构建，但未加载。
 
-**4. 启动。** 从开始菜单打开 "vphone-windows"。第一次会弹出对话框让你选手机目录:选择直接包含 `Disk.img` 的那一层目录。选过之后会记住。首次在 Windows 启动时，窗口等待 iOS 准备数据，然后跳过设置助理并解锁。新手机一分钟无操作会锁屏：按 Ctrl+H 解锁，或在 **Phone > Auto-lock** 选一次 Never。测试机（i9-14900F、NVIDIA、2026-12-23，用 0.5.64 做的手机）首次启动用了 7 分钟。已测试手机的后续启动约需一分钟。
+**4. 启动。** 从开始菜单打开 "vphone-windows"。第一次会弹出对话框让你选手机目录:选择直接包含 `Disk.img` 的那一层目录。选过之后会记住。首次在 Windows 启动时，窗口等待 iOS 准备数据，然后跳过设置助理并解锁。新手机一分钟无操作会锁屏：按 Ctrl+H 解锁，或在 **Phone > Auto-lock** 选一次 Never。测试机（i9-14900F、NVIDIA、2026-12-24）上，新 iPhone 16 首次启动用了 7 分钟，iPhone Duo 用了 8 分钟。已测试手机的后续启动约需一分钟。
 
 **日常使用。** 从开始菜单启动。鼠标点击和拖动相当于手指,键盘可以直接打字。**Phone** 菜单里有 Home、Lock / Wake、音量、Screenshot 和 Shut down;**Phone > Auto-lock** 可选 Never(从不)、2 分钟、5 分钟,约 20 秒内生效。**Phone > Background services > Fewer (no Siri, Wallet, Find My, App Store...)** 应用精简服务配置，保留 Weather 和 `com.apple.generativeexperiencesd`；**All** 恢复已禁用的服务。两者从下次启动起生效。**Phone > Jailbreak > Install Irisin...** 在询问之后给手机装上 Irisin 包管理器;已验证和未验证的内容见[日常使用](docs/guide/daily-use.md#jailbreak)(英文)。**View** 菜单调窗口大小。关窗口时会先询问,然后让 iOS 正常关机。要换另一台手机,选 **Phone > Switch phone...**,或运行开始菜单里的 "Phones";有多台手机时,程序启动会先显示列表。**Phone > Start another phone...** 让这台继续运行,再启动一台([说明](docs/command-line.md#several-phones-at-once),英文)。在 iPhone Duo 上,**Phone > Fold / Unfold**(Ctrl+F)展开或合上手机。命令行用法:在安装目录里运行 `vphone.cmd -VM <目录>` 和 `vphone.cmd -Stop`。
 
@@ -265,79 +267,20 @@ powershell -NoProfile -ExecutionPolicy Bypass -File installer\build.ps1
 
 ## 路线图
 
-各版本的规划、现实预期和待办事项见 [docs/ROADMAP.md](docs/ROADMAP.md)(英文)。目标是:性能、安装应用(0.2 已完成)、游戏。
+规划、现实预期和待办事项见 [docs/ROADMAP.md](docs/ROADMAP.md)(英文),每个版本的内容见 [CHANGELOG.md](CHANGELOG.md)(英文)。到目前为止的主要进展:
 
-- **0.3.3,已完成:** 修复全新 Ubuntu 的 usbip 和跨发行版 USB 冲突，重试下载和恢复，首次启动留给 Windows，稀疏复制检查及后台服务菜单。在一台机器上通过多次停止和恢复，从零制作了手机。
-- **0.3.2,已完成:** 修复在新版 WSL 上制作手机时的几处失败;在 WSL 里没完成的首次启动改由 Windows 完成;文档网站。
-- **0.3.1,已完成:** 固定版本分叉、统一 Windows 构建，以及相应的打包和启动器路径更新。
-- **0.3.0,已完成:** 兼容性结果、制作手机目录按钮、安装状态、Auto-lock 和自动设置启动看门狗倍率。该版本发布时，按钮只实际走过第 1–4 步。
-- **0.4.1,已完成:** 自动锁定保持 iOS 原生行为；锁屏时状态栏提示如何解锁。
-- **0.4.0,已完成:** 独立的 `vphone-make` WSL 环境、预编译工具及内核模块、导出/导入，以及[仅阅读源码的不依赖 WSL 调研](docs/research-no-wsl.md)。第二台电脑和其他硬件测试、签名、向上游提交修复仍待完成。Apple 固件仍在你自己的机器上下载和恢复。
-- **0.5.0,已完成:** iOS 忙碌时窗口不再卡住,新增暂停(Ctrl+P),公布打开应用时的剖析结果,QEMU 使用 PGO 编译(未确认有提升),启动时预热图形管线。
-- **0.5.1,已完成:** 可用线程少于 8 个的处理器也能正常启动手机,SHA-256 改用宿主处理器的 SHA 指令。打开应用没有明显变快。
-- **0.5.2,已完成:** 实测 osu! 游玩帧率,加入横屏、键盘映射和多点触控。手柄支持已加入,但没有用实物测过。
-- **0.5.3,已完成:** 制作手机时可选 iPhone 16 或 iPhone Duo,加入折叠/展开和手机列表;中断后继续制作时会重新安装 iOS,不再停在恢复模式。
-- **0.5.4,已完成:** iPhone Duo 折叠后,窗口宽度约为展开时的一半。
-- **0.5.5,已完成:** 支持更多电脑:修复在会分配低位内存地址的电脑上一启动就退出的问题;模拟器停止时窗口会说明原因;WSL 没有装好 Ubuntu 时,制作工具会给出提示。AMD 显卡仍不确定能用。
-- **0.5.6,已完成:** 翻译后的代码连成更长的段:在测试电脑上,iPhone 16 打开应用快约 7%,iPhone Duo 快约 9%。
-- **0.5.7,已完成:** AMD 显卡应该能启动(还没有在 AMD 显卡上确认);制作手机前检查 WSL 内存,失败时写一份报告;Mute 切换静音模式;新增 Phone > Set location...;声音更大。
-- **0.5.8,已完成:** 制作手机更快:在测试电脑上,不算下载,做一部 iPhone Duo 用了 2 小时 32 分,0.5.3 是 3 小时 58 分;日志里记录每一步的耗时。vphone-linux 并入本仓库。
-- **0.5.9,已完成:** 修复 issue 和一位贡献者的 PR 中的问题:拷贝到 Windows 失败时制作工具会停下;窗口里的 Phone > Mute 能用了;`vphoned.py get` 下载失败时保留原文件;安装程序不再删除别人文件夹里的目录;制作工具指定 WSL 2,日志框可以往上翻。
-- **0.5.10,已完成:** 系统缓存的全部补丁都在电脑上做:在测试电脑上,iPhone Duo 的“改 iOS”一步用了 81 分钟(0.5.8 是 126 分钟),不算下载整个制作约 1 小时 53 分(由两次运行相加)。新的 WSL 工具包带上了 0.5.9 的脚本修复。在 AMD 显卡上,驱动拒绝直接使用的内存改为拷贝(`VPHONE_HOST_MEMORY`);这一点没有在 AMD 显卡上测试过。
-- **0.5.11,已完成:** 制作手机又少了 17 分钟通过运行中的手机读取的时间(在测试电脑上,不算下载,一部 iPhone 16 用了 62 分钟)。**Help > Save logs for a report...** 把报告问题需要的日志写成一个 ZIP。第一次启动时如果硬盘慢,状态栏会直接说明,并提供 `VPHONE_DISK_CACHE=unsafe` 开关。一位 AMD 用户反馈:0.5.10 消除了被拒绝的导入,但设备仍因驱动超时而丢失;目前还没有修复,文档里写了 `REIMS_VGPU_TRACE`,用于下一次报告。
-- **0.5.12,已完成:** 性能核少于 8 个的电脑(例如 6 个性能核的 i9-13900H)启动非常慢,原因是手机有 8 个处理器;现在手机的处理器数量不超过电脑的性能核数量。在限制为 6 个核的测试电脑上:之前 15 分钟到不了主屏幕,之后 73 秒。还没有在这样的电脑上确认。制作程序在复用以前做好的手机时会说明。
-- **0.5.13,已完成:** 给 AMD 显卡用户测试用的开关 `VPHONE_PIXEL_INTERLOCK=0`。一位用户的跟踪记录显示有一个命令缓冲卡住了驱动。还不知道这个开关是否有效。
-- **0.5.14,已完成:** 一位贡献者审查启动器、制作程序和 WSL 脚本后提交的修复。
-- **0.5.15,已完成:** 给 AMD 显卡用户排查用的工具(AMD 现在能启动,但画面有噪点):日志列出图形在这块显卡上用到的功能,`VPHONE_VK_WITHHOLD` 可以关掉其中几项。画面本身还没修好。
-- **0.5.16,已完成:** 制作窗口在开始前说明这台电脑的情况,制作时显示第几步、第几部分和估计的剩余时间。
-- **0.5.17,已完成:** AMD Radeon RX 9000 系列显卡自动采用让手机不再崩溃的设置(两位用户的显卡在主屏幕出现后不久崩溃)。AMD 显卡画面上的噪点还没修好。手机文件夹的路径里可以有逗号。
-- **0.5.18,已完成:** 制作手机大约缩短一刻钟(测试机上做一部 iPhone 16 用了 52 分钟,不含下载):系统的共享缓存直接取自电脑上的苹果镜像,不再从运行中的手机读回来。
-- **0.5.19,已完成:** 在第一页点一下就开始制作手机,窗口用步骤列表代替日志,没做完的制作下次打开时可以接着做。
-- **0.5.20,已完成:** 在 **Make a phone...** 里可以制作 iPad mini(iPadOS 27.0.1)。在测试机上做过一次:iPad 布局的主屏幕、设置、一个应用都正常;还没有用鼠标实际操作过。
-- **0.5.21,已完成:** 修了用户报告的两个制作问题:部分电脑上制作停在“Device did not disconnect”;以及每次更新工具后都要重新从 GitHub 下载的一个文件。
-- **0.5.22,已完成:** 首页有了 iPad mini 的制作按钮;测了 iPad 和 iPhone 16 的对比(iPad 滚动 30 帧每秒,iPhone 16 是 60)。
-- **0.5.23,已完成:** DevilutionX 能画出画面了(主机之前拒绝了 SDL2 自带的着色器;是在查“更多应用被什么挡住”时找到的)。
-- **0.5.24,已完成:** 首页的制作按钮从左到右依次是 iPhone 16、iPhone Duo、iPad mini。
-- **0.5.25,已完成:** **Phone > Jailbreak** 可以安装和移除 Irisin 包管理器(vphone-cli 控制服务自带的 bootstrap);Irisin 能打开,还没试过装包。
-- **0.5.26,已完成:** 从 iOS 内部发起的重启现在能让手机回来;之前会停住不再启动。
-- **0.5.27,已完成:** Intel 显卡默认改为使用手机内存的副本;一位报告者的 Arc A770 靠这个设置能进入主屏幕。我们没有 Intel 显卡,未在本机验证。
-- **0.5.28,已完成:** **View > Rotate** 会告诉 iOS 设备被转动了,iPad mini 因此进入真正的横屏。菜单点击本身没有在本机做。
-- **0.5.29,已完成:** 模拟器崩溃时会在日志里留下记录,并保存一个小的转储文件用于报告。用故意制造的崩溃试过;没有用真实的驱动崩溃试过。
-- **0.5.30,已完成:** 新的 WSL 工具包,带有 pull request 37 的制作修复;显卡驱动在编译计算着色器时出错,崩溃记录会写出该着色器的函数名。
-- **0.5.31,已完成:** 按 PC 内存大小选择缓冲区,让翻译后的代码保留更久;崩溃记录也会写出渲染着色器的名称。
-- **0.5.32,已完成:** OpenGL ES 渲染器键、深度纹理和着色器支持;旧手机可用 **Phone > Turn on OpenGL ES...** 开启,然后关机再启动。[兼容性](docs/compatibility.md#why-opengl-es-fails)(英文)记录了测试范围和限制。
-- **0.5.33,已完成:** 两个用于排查我们这里测不到的故障的开关,默认都不启用:`VPHONE_VK_WITHHOLD=GraphicsPipelineLibrary` 让渲染管线整条编译而不由驱动拼接,用于 AMD 崩溃报告;`VPHONE_LARGE_PAGES=1` 让翻译后代码的缓冲区使用大页。两者都不是修复,后者未经测速,详见[命令行](docs/command-line.md)(英文)。
-- **0.5.34,已完成:** AMD Radeon RX 9000 显卡默认也不再启用 maximal reconvergence 和 quad control。一位 RX 9070 用户此前在驱动编译 iOS 模糊着色器时崩溃,手动屏蔽这几项后能进入主屏,于是把它定为该系列的默认。**尚不清楚**:三个名字里究竟是哪一个被驱动搞坏,以及长时间使用是否稳定。
-- **0.5.35,已完成:** 在使用 AMD 官方 Windows 驱动的 Radeon 显卡上,iOS 原先显示黑屏,修好后玻璃效果又发紫;一位贡献者修改了针对该驱动的颜色输出和 `half` 舍入的编译方式,在 RX 5600 XT 上主屏、设置和玻璃效果都与其他显卡一样正常。我们这里没有用 AMD 显卡测试,其他 AMD 显卡也未测量。造手机时等待手机离开 DFU 模式的两处等待,现在会一直等到截止时间,而不是在第一个设备事件后就结束(新的 WSL 工具档案)。
-- **0.5.36,已完成:** 造手机重新可用。从 0.5.32 起,造手机时加 OpenGL ES 的内核补丁也进了 SSH ramdisk 启动的内核,每台新手机都在那里等 30 分钟后停下。现在这个键改为在手机第一次启动时写进已安装的内核(第二次启动起 OpenGL ES 可用)。另外:usbmuxd 和 APFS 驱动更新到上游较新的修复,移植了两个 vphone-cli 修复,设备丢失时日志里有显卡驱动自己的故障报告。在测试机上造出并启动了一台 iPhone 16;其他型号未造。
-- **0.5.37,已完成:** 安全模式。开始菜单里的 **vphone-windows (safe mode)**,或 `-Safe`,启动手机时去掉显卡驱动出过问题的图形功能;上次启动崩溃后,从快捷方式再启动时会询问是否用安全模式。只在 NVIDIA 测试机上检查过。另有 `tools/smoke.py`:启动手机、打开应用、关机并检查日志。
-- **0.5.38,已完成:** **Phone > Jailbreak > Open SSH** 打开一个已登录越狱手机的 `ssh` 窗口(它在 127.0.0.1 上转发一个端口,并为 `mobile` 装好密钥)。在 iPhone 16 上检查了 Irisin 装包和 SSH;所需的基础包见 Daily use。
-- **0.5.39,已完成:** 删除越狱再重装后,**Open SSH** 又能用了(现在校验手机自己的主机密钥);`tools/phone-ssh.py --root` 可以以 `root` 登录。在 iPhone 16 和 iPhone Duo 上测过。Tweak 不能用:ElleKit 会让 iOS 杀掉设置和 shell,**Phone > Jailbreak > Remove...** 可以撤销。详见指南里的 Jailbreak 页面。
-- **0.5.40,已完成:** 用 **Phone > Jailbreak > Fix tweak signatures** 之后 tweak 可以加载:它给越狱目录里的库加上手机代码签名要求的 `CS_ADHOC` 标志(vphone-cli 2.20.0 在手机内部做同样的事)。在 iPhone 16 上用 ElleKit 和 Choicy 检查过;每次装 tweak 后都要再运行一次。上面 0.5.39 一条说的原因是错的。
-- **0.5.41,已完成:** Radeon RX 7700 XT 也有了和 RX 9000 同类的默认设置(卡主手动确认过这组设置;默认路径本身没有在 AMD 卡上跑过),`vphone.cmd -Stop` 能关掉暂停中的手机。两项都来自贡献者。
-- **0.5.42,已完成:** 窗口进程被关掉、iOS 还在运行时,再启动一次 vphone-windows 会给这台手机打开一个新窗口,不再只提示 "already running"。
-- **0.5.43,已完成:** 新做的手机带上 vphone-cli 2.20.0 放进手机的组件,它们会自己给 tweak 的库加标志:在一台新的 iPhone 16 上,不点 **Fix tweak signatures** 也能加载 ElleKit 和 Choicy。之前做的手机仍然要点。
-- **0.5.50,已完成:** WSL 环境的文件夹被删掉后,制作工具会重新建这个环境(issue 53)。两个 OpenGL ES 游戏各查了大约一天,没有修好:ETPad 的贴图在游戏交出来时就已经是黑的,颜色是在手机的 CPU 上丢的;Phira 的字形缓存不停地重复加同样的字母。详见兼容性页面。
-- **0.5.51,已完成:** 点 **Phone > Use this PC's location** 会把 Windows 给这台电脑的位置设给手机(issue 57);`VPHONE_RESTORE_TIMEOUT_SCALE` 让慢电脑在制作工具取显卡驱动那一步等得更久(issue 58)。
-- **0.5.52,已完成:** 新的 WSL 工具包。往手机发送 SSH ramdisk 失败时,制作马上停下(issue 56);每次恢复都用 `VPHONE_RESTORE_TIMEOUT_SCALE`(issue 58)。在测试电脑上用它从头做了一台 iOS 27.1 的 iPhone Duo。
-- **0.5.53,已完成:** Flutter 应用里的渐变画出颜色了:Block Drop 的方块和 Grimoji 的火、石头原来是纯黑的。原因是图形转换把渐变颜色节点所在的缓冲区限成了只有一个节点那么大。只在 NVIDIA 上验证过。
-- **0.5.54,已完成:** 窗口、启动器、手机导入导出和工具占用的 CPU 和内存更少了(来自贡献者的 pull request)。在测试电脑上,手机闲着时窗口一分钟用 78 ms CPU,之前是 625 ms。
-- **0.5.55,已完成:** iPhone 16 打开时带手机外框,外框用的是 OpenFrames 的 CC0 图,有六种颜色,也可以在菜单里换回普通窗口(来自贡献者的 pull request,issue 43)。
-- **0.5.56,已完成:** 七个免费游戏各用脚本触控玩了十分钟,结果列在 [Compatibility](docs/compatibility.md#games-played-ten-minutes-each-on-0555)。Foxwick 和 DevilutionX 约 59 帧/秒;Phira 在 iOS 的 OpenGL ES 引擎里崩溃了。
-- **0.5.57,已完成:** 做手机时,往手机里复制 iOS 文件的那一段很久没有输出;现在每五分钟报一次已经写了多少,看起来不再像卡住了(issue 61)。
-- **0.5.58,已完成:** OpenGL ES 应用为小纹理生成 mipmap 时不再自己退出(Phira 原来玩大约七分钟就会这样)。
-- **0.5.59,已完成:** 0.5.58 之前做的手机,用 0.5.59 第一次启动时会自动做这个修复;从开始菜单启动时,修复的进度窗口现在能显示出来了。
-- **0.5.60,已完成:** 稳定性。模拟器不再把每个关掉的连接都留着(脚本玩游戏时每分钟约 60 个 socket 句柄);关机或重启 Windows 时会等 iOS 正常关机;手机所在的盘剩余空间不足 10 GB 时启动前会提示;启动时 vphoned 卡住会在状态栏说明,并给出办法(用 iOS 自己的 设置 > 通用 > 关机)。
-- **0.5.61,已完成:** 修了模拟器里三个少见的毛病(QEMU 上游后来修的),其中一个可能让虚拟 CPU 一直等下去;查找已翻译代码的表也用得更好。在 iOS 里的效果发布前没有测过。
-- **0.5.62,已完成:** 模拟器会记住对 iOS 页表的查找结果。在 iOS 里测不出提升;这里最初公布的数字是错的。
-- **0.5.63,已完成:** 有三类操作改在翻译出的代码里直接完成。应用打开快约 4%~6%(测试机上的 iPhone 16);Grimoji 没有测出变化。
-- **0.5.64,已完成:** 做手机时取显卡驱动只要 8 秒(原来约 6 分钟),新手机首次启动短约 3 分钟(测试机上的 iPhone 16)。
-- **0.5.65,已完成:** iOS 的大文件改从虚拟磁盘进手机,76 秒,原来 25 分钟。测试机上做一部 iPhone 16 用 33 分钟(不含下载;原来 56 分钟)。
-- **0.5.66,已完成:** 给新手机安装 iOS 更快。测试机上做一部 iPhone 16 用 22 分钟(不含下载;0.5.64 是 56 分钟)。
-- **0.5.67,已完成:** 测试机上做一部 iPhone Duo 用 28 分钟(不含下载;原来 48 分钟)。
-- **0.5.68,已完成:** 窗口不再在某些启动时连不上 iOS。
-- **0.5.69,已完成:** 可以同时运行多部手机(bboytech 的 PR 63)。
-- **接下来:** 让做手机更简单,见路线图;ETPad 的黑色场景和 Phira 缺字只在有新线索时再看。
+| 版本 | 内容 |
+|---|---|
+| 0.1 到 0.2 | iOS 在 Windows 窗口里运行,显卡渲染,有声音和触摸;可以安装未加密的应用 |
+| 0.3 到 0.4 | 一键制作手机,预编译工具,把手机搬到另一台电脑 |
+| 0.5.0 到 0.5.9 | 窗口不再卡住,游戏操作,可折叠的 iPhone Duo,支持更多电脑 |
+| 0.5.10 到 0.5.31 | 做手机更快,iPad mini,越狱菜单,崩溃记录,AMD 和 Intel 显卡的规避办法 |
+| 0.5.32 到 0.5.43 | OpenGL ES 应用能画出画面,安全模式,SSH 和 tweak |
+| 0.5.50 到 0.5.63 | iPhone 16 外框,Flutter 颜色,稳定性,模拟器稍快 |
+| 0.5.64 到 0.5.67 | 做手机:不含下载从 56 分钟降到 23 分钟(iPhone 16),首次启动从 10 分钟降到 7 分钟 |
+| 0.5.68、0.5.69 | 每次启动都能连上 iOS;同时运行多部手机 |
+
+**接下来:** 用做好的手机快速做第二部,试验不用 WSL 做手机,以及处理用户电脑上的问题(杀毒软件误报、老处理器)。
 
 不在计划内:登录 Apple ID、App Store、iMessage。虚拟手机过不了苹果的设备验证,目前没有可行的办法。
 
@@ -356,3 +299,5 @@ powershell -NoProfile -ExecutionPolicy Bypass -File installer\build.ps1
 感谢 weishu（[@weishu1024](https://x.com/weishu1024)）在项目前期与我们的大量讨论，以及我们的讨论带来的见解和想法。
 
 感谢 [CLANKAK-DEV](https://github.com/CLANKAK-DEV) 提交的 [PR 4](https://github.com/atomsprout/vphone-windows/pull/4),以及 [reiasu2](https://github.com/reiasu2) 在 [issue 3](https://github.com/atomsprout/vphone-windows/issues/3) 里的详细报告。0.5.1 对可用线程少于 8 个的处理器的修复由此而来。
+
+感谢每一位代码已进入本项目的贡献者:[CLANKAK-DEV](https://github.com/CLANKAK-DEV)、[R316N-BD](https://github.com/R316N-BD)、[omgelf](https://github.com/omgelf)、[MarcBlattmann](https://github.com/MarcBlattmann)、[aristache-labs](https://github.com/aristache-labs) 和 [bboytech](https://github.com/bboytech),也感谢所有带着日志报告问题的人。

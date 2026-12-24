@@ -222,7 +222,7 @@ try {
     $Log = [IO.Path]::GetFullPath($Log)
     [void](New-Item -ItemType Directory -Force -Path (Split-Path $Log -Parent))
     Remove-Item -LiteralPath ([IO.Path]::ChangeExtension($Log, '.report.txt')) -Force -ErrorAction SilentlyContinue
-    Set-Content -LiteralPath $Log -Value "PROGRESS Making $($model.Title) with $(Get-PhoneSystem $model) takes a few hours. Firmware downloads total about $($model.Download) GB; tools and sources need additional downloads." -Encoding UTF8
+    Set-Content -LiteralPath $Log -Value "PROGRESS Making $($model.Title) with $(Get-PhoneSystem $model) takes about an hour on the test PC, longer on a slower PC or connection. Firmware downloads total about $($model.Download) GB; tools and sources need additional downloads." -Encoding UTF8
     $Destination = [IO.Path]::GetFullPath($Destination).TrimEnd('\')
     if ($Destination -notmatch '^[A-Za-z]:\\.+') { throw 'Choose a local Windows folder below a drive root (for example C:\vphone\phone).' }
     # The launcher cannot start a phone from such a folder (Start-Process reads [ and ] in the path of a log file as a wildcard); better to hear it now than after hours.
@@ -535,7 +535,7 @@ if [ "$make_smp" -lt 2 ]; then make_smp=2; fi
 if [ "$make_smp" -lt 8 ]; then echo "PROGRESS The phone is made with $make_smp processors, not eight: no more than the performance cores of this PC, the processors of WSL, or -Smp."; fi
 export SMP=$make_smp
 '@ + "`n" + $restoreScale
-    Invoke-MakeStep 5 'Download firmware and make phone (a few hours)' ($prefix + "`n" + $again + @'
+    Invoke-MakeStep 5 'Download firmware and make phone' ($prefix + "`n" + $again + @'
 cd "$VPL"
 vm="$VSETUP_DEVICES/$VMNAME"
 state="$vm/.create-state"

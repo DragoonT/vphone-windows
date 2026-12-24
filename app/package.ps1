@@ -170,7 +170,7 @@ first time takes about 4 to 5 seconds.
      cd vphone-windows/vphone-linux
      ./setup/setup.sh
      ./setup/create-vm.sh --device iPhone17,3 --ios 27.0.1 --scale 2 --name ios27
-   It downloads the firmware from Apple (about 13.5 GB) and takes a few hours.
+   It downloads the firmware from Apple (about 13.5 GB) and takes about an hour on the test PC, longer on a slower one.
    Step-by-step guide: https://atomsprout.com/vphone-windows/docs/guide/install
    Copy the
    resulting folder to a writable place on Windows. It must contain Disk.img,

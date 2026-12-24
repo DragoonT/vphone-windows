@@ -42,8 +42,7 @@ The status bar then says **Locked: press Ctrl+H to unlock**. To keep the screen 
 Settings > Display & Brightness > Auto-Lock; go back one page after
 choosing, or the choice is not saved.
 
-In the 0.3.3 test (i9-14900F, NVIDIA, 2026-12-07) the first start took about 13 minutes without any input;
-an earlier test phone took about 45 minutes. App icons can stay grey squares for the first minutes.
+An iPhone Duo's first start took about 8 minutes (0.5.67, 2026-12-24). App icons can stay grey squares for the first minutes.
 
 On later starts, the window has a menu bar above the phone picture and a status bar below it.
 It says **iOS is starting (about a minute)**. The previously tested phone reaches the lock

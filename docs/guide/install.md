@@ -8,7 +8,7 @@ Install the Windows emulator first, then make or choose a separate **phone folde
 
 1. Open the [latest release](https://github.com/atomsprout/vphone-windows/releases/latest).
 2. Download `vphone-windows-<version>-setup.exe`.
-3. Run it. The installer is not code-signed. If SmartScreen warns, choose **More info**, then **Run anyway**.
+3. Run it. The installer is not code-signed. If SmartScreen warns, choose **More info**, then **Run anyway**. If Microsoft Defender removes it, see [Defender removes the installer](troubleshooting.md#defender-removes-the-installer).
 4. Read the welcome and licence pages. The welcome page explains that the emulator does not include iOS.
 5. On the directory page, use the default `%LOCALAPPDATA%\Programs\vphone-windows` or choose another directory. Installation is for the current user and needs no administrator rights.
 6. Let installation finish. The finish page offers to open the README about making the phone image.
@@ -30,8 +30,6 @@ environment and uses prebuilt tools; your own distributions need no setup.
 See [Move to another PC](move-to-another-pc.md) for moving your own phone.
 
 Choose the folder containing `Disk.img` directly, together with `nvram.bin`, `ecid` and `config.plist`. The app remembers it. You can add more phones later; see [Daily use](daily-use.md#shut-down-and-change-phones). Follow [First start](first-start.md) for checks and boot behavior.
-
-The 0.3.1 installer's first-start guide link used an old site anchor. Current source points to this install guide.
 
 ## Portable folder
 

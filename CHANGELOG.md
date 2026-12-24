@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+- The app says that making a phone takes about an hour on the test PC. It said a few hours, which is no longer so.
+- Documentation: the README, the site's home page, the roadmap and the guide describe 0.5.69 as it is; how long it takes to
+  make a phone, part by part; and what was checked about Microsoft Defender removing the installer (issue 64).
+
 ## 0.5.69 — 2026-12-24
 
 ### Added

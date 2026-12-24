@@ -6,6 +6,21 @@ title: Frequently asked questions
 
 No. The installer contains the emulator and tools. Your machine downloads Apple's firmware and makes a phone folder. See [Why there is no ready-made phone](why-no-phone-image.md) and [Make a phone folder](phone-folder.md).
 
+## How long does it take to make a phone?
+
+About 50 minutes on the test PC for an iPhone 16 and 55 for an iPhone Duo, from the click to a phone that is ready, 17
+of them the download from Apple. A slower PC or connection takes longer. See [How long it takes](phone-folder.md#how-long-it-takes).
+
+## Can I run several phones at once?
+
+Yes, from 0.5.69: **Phone > Start another phone...**. Each needs its own folder and about 10 GB of memory. Tick **Two phones at
+once** in the list of phones so that they share the fast processor cores. See [Several phones at once](../command-line.md#several-phones-at-once).
+
+## Windows says the installer is a virus. Is it?
+
+One user's Microsoft Defender removed it as `Trojan:Win32/Wacatac.B!ml`. We found nothing that supports this; see
+[what was checked](troubleshooting.md#defender-removes-the-installer).
+
 ## Can I sign in with Apple ID or use the App Store?
 
 No workable route is known. The virtual research phone does not pass Apple's device check. Apple ID, App Store, iCloud and iMessage are not planned; see the [Roadmap](../ROADMAP.md#not-planned).
@@ -28,7 +43,7 @@ Scrolling is smooth; opening apps is slow. All figures are from one PC (i9-14900
 
 | iPhone 16 on the test machine | Measured |
 |---|---|
-| Start until the Home Screen process answers | about 1 min 35 s; the very first start of a new phone took 12 to 14 minutes |
+| Start until the window reaches iOS | 61 to 83 s in 40 starts (2026-12-24); the very first start of a new phone took 7 minutes |
 | An app appears after the launch call | about 3.5–5 s (Settings once 5.53 s) |
 | Scrolling in an open app | about 70 frames/s |
 | osu! tutorial level, played by a script | 54 frames/s in the median second, 25 in the slowest |

@@ -264,7 +264,7 @@ function Show-MakePhone($Owner, $Preset = $null) {
     })
     $device.Add_SelectedIndexChanged({
         $d = $PhoneDevices[$device.SelectedIndex]
-        $intro.Text = "$($d.Note) Needs WSL2; no Ubuntu setup needed. The first phone needs 150 GiB free on one drive while it is made. Takes a few hours; about $($d.Download) GB of firmware plus tools."
+        $intro.Text = "$($d.Note) Needs WSL2; no Ubuntu setup needed. The first phone needs 150 GiB free on one drive while it is made. About an hour on the test PC, longer on a slower PC or connection; downloads about $($d.Download) GB of firmware plus tools."
         if (-not $picked.path) { $destination.Text = Get-NewPhoneFolder $d }
     })
     $device.SelectedIndex = 0
@@ -474,7 +474,7 @@ function Show-FirstStart {
     & $add 'One more thing before iOS can start' $true
     & $add 'This app is the emulator. iOS itself is not included: it runs from a phone folder that you make once on your own PC, from firmware that Apple publishes.'
     & $add 'If you already have a phone folder, choose it below. It is the folder that has Disk.img, nvram.bin, ecid and config.plist directly inside.'
-    & $add 'If you do not have one yet, click one of the Make buttons below. It needs WSL2, 150 GiB free and a few hours, downloads about 14 GB of firmware, and starts the phone when it is done. The guide also has manual steps.'
+    & $add 'If you do not have one yet, click one of the Make buttons below. It needs WSL2 and 150 GiB free, takes about an hour on the test PC and longer on a slower PC or connection, downloads about 14 GB of firmware, and starts the phone when it is done. The guide also has manual steps.'
     $unfinished = Get-Making
     if ($unfinished) { & $add "A phone was being made in $($unfinished.Folder) (started $($unfinished.Started)) and did not finish. Continue making it goes on from where it stopped." }
     & $add 'Open the step-by-step guide' $false $guide

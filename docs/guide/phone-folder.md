@@ -8,6 +8,25 @@ This is done in WSL2 with
 [vphone-linux](https://github.com/atomsprout/vphone-windows/tree/main/vphone-linux), kept in this project's `vphone-linux` folder, which restores Apple's firmware
 onto a disk image and patches it to boot in the emulator.
 
+## How long it takes
+
+From an installed app to a usable phone, on the test PC (i9-14900F, NVMe drive, about 13 MB/s from Apple's
+servers), with 0.5.67's tools:
+
+| | iPhone 16 | iPhone Duo |
+|---|---|---|
+| Make the WSL environment, get the tools | about 3 min | about 3 min |
+| Download the firmware, 13.5 GB | 17 min | 17 min |
+| Prepare it, install iOS and set it up | 19 min | 22 min |
+| Copy the phone to Windows | 4 min | 5 min |
+| First start | 7 min | 8 min |
+| **Together** | **about 50 min** | **about 55 min** |
+
+Added up from runs of 2026-12-07 (the environment), 2026-12-23 and 2026-12-24; no single run was timed from
+end to end. Installing WSL2 itself, with its restart, is not in it. The download depends on your connection:
+13.5 GB take about 18 minutes at 100 Mbit/s and 36 at 50. A slower processor or drive
+takes longer; no other PC was timed with these tools. The iPad mini was not timed with them either.
+
 ## Use the button
 
 Install WSL2 if it is missing. In an administrator PowerShell, run:
@@ -82,38 +101,19 @@ Select **Remove the build environment afterwards (frees about 60 GB)** to remove
 Removal deletes that environment's tools, firmware cache and working phone;
 the Windows phone copy remains. Removal is not performed after a failed run.
 
-On 2026-12-07, on one machine (i9-14900F, NVIDIA, Windows 11, WSL2 kernel 6.18.58.1), the
-maker made a phone from nothing in one uninterrupted run of about 2 hours 11 minutes, with no
-compiling:
+Without the downloads, the same PC needed for an iPhone 16: 62 minutes with 0.5.11, 56 with 0.5.64, 33 with 0.5.65,
+22 to 23 since 0.5.66. An iPhone Duo: 3 h 58 min with 0.5.3, 1 h 28 min with 0.5.11, 48 minutes with 0.5.66, 28 since
+0.5.67. What made the difference:
 
-| Step | Time |
-|---|---|
-| Create the `vphone-make` environment | about 1 minute |
-| Unpack the tools, install packages | 47 seconds (about 20 minutes when compiling) |
-| Download the firmware, restore and patch | 2 h 06 min 52 s |
-| Copy to Windows (28 GB) and check | 2 min 53 s |
+- iOS's two large system images, and an iPhone Duo's 4 GB of changed system cache, go in over a virtual disk. If that
+  fails, the maker says so and copies them over the emulated USB cable, which takes about 25 minutes more.
+- The graphics driver is read straight from the cloudOS image, in 8 seconds. Before 0.5.64 that was a whole
+  installation of cloudOS on a temporary phone.
+- A phone made from 0.5.64 on leaves out drawing the launch images of all apps at the first start: one method
+  of `SpringBoard.migrator` in the phone's system is changed, and the original is kept beside it as
+  `SpringBoard.bak`.
 
-The first start on Windows then took about 13 minutes. The download time depends on your
-connection. The tools archive was given as a local file in this run; in a separate test
-downloading it took 1 min 46 s. The environment used 45 GB.
-
-With 0.5.67 on the same PC (2026-12-24, firmware already downloaded) making an iPhone Duo took 28 minutes,
-13 of them installing iOS and 8 setting it up.
-
-With 0.5.66 on the same PC (2026-12-23, iPhone 16, firmware already downloaded) making the phone took
-22 minutes: installing iOS 12, setting it up 5, the copy to Windows 4. The first start took 7.
-
-With 0.5.65 on the same PC (2026-12-23, iPhone 16, firmware already downloaded) making the phone took
-33 minutes: installing iOS 19, setting it up 8, the copy to Windows about 3. iOS's two large system
-images go in over a virtual disk; if that fails, the maker copies them over the emulated USB cable,
-which takes about 25 minutes more.
-
-With 0.5.64 on the same PC (2026-12-23, iPhone 16, firmware already downloaded) making the phone took
-56 minutes, and the first start 7 minutes. Getting the graphics driver took 8 seconds of that; before
-0.5.64 it was a whole installation of cloudOS on a temporary phone, about 6 minutes there. A phone made
-from 0.5.64 on also leaves out drawing the launch images of all apps at the first start: one method
-of `SpringBoard.migrator` in the phone's system is changed, and the original is kept beside it as
-`SpringBoard.bak`.
+The environment used 45 GB after one phone (2026-12-07).
 
 What was verified for 0.4.0 is in the [changelog](https://github.com/atomsprout/vphone-windows/blob/main/CHANGELOG.md).
 Second-PC use, AMD/Intel GPUs, other CPUs and Windows 10 remain unverified.
@@ -140,13 +140,12 @@ are left alone by the default path; these shared USB helpers are the exception.
 | iOS | 27.0.1 (24A446) | 27.1 (24A94425) | iPadOS 27.0.1 (24A446) |
 | Picture | 860 x 1864 (2x) | 1398 x 2034 (3x) | 1488 x 2266 (2x) |
 | Firmware from Apple | 12.3 GB | 12.7 GB | 11.8 GB |
-| State | What this project is tested with | New in 0.5.3: start, touch and folding tested | New in 0.5.20: made once; Home Screen, Settings, one app |
-| Time to make it (test machine) | 62 min without downloads (0.5.11); about 2 h 10 min with downloads (0.4.0) | 1 h 28 min without downloads (0.5.11, through the maker); about 1 h 53 min, added from two runs (0.5.10; 2 h 32 min in 0.5.8, 3 h 58 min in 0.5.3) | |
+| State | What this project is tested with | Start, touch, folding and apps tested | 46 of 49 apps drew their screen; not made with the current tools |
+| Time to make it, without downloads (test machine) | 23 min (0.5.67) | 28 min (0.5.67) | Not measured with these tools |
 | Speed | See [benchmarks](../benchmarks.md) | Slower, above all in the first five minutes after a start | Not measured |
 
-The iPad mini's row for the time to make it is empty on purpose: one creation on 2026-12-11 took
-18 minutes to install and 29 minutes to set up, without the downloads, and its first try stopped
-making progress in the setting-up part and was started again. From 0.5.22 it has a button on the first page like the other two. Using it by hand in the window (mouse, the Rotate items, landscape apps) was
+The iPad mini was last made on 2026-12-11, with older tools: 18 minutes to install and 29 minutes to set up, without
+the downloads, and its first try stopped making progress in the setting-up part and was started again. From 0.5.22 it has a button on the first page like the other two. Using it by hand in the window (mouse, the Rotate items, landscape apps) was
 not checked.
 
 All three run on the same virtual hardware; the choice decides which iOS is installed and the screen. A
@@ -168,8 +167,7 @@ one instead, choose a new empty folder and tick **Install iOS again**.
 **Install iOS again** repeats only the part after the firmware was prepared, on a blank disk. Use it when
 a phone made here [stops in recovery mode](troubleshooting.md#recovery-mode). It needs the build
 environment of the first run and a new empty folder. The command-line equivalent is `-Reinstall`.
-On the test machine this took about 1 h 40 min for an iPhone 16 with 0.5.3 (2026-12-08, from the command
-line), and the phone started.
+With 0.5.3 this took about 1 h 40 min for an iPhone 16 on the test machine; it was not timed since.
 
 ## Manual steps
 
@@ -246,7 +244,7 @@ This happens with the original vphone-linux on recent WSL kernels, at
 ```
 
 This downloads the firmware, restores it onto a disk image and patches it. `--no-first-boot`
-leaves the first start to Windows. Allow a few hours. iPhone17,3 with iOS 27.0.1 is the
+leaves the first start to Windows. Allow an hour or two. iPhone17,3 with iOS 27.0.1 is the
 combination this project is tested with. If it stops, fix what it reports and run the same
 command again: it resumes at the failed step. Downloads are retried and resumed.
 Restore is tried up to three times; a failure reported by the device

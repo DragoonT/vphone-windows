@@ -11,6 +11,7 @@ title: Troubleshooting
 | "The emulator stopped because of an error", or the window closes at once | See [the section below](#the-emulator-stopped-because-of-an-error). |
 | "WSL did not create the Ubuntu environment vphone-make", or the maker's log says `WSL_E_DISTRO_NOT_FOUND` | Windows is usually waiting for a restart, or WSL is not completely installed. See [WSL did not create the environment](#wsl-did-not-create-the-environment). |
 | The maker stops at once with "Failed to attach disk ... ext4.vhdx" and `ERROR_PATH_NOT_FOUND` | The folder of the build environment `vphone-make` was deleted or moved, but WSL still has it registered. From 0.5.50 the maker makes the environment again by itself. Until then, run `wsl --unregister vphone-make` in PowerShell, then click **Start** again. This removes nothing that still exists: the disk is already gone. |
+| Microsoft Defender removes the installer, or calls it `Trojan:Win32/Wacatac.B!ml` | See [Defender removes the installer](#defender-removes-the-installer). |
 | "already running" | This phone is still running. Use Phone > Shut down, or `vphone.cmd -Stop`. |
 | iOS shows its lock screen, but the status bar keeps "iOS is starting (about a minute)", or from 0.5.60 says "iOS does not answer (N min)" | Up to 0.5.67, iOS dropped the port of its control service, vphoned, at some starts. Fixed in 0.5.68, also for phones already made: install it. If you still see it with 0.5.68, please open an issue. iOS itself works, but the menus, clock, unlock and shutdown of the window cannot reach it. It happened at one start in 13 on the test PC (2026-12-21, iPhone 16, iOS 27.0.1); the vphone-linux notes report one in 15 to 20 starts on their machine. Turn iOS off from inside: swipe up, then **Settings > General > Shut Down**. The window closes by itself when the emulator has gone; then start the phone again. Closing the window instead stops the emulator like pulling the power. |
 | The phone's picture shows without its window (no frame, menus or bar) | The window's process was closed while the phone kept running. Start vphone-windows again: since 0.5.42 it opens a new window around the running phone. |
@@ -24,6 +25,37 @@ title: Troubleshooting
 | Restore hangs or says "Unable to send data to ASR" | Check for leftover USB helpers in other WSL distributions. See [restore failures](#restore-hangs-or-says-unable-to-send-data-to-asr). |
 | Something about **Phone > Jailbreak**, Irisin, SSH or packages: a source shows as Unavailable, Settings stops opening, the ssh window closes at once | See [When something goes wrong](jailbreak.md#when-something-goes-wrong) on the Jailbreak page. The way back from almost anything is **Phone > Jailbreak > Remove...** |
 | Anything else | Ask on [Discord](https://discord.gg/eGzEaP6TzR) or open an [issue](https://github.com/atomsprout/vphone-windows/issues), with those two log files. |
+
+## Defender removes the installer
+
+On 2026-12-24 a user reported that Microsoft Defender removed the 0.5.66 installer while it was downloaded, as
+`Trojan:Win32/Wacatac.B!ml` ([issue 64](https://github.com/atomsprout/vphone-windows/issues/64)). The `!ml` at the end
+means that a machine-learning model judged the file by how it looks; it is not a match with a known virus. We take it for
+a false alarm. What was checked that day:
+
+- The installer on GitHub is the file that was uploaded, and the user's copy had the same SHA-256.
+- Microsoft Defender on the test PC, with cloud protection on, found nothing in the 0.5.66 and 0.5.69 installers nor in the
+  installed app. The user saw no finding by any of the 63 programs on VirusTotal.
+- All 86 libraries in the app are byte for byte those of the MSYS2 packages, whose own check passes. The scripts are those in this
+  repository, and the emulator is built from the public sources attached to the release.
+
+Why the model picks on it is not something Microsoft says. Likely reasons: the installer is not code-signed; every release is a new
+file that few people have downloaded (the report came within hours of the release); it is a packed installer; and its
+shortcuts start PowerShell scripts without a console window, which malware does too.
+
+What you can do:
+
+- Compare the file with the release. GitHub shows the SHA-256 of each file on the
+  [release page](https://github.com/atomsprout/vphone-windows/releases/latest). In PowerShell:
+
+```powershell
+Get-FileHash .\vphone-windows-0.5.69-setup.exe
+```
+
+- If they match and Defender still removes it, report it to Microsoft as wrongly detected at
+  [microsoft.com/wdsi/filesubmission](https://www.microsoft.com/en-us/wdsi/filesubmission), or
+  [build it yourself](../build.md).
+- Do not turn Defender off for this. If the SHA-256 differs, delete the file and tell us.
 
 ## The emulator stopped because of an error
 

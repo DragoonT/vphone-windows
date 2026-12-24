@@ -3,105 +3,69 @@ title: Roadmap
 ---
 
 
-Three goals, in this order of importance:
+Three goals:
 
-1. **Speed.** Today the phone works and is slow.
-2. **Install other apps** from `.ipa` files. Done in 0.2 for files that are not encrypted.
-3. **Run common games.**
-
-From 0.3.2 to 0.5.36 the first concern was getting a phone made at all, because the reports
-were about that step. Since 2026-12-11 the use that counts is playing iOS games on a Windows PC,
-so stability and speed in use come first; making a phone gets fixes when reports call for them.
+1. **Easy to get.** Making a phone is still the hardest part for a new user. It needs WSL2, 150 GiB and patience,
+   though far less of it than before: about 50 minutes on the test PC, downloads and first start included.
+2. **Good to use.** iOS apps and games on a Windows PC, without faults and as fast as translation allows.
+3. **On more PCs.** Everything is tested on one PC with an NVIDIA card; the rest is known from users' reports.
 
 Each milestone below is a version with a goal, a way to tell it is done, and a list of open
 tasks. Dates are not promised. Tick marks show what is done.
 
 ## Where it stands (0.5.69, 2026-12-24)
 
-What there is now, beside the numbers below (which are from 0.5.10 and were not measured again):
+What there is now:
 
-- Three devices from the first page: iPhone 16, iPhone Duo and iPad mini (iPadOS 27.0.1, since
-  0.5.20). On the iPad mini, 46 of 49 apps that were tried drew their screen
-  ([compatibility](compatibility.md#on-the-ipad-mini)).
-- OpenGL ES apps draw from 0.5.32; phones made before it need **Phone > Turn on OpenGL ES...**,
-  then a shutdown and a new start. ClassiCube reaches a generated world; the other checks
-  mostly stopped at first screens. Phira has text and sliding-panel defects. This pass used
-  only NVIDIA and an iPhone 16 with iOS 27.0.1; see [compatibility](compatibility.md#why-opengl-es-fails).
-- **Phone > Jailbreak** installs and removes the Irisin package manager (0.5.25). The OwnGoal base
-  system (90 packages), SSH (0.5.38) and root were checked on an iPhone 16 and an iPhone Duo;
-  tweaks load after **Fix tweak signatures** (0.5.40). See the [Jailbreak](guide/jailbreak.md) page.
-- A restart from inside iOS brings the phone back (0.5.26).
-- An iPhone 16 opens in a device frame from the CC0 OpenFrames artwork, with six colours and the
-  plain window as **View > Classic window** (0.5.55, issue 43). Other models keep the plain window.
-- **View > Rotate** turns an iPad mini to real landscape (0.5.28): iOS is told that the device was
-  turned. Pressed by hand on an iPad mini on 2026-12-11: the window and iPadOS turned together.
-  An iPhone 16 and taps in the turned window are not checked yet.
-- A crash of the emulator leaves a record in `qemu.err.log` and a small dump file, and
-  **Help > Save logs for a report...** collects both (0.5.29). Tried with a crash made on purpose;
-  the first real one came back the same day from a Radeon RX 9070 and showed a fault in AMD's
-  driver while it compiles a compute shader. 0.5.30 adds the shader's name to the record.
-- Graphics cards: only NVIDIA is tested here. On Radeon RX 9000 cards a fault inside AMD's driver
-  ended the emulator about 70 seconds after a start
-  ([issue 12](https://github.com/atomsprout/vphone-windows/issues/12)); with the three features
-  withheld by hand a reporter's RX 9070 ran without it, and 0.5.34 made that the default for the
-  family. On 2026-12-13 the same reporter ran the released 0.5.35 on the RX 9070: no artifacts,
-  Settings' glass search bar and the dock drawn right. On an RX 5600 XT under AMD's own
-  driver iOS drew a black screen until 0.5.35's workarounds, measured by the contributor who
-  wrote them; other AMD cards with that driver are unmeasured.
-  On an Intel card the graphics
-  library works on copies of the phone's memory since 0.5.27, after a report from an Arc A770
-  ([issue 40](https://github.com/atomsprout/vphone-windows/issues/40)); not run here on an Intel card.
-- Issues on 2026-12-13: twelve open. 38 and 39 are confirmed fixed by their reporter, who also
-  made a phone from nothing with the released 0.5.34 on a second machine (Intel Core Ultra 9
-  275HX, RTX 5070 Laptop) and measured it (issue 48). 12 is confirmed on 0.5.35 (above). Open
-  with something to do: 49 (RX 7700 XT, not read yet), 46 (RX 9060 XT), 42, 40 (Arc A770).
-  Waiting for reporters: 5 and 13. 43 is a feature request.
+- **Phones:** iPhone 16 (iOS 27.0.1), iPhone Duo (iOS 27.1) with folding and iPad mini (iPadOS 27.0.1), made with one click
+  each. Several run at once since 0.5.69.
+- **Making one:** 23 minutes for an iPhone 16 and 28 for an iPhone Duo without the downloads
+  ([where the time goes](guide/phone-folder.md#how-long-it-takes)). The iPad mini was not made with the current tools.
+- **Apps and games:** Metal and, since 0.5.32, OpenGL ES. Seven free games were played for ten minutes each; ETPad
+  is black and Phira misses letters ([compatibility](compatibility.md)). On the iPad mini 46 of 49 apps drew their screen.
+- **Stability:** two hours of scripted play without a crash (0.5.59). Two causes of starts that failed or could not be
+  reached were found and fixed in 0.5.67 and 0.5.68: 40 plain starts in a row were reached afterwards.
+- **Jailbreak, SSH and tweaks** from a menu, checked on an iPhone 16 and an iPhone Duo ([Jailbreak](guide/jailbreak.md)).
+- **When something goes wrong:** a crash leaves a record and a dump file, **Help > Save logs for a report...** collects them,
+  and there is a safe mode.
+- **Graphics cards:** only NVIDIA is tested here. Radeon RX 9000, RX 7700 XT and RX 5600 XT, and an Intel Arc A770 reached the
+  Home Screen for users, some with faults in the picture; each family has its own defaults since.
 
-## Next versions (planned 2026-12-13)
+Open issues on 2026-12-24:
 
-Reordered 2026-12-15; the versions after 0.5.50 planned 2026-12-20 from the open issues. In this order. Each ships when its "done when" holds on the test PC, or, for hardware we do not
-have, when a reporter has tried it. 0.5.x only: 0.6.0 waits for the owner's word.
-
-| Version | Theme | Done when |
+| Issue | What | State |
 |---|---|---|
-| 0.5.41 | AMD reports, read and answered (released 2026-12-15) | Issue 49's log showed the RX 9000 fault on an RX 7700 XT; a contributor matched it, its owner confirmed the list by hand, and 0.5.41 makes it that card's default. Issue 46's RX 9060 XT is already covered by 0.5.34's default; asked to retry. Issues 12, 38 and 39 closed. Also `-Stop` on a paused phone |
-| 0.5.42 | The window finds a running phone (released 2026-12-15) | After the window's helper process is killed while iOS keeps running, opening the phone again attaches to the running phone and shows its picture, without a restart |
-| 0.5.43 | Tweaks without a menu click (released 2026-12-15) | New phones get vphone-cli 2.20.0's components, which set `CS_ADHOC` themselves when a tweak loads, so **Fix tweak signatures** is needed only for older phones. Needs vphone-cli 2.20.0's guest files downloaded into the maker (asked first). Also: a tweak installed through Irisin's queue, the iPhone Duo, and why Choicy's page does not show in Settings |
-| 0.5.50 | Maker after a deleted environment; the two games looked into (released 2026-12-17) | The maker makes `vphone-make` again when its disk is gone (issue 53). ETPad and Phira got about a day each with an upload log and shader replacement; neither was fixed, and what was found is in [compatibility.md](compatibility.md#etpad-and-phira-what-was-found). Numbered 0.5.50 at the owner's request |
-| 0.5.51 | Small things from the issues (released 2026-12-20) | `VPHONE_RESTORE_TIMEOUT_SCALE` set on Windows reaches the gpu-driver step (issue 58; in `main` since 2026-12-20). **Phone > Use this PC's location** sets the phone's location once from Windows' location service when clicked, and says so when Windows has location turned off or refuses it (issue 57); nothing is set without the click. Checked on the test PC with a maps app |
-| 0.5.52 | Making a phone on more PCs (new WSL tools archive; released 2026-12-20) | The setup script stops at once, with the end of the log, when the SSH ramdisk's upload fails, instead of waiting 30 minutes (issue 56). Every restore in the creation takes `VPHONE_RESTORE_TIMEOUT_SCALE`, not only the gpu-driver step. Whatever the logs asked for in issues 56 and 58 show. An iPhone Duo with iOS 27.1, the device of both reports, made from nothing on the test PC with the new archive |
-| 0.5.53 | Flutter apps draw their colours (released 2026-12-20) | Block Drop's pieces and Grimoji's fire and rock tiles draw in colour instead of solid black, on NVIDIA. Both are Flutter apps, as is the app with purple blocks on an Intel Arc (issue 52), so this is likely one fault in how Flutter's Metal drawing is translated, not ETPad's. Same method as for ETPad: the shader-replacement and upload log first, then at most three days. If not fixed, what was found goes into [compatibility.md](compatibility.md) and the issue 52 reporter is asked to retry when it is |
-| 0.5.54 | Less CPU and memory in the window and tools (pull request 59; released 2026-12-20) | Merged with one fix: the window handles the emulator's replies again. The window used 78 ms of CPU in 60 s of idle, 625 ms with 0.5.53; a phone exported and imported byte-identical; smoke test PASS |
-| 0.5.55 | The window looks like a device (issue 43; pull request 60; released 2026-12-20) | A contributor's pull request: an iPhone 16 opens in the CC0 [OpenFrames](https://github.com/ethylene-glycol/openframes) frame, six colours, the plain window as a menu choice, resizing from the frame's edges. Merged with two fixes: the window no longer grows when the picture turns, and the saved size is kept per model. The iPhone Duo's frame and the side buttons as hit areas are not done |
-| 0.5.56 | A games table (released 2026-12-21) | Seven free games and the LÖVE template, ten minutes each with scripted touch on the installed 0.5.55; see [compatibility.md](compatibility.md#games-played-ten-minutes-each-on-0555). Foxwick and DevilutionX at 59 frames/s, Grimoji 33, ETPad 51 with its world black; Phira crashed in iOS's OpenGL ES engine. Nobody played by hand; sound not judged |
-| 0.5.57 | The maker's quiet copy says how far it is (issue 61; released 2026-12-21) | In the cfw step the firmware install copies iOS's files into the phone and printed nothing for about 23 minutes on the test PC; a reporter's Ryzen 7 3800X passed 45 minutes and looked stuck. Every five minutes of quiet the maker reads how much the install has written and says so while it grows. Checked with a stand-in process in WSL; a full phone was not made again. The reporter was asked to let it run and to update |
-| 0.5.58 | Phira's crash (released 2026-12-21) | Made again in every scripted run and traced with QEMU's debugger stub: iOS's OpenGL ES renderer asks the paravirtual driver's textures `canGenerateMipmapLevels`, which they lack; the exception leaves GLEngine's lock held. Not our graphics translation. The launcher changes 8 bytes of the renderer in `Disk.img` (and the page's hash) while the phone is off: new phones at their first start, older ones from **Phone > Fix OpenGL ES mipmaps...**. Phira then ran ten minutes twice; see [compatibility.md](compatibility.md#phiras-crash-fixed-in-0558) |
-| 0.5.59 | The mipmap fix by itself (released 2026-12-21) | A phone made before 0.5.58 gets the fix at its first start with 0.5.59, once; the outcome is kept in the phone folder. The fix's progress window had stayed hidden when the app was started from the Start menu; it shows now. An iPhone Duo (iOS 27.1) got the fix this way and Phira ran ten minutes on it. The menu item was still not clicked |
-| 0.5.60 | Stability (released 2026-12-21) | A two-hour game soak and 21 start/stop rounds on the test PC. Fixed: every closed connection to the emulator stayed open (QEMU's Windows socket close; about 60 handles a minute in scripted play), and a Windows shutdown or restart ended iOS like a power cut (the window now holds Windows until iOS is off). Added: a low free space note, and a status line when vphoned hangs at a start (one start in 21; vphoned's own bug, not fixed). A real Windows shutdown was not tried |
-| 0.5.61 | Small faults first (released 2026-12-22) | Four ARM translators were compared in a Linux guest; see [benchmarks.md](benchmarks.md#four-translators-compared-and-what-0561-took). Taken: a better slot for the table that finds translated code, and three fixes from QEMU. The effect in iOS was not measured before the release |
-| 0.5.62 | Page table walks (released 2026-12-22) | Process switches were 1.45 times as fast in FastQVM, much of it from remembering page table walks. The same here (`VPHONE_WALK_CACHE=0` turns it off), and cheaper fills of the translation table: about 1.26 times in the Linux guest. In iOS no gain could be measured; the figures first published were wrong and were taken back on 2026-12-23. See [benchmarks.md](benchmarks.md#the-same-changes-in-ios-0562) |
-| 0.5.63 | The rest of the comparison (released 2026-12-23) | Indirect branches with many targets, atomic instructions and unaligned accesses are done in the generated code. Apps appear about 4% to 6% sooner; no measurable change in Grimoji. Floating point, where a64box was about twice as fast, was not taken up. See [benchmarks.md](benchmarks.md#what-0563-gives-in-ios) |
-| 0.5.64 | Making a phone, first part (released 2026-12-23) | The graphics driver is read from the cloudOS image in 8 seconds instead of about 6 minutes, and the first start no longer waits up to 5 minutes for launch images (about 3 minutes shorter). An iPhone 16 made from nothing with the released tools |
-| 0.5.65 | Making a phone: the long copy (released 2026-12-23) | iOS's two large system images reach the phone through a virtual disk instead of the emulated USB cable: 76 seconds instead of 25 minutes. Making an iPhone 16 took 33 minutes instead of 56. The longest part is now installing iOS, 19 minutes, most of it Apple's system image over the same cable |
-| 0.5.66 | Making a phone: installing iOS (released 2026-12-23) | An iPhone 16 in 22 minutes instead of 33: larger transfers to the boot stages, the quick way to the same seal, longer translated blocks. Not sealing at all was tried too: iBoot does not start such a system. What is left of installing is mostly Apple's 8.9 GB system image, received, unpacked and checked by the phone in about 6 minutes |
-| 0.5.67 | Making an iPhone Duo (released 2026-12-24) | The 4 GB of the system cache that a Duo's processor needs changed go in over the virtual disk: half a minute instead of 22. A Duo in 28 minutes instead of 48. Also fixed: a virtual device that could stop for good at a start, because iOS's driver gives the emulator one address and reads another |
-| 0.5.68 | iOS always reachable (released 2026-12-24) | At some starts the window could not reach iOS's control service until the next start: a connection that arrived while vphoned opened its port made iOS drop the port. The emulator now waits until the port has been open for three seconds |
-| 0.5.69 | Several phones at once (released 2026-12-24) | A contributor's pull request 63, with a choice that gives two phones half of the fast cores each. An iPhone 16 and an iPhone Duo ran side by side on the 32 GB test PC |
-| Next | Making a phone: a second one (planned) | A phone that was never started is kept, and further phones of the same model on the same PC are made from it. Done when two such phones run and differ where they must |
-| Then | Making a phone without WSL (to be tried first) | The restore run by a Windows program. A trial decides whether it is worth the work |
-| Done after 0.5.59 | Where Grimoji's frame time goes | Measured, not changed: about 45 frames/s on the match board, bound by Grimoji's own threads on the emulated CPUs; music costs a guest core but not frames; no game-specific fault. Foxwick is at the display's limit. See [benchmarks.md](benchmarks.md#where-grimojis-frame-time-goes-0559) |
-| Then | ETPad, and Phira's letters | Only with a new lead: ETPad's textures are already black when the game hands them over (lost on the guest CPU), Phira's glyph cache keeps missing. See [compatibility.md](compatibility.md#etpad-and-phira-what-was-found) |
-| Then | Smaller things | A game controller tried with real hardware; one of the games closest to playable profiled |
+| [64](https://github.com/atomsprout/vphone-windows/issues/64) | Microsoft Defender removed the 0.5.66 installer | Looks like a false alarm ([what was checked](guide/troubleshooting.md#defender-removes-the-installer)); to be reported to Microsoft |
+| [58](https://github.com/atomsprout/vphone-windows/issues/58) | Making a phone stops on a Xeon E5645 of 2010 | The first boot stage starts and does not get further; waiting longer does not help. Cause not known |
+| [56](https://github.com/atomsprout/vphone-windows/issues/56) | Sending the ramdisk to an iPhone Duo fails | Logs asked for; 0.5.67 fixed a USB fault that may be this one, not confirmed |
+| [61](https://github.com/atomsprout/vphone-windows/issues/61) | A step that writes nothing for a long time | The reporter says that the new version works |
+| [52](https://github.com/atomsprout/vphone-windows/issues/52) | Purple blocks in a Flutter app on an Intel Arc | Probably fixed by 0.5.53; waiting for the reporter |
+| [43](https://github.com/atomsprout/vphone-windows/issues/43), [57](https://github.com/atomsprout/vphone-windows/issues/57) | Wishes: device frame, location from Windows | Both are in; the iPhone Duo has no frame yet |
 
-Waiting for reporters: issue 52 (Intel Arc; no Intel card here), issue 56 and issue 58 (logs
-asked for on 2026-12-20), issue 61 (asked on 2026-12-21 to let the copy run and to update). AMD and Intel cards are checked only by reporters.
+## Next versions (planned 2026-12-24)
+
+In this order. Each ships when its "done when" holds on the test PC or, for hardware we do not have, when a reporter has
+tried it. 0.5.x only: 0.6.0 waits for the owner's word.
+
+| | Theme | Done when |
+|---|---|---|
+| 1 | A download that Windows trusts | The installer is reported to Microsoft as wrongly detected, and it is decided whether releases are code-signed (free for open source at SignPath, or bought) |
+| 2 | Making a phone on old and slow PCs | The cause of issue 58 is known. If the processor lacks something the emulator uses, the check of the PC says so before anything is downloaded |
+| 3 | A second phone in minutes | A phone that was never started is kept, and further phones of the same model on the same PC are made from it. Done when two such phones run and differ where they must |
+| 4 | Making a phone without WSL (a trial first) | The restore run by a Windows program. A trial decides whether it is worth the work; [notes](research-no-wsl.md) |
+| 5 | iPad mini with the current tools | Made from nothing and timed |
+
+After these, with a new lead or the hardware: ETPad and Phira's letters
+([what was found](compatibility.md#etpad-and-phira-what-was-found)), a game controller tried with a real one, the iPhone Duo's frame.
+
+AMD and Intel cards are checked only by reporters.
 
 Kept aside: the start from a saved state (set aside 2026-12-12), Apple Watch (2026-12-10), and a
 faster memory path in the translator (months of work for an unmeasured gain). Details of each
 are further down.
 
-Upstream: two of our fixes could go back (QEMU clearing memory on a restart; vphone-linux's DFU
-waits). No pull request is opened without the owner's word.
+Upstream: some of our fixes could go back (QEMU clearing memory on a restart; vphone-linux's DFU waits; the two
+start faults of 0.5.67 and 0.5.68). No pull request is opened without the owner's word.
 
 
 Numbers from an iPhone 16 on the one test machine (i9-14900F, NVIDIA, 8 guest CPUs):
@@ -111,13 +75,13 @@ different method: from a tap, early after boot, default services and no pinning.
 
 | | Today |
 |---|---|
-| Boot to home screen | about 1 minute |
+| Start until the window reaches iOS | 61 to 83 seconds in 40 starts (2026-12-24) |
 | App appears after the launch call | about 3.5–5 seconds |
 | Launch again, five-app mean | about 3.5 seconds normal; 3.3 optimized |
 | Scrolling in an app that is already open | about 70 frames per second |
 | Guest CPU use while an app opens (separate profile) | 2.4 of 8 guest CPUs |
 | Host CPU used while idle on the home screen | 0.4–0.6 cores with trimmed services (0.58–0.69 before) |
-| Making the phone image | Made from nothing on fresh Ubuntu 26.04 through stopped and resumed runs; [conditions and times](guide/phone-folder.md) |
+| Making a phone, without downloads | 23 minutes (iPhone 16), 28 (iPhone Duo); [conditions](guide/phone-folder.md#how-long-it-takes) |
 | Apps | All ten tested unencrypted `.ipa` files installed; results and limits in [compatibility.md](compatibility.md) |
 
 The phone is slow compared with a real phone, and slower in the first minutes after boot.
@@ -145,6 +109,34 @@ What is known about speed, from this machine and from vphone-linux's own measure
 
 Host settings can help idle and scrolling. Launches remain limited by the guest's serial work;
 the new timings and the earlier figures were measured differently and are not a speedup ratio.
+
+## Released from 0.5.41 to 0.5.69, with what was asked of each
+
+| Version | Theme | Done when |
+|---|---|---|
+| 0.5.41 | AMD reports, read and answered (released 2026-12-15) | Issue 49's log showed the RX 9000 fault on an RX 7700 XT; a contributor matched it, its owner confirmed the list by hand, and 0.5.41 makes it that card's default. Issue 46's RX 9060 XT is already covered by 0.5.34's default; asked to retry. Issues 12, 38 and 39 closed. Also `-Stop` on a paused phone |
+| 0.5.42 | The window finds a running phone (released 2026-12-15) | After the window's helper process is killed while iOS keeps running, opening the phone again attaches to the running phone and shows its picture, without a restart |
+| 0.5.43 | Tweaks without a menu click (released 2026-12-15) | New phones get vphone-cli 2.20.0's components, which set `CS_ADHOC` themselves when a tweak loads, so **Fix tweak signatures** is needed only for older phones. Needs vphone-cli 2.20.0's guest files downloaded into the maker (asked first). Also: a tweak installed through Irisin's queue, the iPhone Duo, and why Choicy's page does not show in Settings |
+| 0.5.50 | Maker after a deleted environment; the two games looked into (released 2026-12-17) | The maker makes `vphone-make` again when its disk is gone (issue 53). ETPad and Phira got about a day each with an upload log and shader replacement; neither was fixed, and what was found is in [compatibility.md](compatibility.md#etpad-and-phira-what-was-found). Numbered 0.5.50 at the owner's request |
+| 0.5.51 | Small things from the issues (released 2026-12-20) | `VPHONE_RESTORE_TIMEOUT_SCALE` set on Windows reaches the gpu-driver step (issue 58; in `main` since 2026-12-20). **Phone > Use this PC's location** sets the phone's location once from Windows' location service when clicked, and says so when Windows has location turned off or refuses it (issue 57); nothing is set without the click. Checked on the test PC with a maps app |
+| 0.5.52 | Making a phone on more PCs (new WSL tools archive; released 2026-12-20) | The setup script stops at once, with the end of the log, when the SSH ramdisk's upload fails, instead of waiting 30 minutes (issue 56). Every restore in the creation takes `VPHONE_RESTORE_TIMEOUT_SCALE`, not only the gpu-driver step. Whatever the logs asked for in issues 56 and 58 show. An iPhone Duo with iOS 27.1, the device of both reports, made from nothing on the test PC with the new archive |
+| 0.5.53 | Flutter apps draw their colours (released 2026-12-20) | Block Drop's pieces and Grimoji's fire and rock tiles draw in colour instead of solid black, on NVIDIA. Both are Flutter apps, as is the app with purple blocks on an Intel Arc (issue 52), so this is likely one fault in how Flutter's Metal drawing is translated, not ETPad's. Same method as for ETPad: the shader-replacement and upload log first, then at most three days. If not fixed, what was found goes into [compatibility.md](compatibility.md) and the issue 52 reporter is asked to retry when it is |
+| 0.5.54 | Less CPU and memory in the window and tools (pull request 59; released 2026-12-20) | Merged with one fix: the window handles the emulator's replies again. The window used 78 ms of CPU in 60 s of idle, 625 ms with 0.5.53; a phone exported and imported byte-identical; smoke test PASS |
+| 0.5.55 | The window looks like a device (issue 43; pull request 60; released 2026-12-20) | A contributor's pull request: an iPhone 16 opens in the CC0 [OpenFrames](https://github.com/ethylene-glycol/openframes) frame, six colours, the plain window as a menu choice, resizing from the frame's edges. Merged with two fixes: the window no longer grows when the picture turns, and the saved size is kept per model. The iPhone Duo's frame and the side buttons as hit areas are not done |
+| 0.5.56 | A games table (released 2026-12-21) | Seven free games and the LÖVE template, ten minutes each with scripted touch on the installed 0.5.55; see [compatibility.md](compatibility.md#games-played-ten-minutes-each-on-0555). Foxwick and DevilutionX at 59 frames/s, Grimoji 33, ETPad 51 with its world black; Phira crashed in iOS's OpenGL ES engine. Nobody played by hand; sound not judged |
+| 0.5.57 | The maker's quiet copy says how far it is (issue 61; released 2026-12-21) | In the cfw step the firmware install copies iOS's files into the phone and printed nothing for about 23 minutes on the test PC; a reporter's Ryzen 7 3800X passed 45 minutes and looked stuck. Every five minutes of quiet the maker reads how much the install has written and says so while it grows. Checked with a stand-in process in WSL; a full phone was not made again. The reporter was asked to let it run and to update |
+| 0.5.58 | Phira's crash (released 2026-12-21) | Made again in every scripted run and traced with QEMU's debugger stub: iOS's OpenGL ES renderer asks the paravirtual driver's textures `canGenerateMipmapLevels`, which they lack; the exception leaves GLEngine's lock held. Not our graphics translation. The launcher changes 8 bytes of the renderer in `Disk.img` (and the page's hash) while the phone is off: new phones at their first start, older ones from **Phone > Fix OpenGL ES mipmaps...**. Phira then ran ten minutes twice; see [compatibility.md](compatibility.md#phiras-crash-fixed-in-0558) |
+| 0.5.59 | The mipmap fix by itself (released 2026-12-21) | A phone made before 0.5.58 gets the fix at its first start with 0.5.59, once; the outcome is kept in the phone folder. The fix's progress window had stayed hidden when the app was started from the Start menu; it shows now. An iPhone Duo (iOS 27.1) got the fix this way and Phira ran ten minutes on it. The menu item was still not clicked |
+| 0.5.60 | Stability (released 2026-12-21) | A two-hour game soak and 21 start/stop rounds on the test PC. Fixed: every closed connection to the emulator stayed open (QEMU's Windows socket close; about 60 handles a minute in scripted play), and a Windows shutdown or restart ended iOS like a power cut (the window now holds Windows until iOS is off). Added: a low free space note, and a status line when vphoned hangs at a start (one start in 21; vphoned's own bug, not fixed). A real Windows shutdown was not tried |
+| 0.5.61 | Small faults first (released 2026-12-22) | Four ARM translators were compared in a Linux guest; see [benchmarks.md](benchmarks.md#four-translators-compared-and-what-0561-took). Taken: a better slot for the table that finds translated code, and three fixes from QEMU. The effect in iOS was not measured before the release |
+| 0.5.62 | Page table walks (released 2026-12-22) | Process switches were 1.45 times as fast in FastQVM, much of it from remembering page table walks. The same here (`VPHONE_WALK_CACHE=0` turns it off), and cheaper fills of the translation table: about 1.26 times in the Linux guest. In iOS no gain could be measured; the figures first published were wrong and were taken back on 2026-12-23. See [benchmarks.md](benchmarks.md#the-same-changes-in-ios-0562) |
+| 0.5.63 | The rest of the comparison (released 2026-12-23) | Indirect branches with many targets, atomic instructions and unaligned accesses are done in the generated code. Apps appear about 4% to 6% sooner; no measurable change in Grimoji. Floating point, where a64box was about twice as fast, was not taken up. See [benchmarks.md](benchmarks.md#what-0563-gives-in-ios) |
+| 0.5.64 | Making a phone, first part (released 2026-12-23) | The graphics driver is read from the cloudOS image in 8 seconds instead of about 6 minutes, and the first start no longer waits up to 5 minutes for launch images (about 3 minutes shorter). An iPhone 16 made from nothing with the released tools |
+| 0.5.65 | Making a phone: the long copy (released 2026-12-23) | iOS's two large system images reach the phone through a virtual disk instead of the emulated USB cable: 76 seconds instead of 25 minutes. Making an iPhone 16 took 33 minutes instead of 56. The longest part is now installing iOS, 19 minutes, most of it Apple's system image over the same cable |
+| 0.5.66 | Making a phone: installing iOS (released 2026-12-23) | An iPhone 16 in 22 minutes instead of 33: larger transfers to the boot stages, the quick way to the same seal, longer translated blocks. Not sealing at all was tried too: iBoot does not start such a system. What is left of installing is mostly Apple's 8.9 GB system image, received, unpacked and checked by the phone in about 6 minutes |
+| 0.5.67 | Making an iPhone Duo (released 2026-12-24) | The 4 GB of the system cache that a Duo's processor needs changed go in over the virtual disk: half a minute instead of 22. A Duo in 28 minutes instead of 48. Also fixed: a virtual device that could stop for good at a start, because iOS's driver gives the emulator one address and reads another |
+| 0.5.68 | iOS always reachable (released 2026-12-24) | At some starts the window could not reach iOS's control service until the next start: a connection that arrived while vphoned opened its port made iOS drop the port. The emulator now waits until the port has been open for three seconds |
+| 0.5.69 | Several phones at once (released 2026-12-24) | A contributor's pull request 63, with a choice that gives two phones half of the fast cores each. An iPhone 16 and an iPhone Duo ran side by side on the 32 GB test PC |
 
 ## The order of work
 
@@ -221,7 +213,7 @@ speed and games.
 | 0.5.67 | Making an iPhone Duo (released) | 28 minutes instead of 48; a virtual device no longer stops at some starts |
 | 0.5.68 | iOS always reachable (released) | The window no longer loses iOS's control service at some starts |
 | 0.5.69 | Several phones at once (released) | Pull request 63; two phones share the fast cores when asked |
-| Next | See [Next versions](#next-versions-planned-2026-12-13) | ETPad and Phira only with a new lead; the iPhone Duo's frame |
+| Next | See [Next versions](#next-versions-planned-2026-12-24) | |
 | Later | Apple TV | Experiments first; see below |
 
 On 2026-12-08, 0.5.7 was put before faster creation: most recent reports are about phones that
@@ -1105,7 +1097,7 @@ If it is taken up again:
 
 ### Open after 0.5.35, in the order they will be done
 
-(2026-12-13: what is left of this list is in [Next versions](#next-versions-planned-2026-12-13)
+(2026-12-13: what is left of this list is in [Next versions](#next-versions-planned-2026-12-24)
 near the top. The first item is done: 0.5.36 fixed making a phone, and issues 38 and 39 were
 confirmed by their reporter.)
 

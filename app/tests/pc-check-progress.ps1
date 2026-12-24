@@ -43,44 +43,44 @@ $s = @{}
 Assert ((Get-MakeProgress $s 'iPhone17,3' $t0) -eq '') 'nothing before the first step'
 Update-MakeState $s @('STEP 1/6 Check prerequisites', 'PROGRESS PC: Memory: 32 GB.') $t0
 $text = Get-MakeProgress $s 'iPhone17,3' $t0
-Assert ($text -eq 'Step 1 of 6: Check prerequisites. The phone itself takes about 1 h 05 min after this on a PC like the test PC, plus the firmware download.') "step 1: $text"
-Update-MakeState $s @('STEP 5/6 Download firmware and make phone (a few hours)', "$e[1;34m==>$e[0m $go sanity", "$e[1;34m==>$e[0m   sanity took 0 min 0 s", "$e[1;34m==>$e[0m $go firmware") $t0
+Assert ($text -eq 'Step 1 of 6: Check prerequisites. The phone itself takes about 25 min after this on a PC like the test PC, plus the firmware download.') "step 1: $text"
+Update-MakeState $s @('STEP 5/6 Download firmware and make phone', "$e[1;34m==>$e[0m $go sanity", "$e[1;34m==>$e[0m   sanity took 0 min 0 s", "$e[1;34m==>$e[0m $go firmware") $t0
 $text = Get-MakeProgress $s 'iPhone17,3' $t0.AddMinutes(7)
-Assert ($text -eq 'Step 5 of 6, part 3 of 9: Download the firmware (as fast as the connection). 7 min so far. About 1 h 05 min after the download.') "download: $text"
+Assert ($text -eq 'Step 5 of 6, part 3 of 9: Download the firmware (as fast as the connection). 7 min so far. About 25 min after the download.') "download: $text"
 Update-MakeState $s @("$e[1;34m==>$e[0m   firmware took 9 min 0 s", "$e[1;34m==>$e[0m $go restore") $t0.AddMinutes(10)
 $text = Get-MakeProgress $s 'iPhone17,3' $t0.AddMinutes(15)
-Assert ($text -eq 'Step 5 of 6, part 7 of 9: Install iOS. 5 min so far. About 1 h 00 min left on a PC like the test PC.') "restore: $text"
+Assert ($text -eq 'Step 5 of 6, part 7 of 9: Install iOS. 5 min so far. About 20 min left on a PC like the test PC.') "restore: $text"
 # A long restore does not stretch what is left.
 Update-MakeState $s @("$e[1;34m==>$e[0m   restore took 37 min 40 s", "$e[1;34m==>$e[0m $go cfw") $t0.AddMinutes(48)
-$text = Get-MakeProgress $s 'iPhone17,3' $t0.AddMinutes(58)
-Assert ($text -match 'part 8 of 9: Set iOS up .* 10 min so far\. About 25 min left on a PC like the test PC\.$') "cfw: $text"
+$text = Get-MakeProgress $s 'iPhone17,3' $t0.AddMinutes(50)
+Assert ($text -match 'part 8 of 9: Set iOS up\. 2 min so far\. About 10 min left on a PC like the test PC\.$') "cfw: $text"
 # Far past its time: says so and still gives a time.
 $text = Get-MakeProgress $s 'iPhone17,3' $t0.AddMinutes(48 + 200)
-Assert ($text -match 'taking longer than on the test PC\. About 10 min left on a PC like the test PC\.$') "overrun: $text"
+Assert ($text -match 'taking longer than on the test PC\. About 5 min left on a PC like the test PC\.$') "overrun: $text"
 Update-MakeState $s @("$e[1;34m==>$e[0m   cfw took 80 min 0 s", 'PROGRESS Step 5 finished in 2:08:00.', 'STEP 6/6 Copy phone to Windows and verify') $t0.AddMinutes(128)
 $text = Get-MakeProgress $s 'iPhone17,3' $t0.AddMinutes(129)
-Assert ($text -eq 'Step 6 of 6, part 9 of 9: Copy the phone to Windows. 1 min so far. A few minutes left.') "copy: $text"
-# A resumed creation: finished parts are skipped, and an iPhone Duo takes 1.35 times as long.
+Assert ($text -eq 'Step 6 of 6, part 9 of 9: Copy the phone to Windows. 1 min so far. About 5 min left on a PC like the test PC.') "copy: $text"
+# A resumed creation: finished parts are skipped, and an iPhone Duo has times of its own.
 $s = @{}
-Update-MakeState $s @('STEP 5/6 Download firmware and make phone (a few hours)', "$e[1;34m==>$e[0m   $dot restore  (already done)", "$e[1;34m==>$e[0m $go cfw") $t0
+Update-MakeState $s @('STEP 5/6 Download firmware and make phone', "$e[1;34m==>$e[0m   $dot restore  (already done)", "$e[1;34m==>$e[0m $go cfw") $t0
 $text = Get-MakeProgress $s 'iPhone19,4' $t0
-Assert ($text -match 'part 8 of 9: .* 0 min so far\. About 45 min left on a PC like the test PC\.$') "resumed Duo: $text"
+Assert ($text -match 'part 8 of 9: .* 0 min so far\. About 15 min left on a PC like the test PC\.$') "resumed Duo: $text"
 # The same creation as a list of steps.
 $s = @{}
 $list = Get-MakeSteps $s 'iPhone17,3' $t0
 Assert ($list.Lines[0] -eq "Now`tPrepare WSL and the tools" -and $list.Lines.Count -eq 10 -and $list.Fraction -eq 0) "steps before the log: $($list.Lines[0])"
 Update-MakeState $s @('STEP 3/6 Get the tools') $t0
 Assert ((Get-MakeSteps $s 'iPhone17,3' $t0).Lines[0] -eq "Now`tPrepare WSL and the tools (step 3 of 6: Get the tools)") 'steps in step 3'
-Update-MakeState $s @('STEP 5/6 Download firmware and make phone (a few hours)', "$e[1;34m==>$e[0m   $dot sanity  (already done)", "$e[1;34m==>$e[0m   firmware took 9 min 0 s", "$e[1;34m==>$e[0m   restore took 19 min 14 s", "$e[1;34m==>$e[0m $go cfw") $t0
+Update-MakeState $s @('STEP 5/6 Download firmware and make phone', "$e[1;34m==>$e[0m   $dot sanity  (already done)", "$e[1;34m==>$e[0m   firmware took 9 min 0 s", "$e[1;34m==>$e[0m   restore took 19 min 14 s", "$e[1;34m==>$e[0m $go cfw") $t0
 $list = Get-MakeSteps $s 'iPhone17,3' $t0.AddMinutes(12)
 Assert ($list.Lines[0] -eq "Done`tPrepare WSL and the tools") "steps: $($list.Lines[0])"
 Assert ($list.Lines[1] -eq "Done`tCheck the tools: already done") "steps: $($list.Lines[1])"
 Assert ($list.Lines[3] -eq "Done`tDownload the firmware: 9 min") "steps: $($list.Lines[3])"
 Assert ($list.Lines[7] -eq "Done`tInstall iOS: 19 min") "steps: $($list.Lines[7])"
 Assert ($list.Lines[8] -match "^Now`tSet iOS up: 12 min so far; about \d+ min on the test PC$") "steps: $($list.Lines[8])"
-Assert ($list.Lines[9] -match "^`tCopy the phone to Windows: about 2 min on the test PC$") "steps: $($list.Lines[9])"
-Assert ($list.Fraction -gt 0.4 -and $list.Fraction -lt 0.7) "steps fraction: $($list.Fraction)"
+Assert ($list.Lines[9] -match "^`tCopy the phone to Windows: about 4 min on the test PC$") "steps: $($list.Lines[9])"
+Assert ($list.Fraction -gt 0.7 -and $list.Fraction -lt 0.9) "steps fraction: $($list.Fraction)"
 Update-MakeState $s @("$e[1;34m==>$e[0m   cfw took 30 min 0 s", 'STEP 6/6 Copy phone to Windows and verify') $t0.AddMinutes(40)
 $list = Get-MakeSteps $s 'iPhone17,3' $t0.AddMinutes(41)
-Assert ($list.Lines[9] -match "^Now`tCopy the phone to Windows: 1 min so far" -and $list.Fraction -gt 0.95) "steps at the copy: $($list.Lines[9]) $($list.Fraction)"
+Assert ($list.Lines[9] -match "^Now`tCopy the phone to Windows: 1 min so far" -and $list.Fraction -gt 0.8) "steps at the copy: $($list.Lines[9]) $($list.Fraction)"
 'pc-check-progress: passed'

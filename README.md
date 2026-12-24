@@ -18,10 +18,11 @@ rendered by the host GPU.
   <sub>iPhone 16 (top) and iPhone Duo, folded and unfolded (bottom). <a href="https://atomsprout.com/vphone-windows/">More on the site</a>.</sub>
 </p>
 
-> **Status: 0.5.69 (2026-12-24), early proof of feasibility.** It boots and is usable on one machine. There is
-> an installer for the emulator, but you still make the phone image yourself. It is not fast and
-> has had only a few hours of testing. See [What works](#what-works) and
-> [Known limits](#known-limits) before expecting anything.
+> **Status: 0.5.69 (2026-12-24).** An iPhone 16, an iPhone Duo and an iPad mini start and can be used in a
+> window; scrolling is smooth, opening an app takes a few seconds. There is an installer for the emulator, and
+> you make the phone yourself, in about 50 minutes with the downloads on the test PC. It is developed and
+> tested on one PC with an NVIDIA card. See [What works](#what-works) and [Known limits](#known-limits)
+> before expecting anything.
 
 ## What it is
 
@@ -41,11 +42,12 @@ goal is the same.
 ## What works
 
 Tested on one machine: Windows 11, Intel hybrid CPU (16 P-threads used), 32 GB RAM, RTX 4080 SUPER,
-iOS 27.0.1 (iPhone17,3 image, 2x display scale). Since 0.5.3 an iPhone Duo (iOS 27.1) also starts,
-takes touches and folds; the speed figures below are not from it, and it is slower. Since 0.5.20 an
-iPad mini (iPadOS 27.0.1) can be made too; it was made and started once.
+iOS 27.0.1 on an iPhone 16 (iPhone17,3, 2x display scale). An iPhone Duo (iOS 27.1) starts, takes touches
+and folds; it is slower, and the speed figures below are not from it. An iPad mini (iPadOS 27.0.1) can be
+made too; 46 of the 49 apps tried on it drew their screen.
 
 - Boots to the lock screen in about a minute; the launcher then sets the clock and unlocks.
+- Several phones at once, each in its own window (0.5.69). Two need about 32 GB of memory.
 - Home screen, Settings, Safari (real web pages), Weather with live data, home-screen widgets,
   video playback in Safari.
 - Sound: iOS plays through a virtio sound device. Since 0.5.7 it is raised four times on the PC side.
@@ -75,7 +77,7 @@ iPad mini (iPadOS 27.0.1) can be made too; it was made and started once.
 
 | iPhone 16 on the test machine | Measured |
 |---|---|
-| Start until the Home Screen process answers | about 1 min 35 s; the very first start of a new phone took 12 to 14 minutes |
+| Start until the window reaches iOS | 61 to 83 s in 40 starts (2026-12-24); the very first start of a new phone took 7 minutes |
 | An app appears after the launch call | about 3.5–5 s (Settings once 5.53 s) |
 | Scrolling in an open app | about 70 frames/s |
 | osu! tutorial level, played by a script | 54 frames/s in the median second, 25 in the slowest |
@@ -83,9 +85,8 @@ iPad mini (iPadOS 27.0.1) can be made too; it was made and started once.
 
 App, scrolling and idle figures: six minutes after a start, with trimmed services and QEMU pinned to
 performance cores. The first minutes after a start are slower. The figures come from different 0.x
-versions; the method is in [docs/benchmarks.md](docs/benchmarks.md). The iPhone Duo is slower: its
-Home Screen process answered after 2 min to 2 min 15 s, and it needs about five minutes to settle. Its
-app and frame times have not been measured.
+versions; the method is in [docs/benchmarks.md](docs/benchmarks.md). The iPhone Duo is slower and needs about
+five minutes to settle after a start; its frame rates have not been measured.
 
 <p>
   <img src="docs/images/home-weather.jpg" width="200" alt="Home screen with battery and Weather widget">
@@ -98,8 +99,9 @@ Current measurements are in [docs/benchmarks.md](docs/benchmarks.md); the earlie
 
 ## Games and apps
 
-See [app and game compatibility](docs/compatibility.md) for the ten apps tried on the test
-machine. All installed. The Metal apps work as far as tested, including RetroArch through
+See [app and game compatibility](docs/compatibility.md). Seven free games were played for ten minutes each by
+a script: Foxwick and DevilutionX ran at about 59 frames/s, Grimoji at about 45. The first ten apps tried on the test
+machine are listed there too. All installed. The Metal apps work as far as tested, including RetroArch through
 MoltenVK. From 0.5.32 tested OpenGL ES apps draw too: ClassiCube reaches a generated world;
 PPSSPP opens its OpenGL ES menu without a setting; VCMI draws its language page, Delta its
 empty Games screen, and iDOS its DOS prompt. Phira draws and accepts touch but has missing
@@ -124,12 +126,19 @@ places on the screen ([game controls](docs/guide/game-controls.md)); no controll
 - **Location Services are off in a fresh image.** The phone has no GPS. **Phone > Set location...**
   turns them on and sets a position, or **Phone > Use this PC's location** sets the position Windows
   has for this PC; Weather then asks for its permission once.
-- **The installer has no phone image.** It contains the emulator, not iOS. Making the image still
-  needs WSL2 and a few hours.
-- **The installer was tested on one machine only.**
+- **The installer has no phone image.** It contains the emulator, not iOS. Making the phone needs WSL2,
+  150 GiB free and about 50 minutes on the test PC, longer on a slower PC or connection
+  ([where the time goes](docs/guide/phone-folder.md#how-long-it-takes)).
+- **Tested by us on one PC, with an NVIDIA card.** AMD and Intel cards are known only from users' reports; see
+  the [FAQ](docs/guide/faq.md#does-it-work-on-amd-or-intel-gpus). Very old processors may not get through making a
+  phone ([issue 58](https://github.com/atomsprout/vphone-windows/issues/58)).
+- **Microsoft Defender has removed the installer on one user's PC** as `Trojan:Win32/Wacatac.B!ml`
+  ([issue 64](https://github.com/atomsprout/vphone-windows/issues/64)); see
+  [Troubleshooting](docs/guide/troubleshooting.md#defender-removes-the-installer).
 - **The window is drawn by a helper process.** If that helper is closed forcibly, the picture
   goes away while iOS keeps running. `vphone.cmd -Stop` still shuts it down cleanly.
-- **No long-run stability testing.**
+- **Little long-run testing.** Two hours of scripted play in two games had no crash (0.5.59, 2026-12-21); nothing
+  longer was tried.
 - The Windows code in the graphics libraries is new and only partly reviewed.
 
 ## Controlling the phone from scripts
@@ -177,7 +186,8 @@ wsl --install --no-distribution
 
 Open the app and click **Make an iPhone 16**, **Make an iPhone Duo** or **Make an iPad mini**. The creation starts in the
 default destination unless the check of the PC names a problem; a list shows its parts and about
-how long is left. The maker creates its own Ubuntu 26.04 WSL2
+how long is left. On the test PC it takes about 40 minutes for an iPhone 16 and 45 for an iPhone Duo, 17 of them
+the download, and the first start adds 7 to 8. The maker creates its own Ubuntu 26.04 WSL2
 environment, `vphone-make`; your own Linux distributions need no setup and are
 not removed. The default destination is `%LOCALAPPDATA%\vphone-windows\phone`.
 The maker stops this project's leftover USB helpers across running WSL
@@ -212,7 +222,7 @@ phone folder: choose the folder that has
 `Disk.img` directly inside. The choice is remembered. The first start on Windows waits for iOS
 data preparation, then skips the setup assistant, and unlocks. A new phone locks itself after a
 minute; press Ctrl+H to unlock, or choose **Phone > Auto-lock > Never** once.
-On the test PC (i9-14900F, NVIDIA, 2026-12-23, a phone made with 0.5.64) the first start took 7 minutes.
+On the test PC (i9-14900F, NVIDIA, 2026-12-24) the first start of a new iPhone 16 took 7 minutes, of an iPhone Duo 8.
 Later starts of the tested phone take about a minute.
 
 **Every day.** Start it from the Start menu. Click and drag with the mouse as a finger, type
@@ -359,195 +369,22 @@ and installer as described in the [full guide](docs/build.md).
 
 ## Roadmap
 
-The plan, with what is realistic and the open tasks for each version, is in
-[docs/ROADMAP.md](docs/ROADMAP.md). The goals are speed, installing apps (done in 0.2), and games.
+The plan, with what is realistic and the open tasks, is in [docs/ROADMAP.md](docs/ROADMAP.md). Every release is in the
+[changelog](CHANGELOG.md). The main steps so far:
 
-- **0.3.3, done:** clean-Ubuntu usbip and cross-distribution USB fixes, download and restore
-  retries, Windows first-start flow, sparse copy checks and background-service menu. Creation
-  verified through stopped and resumed runs on one machine.
-- **0.3.2, done:** fixes for making the phone on recent WSL; a first start that fails in WSL
-  finishes on Windows; documentation site.
-- **0.3.1, done:** pinned forks, a unified Windows build, and matching packaging and launcher paths.
-- **0.3.0, done:** compatibility results, phone-folder button, install status, Auto-lock and
-  automatic launch watchdog scale. At that release, only button steps 1–4 had been exercised.
-- **0.4.1, done:** Auto-lock stays as iOS has it; the status bar says how to unlock.
-- **0.4.0, done:** separate `vphone-make` WSL environment, prebuilt tools and kernel modules,
-  export/import, and [source-only no-WSL research](docs/research-no-wsl.md).
-  Second-PC and other-hardware testing, signing and upstream offers remain open.
-  Apple's firmware is downloaded and restored on your own machine.
-- **0.5.0, done:** the window no longer freezes while iOS is busy, Pause (Ctrl+P), a published
-  profile of app launches, a profile-guided build of QEMU (no gain established) and prepared pipelines.
-- **0.5.1, done:** the phone starts on processors with fewer than eight usable threads, and SHA-256 uses
-  the host's SHA instructions. Opening an app is not noticeably faster.
-- **0.5.2, done:** frame rate of osu! in play, landscape, key mapping and multi-touch. Controller
-  support is in but was not tested with hardware.
-- **0.5.3, done:** choose iPhone 16 or iPhone Duo when making a phone, Fold / Unfold, a list of phones, and
-  a resumed build that installs iOS again instead of ending in recovery mode.
-- **0.5.4, done:** a folded iPhone Duo's window is about half as wide as the unfolded one.
-- **0.5.5, done:** more PCs: a start failure on PCs that hand out low memory addresses is fixed, the app says
-  why the emulator stopped, and the maker says when WSL did not install its Ubuntu. AMD graphics cards are
-  still not known to work.
-- **0.5.6, done:** translated code comes in longer pieces: apps open about 7% sooner on an iPhone 16 and about
-  9% on an iPhone Duo, on the test machine.
-- **0.5.7, done:** AMD graphics cards should start (not yet confirmed on one); making a phone checks WSL's
-  memory and writes a report when it fails; Mute switches Silent Mode; Phone > Set location...; louder sound.
-- **0.5.8, done:** making a phone is faster: an iPhone Duo took 2 h 32 min without downloads on the
-  test machine, against 3 h 58 min in 0.5.3; each step's time is in the log. vphone-linux is now part
-  of this repository.
-- **0.5.9, done:** fixes from issues and from a contributor's pull requests: the maker stops when the
-  copy to Windows fails, Phone > Mute works from the window, `vphoned.py get` keeps the old file on a
-  failed download, the installer no longer deletes folders in a folder that is not its own, and the
-  maker asks for WSL 2 and has a log box that can be scrolled back.
-- **0.5.10, done:** every system-cache patch runs on the PC: the step that changes iOS took 81
-  minutes for an iPhone Duo on the test machine (126 in 0.5.8), the whole creation about 1 h 53 min
-  without downloads, added from two runs. A new WSL tools archive carries 0.5.9's script fixes. On
-  AMD graphics cards, memory the driver refuses is copied instead (`VPHONE_HOST_MEMORY`); this
-  could not be tested on an AMD card.
-- **0.5.11, done:** making a phone lost another 17 minutes of reading through the running phone (an
-  iPhone 16 took 62 minutes without downloads on the test machine). **Help > Save logs for a
-  report...** writes one ZIP for a report. A slow drive is named on the first start, with
-  `VPHONE_DISK_CACHE=unsafe` as a switch for it. An AMD user reported that 0.5.10 removed the refused
-  import and that the device is still lost by a driver timeout; there is no fix yet, and
-  `REIMS_VGPU_TRACE` is documented for the next report.
-- **0.5.12, done:** a PC with fewer than eight performance cores (for example an i9-13900H with six)
-  started very slowly, because the phone had eight CPUs; it now gets no more than the PC has such
-  cores. On the test machine held to six cores: not at the Home Screen after 15 minutes before, 73 s
-  after. Not yet confirmed on such a PC. The maker says when it copies a phone it made before.
-- **0.5.13, done:** a switch for AMD graphics cards to test, `VPHONE_PIXEL_INTERLOCK=0`, after a
-  reporter's trace showed one command buffer hanging the driver. It is not known to help yet.
-- **0.5.14, done:** fixes from a contributor's review of the launcher, the maker and the WSL scripts.
-- **0.5.15, done:** a tool for reporters with AMD graphics cards, which now start but draw noise:
-  the log lists what the graphics use on the card, and `VPHONE_VK_WITHHOLD` leaves parts out. The
-  picture is not fixed yet.
-- **0.5.16, done:** the creation window says what the PC has before a phone is made, and while it
-  is made names the step and part with an estimate of the time left.
-- **0.5.17, done:** AMD Radeon RX 9000 cards are set up so that the phone stays up (two reporters'
-  cards crashed soon after the Home Screen). The noise in the picture on AMD cards is not fixed.
-  A comma in the phone folder's path works.
-- **0.5.18, done:** making a phone is about a quarter of an hour shorter (an iPhone 16 in 52 minutes
-  on the test machine, without the downloads): the system's shared cache is taken from Apple's image
-  on the PC instead of being read back out of the running phone.
-- **0.5.19, done:** making a phone starts with one click on the first page, shows a list of steps
-  in place of the log, and is offered again if it did not finish.
-- **0.5.20, done:** an iPad mini with iPadOS 27.0.1 can be made in **Make a phone...**. Made once
-  on the test machine: Home Screen in the iPad's layout, Settings, one app. Not used by hand yet.
-- **0.5.21, done:** two faults in making a phone that a user reported: a stop with "Device did not
-  disconnect" on some PCs, and a file that had to come from GitHub after every tools update.
-- **0.5.22, done:** the first page has a button for the iPad mini; the iPad measured beside the
-  iPhone 16 (it scrolls at 30 frames a second where the iPhone reaches 60).
-- **0.5.23, done:** DevilutionX draws (its SDL2 shader was refused by the host; found while
-  looking for what stops more apps).
-- **0.5.24, done:** the first page's buttons read iPhone 16, iPhone Duo, iPad mini from left
-  to right.
-- **0.5.25, done:** **Phone > Jailbreak** installs and removes the Irisin package manager
-  (the bootstrap vphone-cli's control service carries); Irisin opens, no package was tried.
-- **0.5.26, done:** a restart from inside iOS brings the phone back; before, it stayed dark.
-- **0.5.27, done:** an Intel graphics card works on copies of the phone's memory by default, which
-  is what let a reporter's Arc A770 reach the Home Screen. Not run here on an Intel card.
-- **0.5.28, done:** **View > Rotate** tells iOS that the device was turned, so an iPad mini goes
-  to real landscape. The menu click itself was not made here.
-- **0.5.29, done:** a crash of the emulator leaves a record in the log and a small dump file
-  for the report. Tried with a crash made on purpose; not with a real driver crash.
-- **0.5.30, done:** a new WSL tools archive with the maker fix from pull request 37, and the
-  crash record names the compute shader a graphics driver was compiling when it faulted.
-- **0.5.31, done:** translated code stays longer in a buffer sized for the PC's memory, and the crash record names render shaders too.
-- **0.5.32, done:** OpenGL ES renderer key, depth texture and shader support; existing phones
-  can turn it on with **Phone > Turn on OpenGL ES...**, then shut down and start again.
-  [Compatibility](docs/compatibility.md#why-opengl-es-fails) records the checks and limits.
-- **0.5.33, done:** two switches for finding faults on PCs we cannot test on, both off unless
-  set: `VPHONE_VK_WITHHOLD=GraphicsPipelineLibrary` makes render pipelines whole instead of
-  linked, for the AMD crash reports, and `VPHONE_LARGE_PAGES=1` asks for the translated-code
-  buffer in large pages. Neither is a fix and the second is unmeasured; see
-  [the command line](docs/command-line.md).
-- **0.5.34, done:** AMD Radeon RX 9000 cards are made without maximal reconvergence and quad
-  control as well. A reporter whose RX 9070 crashed while the driver compiled iOS's blur
-  shaders reached the Home Screen with those withheld by hand; this makes it the default for
-  that family. **Not known**: which of the three names the driver mishandles, or how it holds
-  up in longer use.
-- **0.5.35, done:** on AMD Radeon cards under AMD's own Windows driver, iOS drew a black screen
-  and then purple glass; a contributor's change to how colour outputs and `half` rounding are
-  compiled for that driver makes the Home Screen, Settings and the glass draw as on other cards,
-  measured on an RX 5600 XT. No AMD card was run here, and other AMD cards are unmeasured. The
-  maker's waits for the phone to leave DFU mode now loop to their deadline instead of ending on
-  the first device event (a new WSL tools archive).
-- **0.5.36, done:** making a phone works again. Since 0.5.32 the maker's OpenGL ES kernel
-  patch also went into the kernel of the SSH ramdisk it starts, and every new phone stopped there
-  after 30 minutes. The key now goes into the installed kernel at the phone's first start
-  (OpenGL ES works from the second start). Also: usbmuxd and the APFS driver at newer upstream
-  fixes, two vphone-cli fixes ported, the graphics driver's own fault report in the log when the
-  device is lost. An iPhone 16 was made and started on the test machine; no other model was made.
-- **0.5.37, done:** a safe mode. **vphone-windows (safe mode)** in the Start menu, or `-Safe`,
-  starts the phone with the graphics features that drivers have mishandled left out; after a
-  crash, the next start from a shortcut offers it. Checked on the NVIDIA test machine only. Also
-  `tools/smoke.py`, which starts a phone, opens apps, shuts it down and checks the log.
-- **0.5.38, done:** **Phone > Jailbreak > Open SSH** opens an `ssh` window into a jailbroken
-  phone (it forwards a port on 127.0.0.1 and installs a key for `mobile`). Package installs in
-  Irisin and SSH were checked on an iPhone 16; see Daily use for the base packages it needs.
-- **0.5.39, done:** **Open SSH** works again after the jailbreak is removed and installed again
-  (it now checks the phone's own host key), and `tools/phone-ssh.py --root` logs in as `root`.
-  Tested on an iPhone 16 and an iPhone Duo. Tweaks do not work: ElleKit makes iOS kill Settings
-  and the shell; **Phone > Jailbreak > Remove...** undoes it. See the Jailbreak page in the guide.
-- **0.5.40, done:** tweaks load after **Phone > Jailbreak > Fix tweak signatures**, which gives
-  the jailbreak's libraries the `CS_ADHOC` flag that the phone's code signing asks for (as
-  vphone-cli 2.20.0 does inside the phone). Checked on an iPhone 16 with ElleKit and Choicy; it
-  has to be run after each tweak install. The 0.5.39 line above had the cause wrong.
-- **0.5.41, done:** the Radeon RX 7700 XT starts with the same kind of default as the RX 9000
-  cards (its owner confirmed the list by hand; the default itself is not run on an AMD card
-  here), and `vphone.cmd -Stop` shuts down a paused phone. Both from contributors.
-- **0.5.42, done:** a phone whose window was lost (its process killed) while iOS kept running
-  gets a new window when vphone-windows is started again, instead of "already running".
-- **0.5.43, done:** a new phone gets vphone-cli 2.20.0's parts inside the phone, which mark tweak
-  libraries themselves: ElleKit and Choicy loaded on a new iPhone 16 without **Fix tweak
-  signatures**. Phones made before still need it.
-- **0.5.50, done:** the maker makes its WSL environment again when that environment's folder was
-  deleted (issue 53). The two OpenGL ES games were looked into for about a day each and not
-  fixed: ETPad's textures are already black when the game hands them over, so the colour is lost
-  on the phone's CPU; Phira's glyph cache keeps adding the same letters. Details in the
-  compatibility page.
-- **0.5.51, done:** **Phone > Use this PC's location** sets the phone's position from Windows
-  when clicked (issue 57), and `VPHONE_RESTORE_TIMEOUT_SCALE` lets a slow PC wait longer in the
-  maker's graphics-driver step (issue 58).
-- **0.5.52, done:** a new WSL tools archive. Making a phone stops at once when sending the SSH
-  ramdisk fails (issue 56), and every restore takes `VPHONE_RESTORE_TIMEOUT_SCALE` (issue 58).
-  An iPhone Duo with iOS 27.1 was made with it from nothing on the test PC.
-- **0.5.53, done:** Flutter apps draw their gradients in colour: Block Drop's pieces and Grimoji's
-  fire and rock tiles were solid black. The graphics translator bounded the buffer of a gradient's
-  colour stops to one stop. Checked on NVIDIA only.
-- **0.5.54, done:** the window, the launcher, phone transfer and the tools use less CPU and
-  memory (a contributor's pull request). The window used 78 ms of CPU in a minute of idle on the
-  test PC, 625 ms before.
-- **0.5.55, done:** an iPhone 16 opens in a device frame drawn from the CC0 OpenFrames artwork,
-  with six colours and the plain window as a menu choice (a contributor's pull request, issue 43).
-- **0.5.56, done:** a table of seven free games played ten minutes each by a script with touch,
-  in [Compatibility](docs/compatibility.md#games-played-ten-minutes-each-on-0555). Foxwick and
-  DevilutionX ran at about 59 frames/s; Phira crashed in iOS's OpenGL ES engine.
-- **0.5.57, done:** while a phone is made, the quiet copy of iOS's files into the phone says
-  every five minutes how much it has written, so it no longer looks stuck (issue 61).
-- **0.5.58, done:** OpenGL ES apps no longer close by themselves when they make a small texture's
-  mipmaps (Phira did after about seven minutes).
-- **0.5.59, done:** a phone made before 0.5.58 gets that fix by itself at its first start with
-  0.5.59, and the fix's progress window now shows when the app is started from the Start menu.
-- **0.5.60, done:** stability. The emulator no longer keeps every closed connection open (about
-  60 socket handles a minute during scripted play), shutting down or restarting Windows waits
-  while iOS shuts down cleanly, a drive with less than 10 GB free is named at the start, and a
-  hung vphoned at a start is named with the way out (iOS's own Settings > General > Shut Down).
-- **0.5.61, done:** three rare faults of the emulator that QEMU has since fixed, among them a virtual
-  CPU that could wait for good, and a better table for finding translated code. Its
-  effect in iOS was not measured before the release.
-- **0.5.62, done:** the emulator remembers its walks of iOS's page tables. No gain in iOS could be
-  measured; the figures first published here were wrong.
-- **0.5.63, done:** three kinds of work are done in the translated code itself. Apps appear about 4%
-  to 6% sooner (iPhone 16 on the test PC); no measurable change in Grimoji.
-- **0.5.64, done:** making a phone gets the graphics driver in 8 seconds instead of about 6 minutes, and
-  a new phone's first start is about 3 minutes shorter (iPhone 16 on the test PC).
-- **0.5.65, done:** iOS's large files reach a new phone over a virtual disk, in 76 seconds instead of 25
-  minutes. An iPhone 16 is made in 33 minutes on the test PC, without the downloads (56 before).
-- **0.5.66, done:** installing iOS on a new phone is shorter. An iPhone 16 is made in 22 minutes on the
-  test PC, without the downloads (56 with 0.5.64).
-- **0.5.67, done:** an iPhone Duo is made in 28 minutes on the test PC, without the downloads (48 before).
-- **0.5.68, done:** the window no longer fails to reach iOS at some starts.
-- **0.5.69, done:** several phones can run at once (pull request 63 by bboytech).
-- **Next:** a simpler making of the phone; see the roadmap. ETPad's black world and Phira's letters only with a new lead.
+| Versions | What came |
+|---|---|
+| 0.1 to 0.2 | iOS in a Windows window with GPU rendering, sound and touch; installing unencrypted apps |
+| 0.3 to 0.4 | A button that makes the phone, prebuilt tools, moving a phone to another PC |
+| 0.5.0 to 0.5.9 | The window no longer freezes, game controls, iPhone Duo with folding, more PCs |
+| 0.5.10 to 0.5.31 | Faster making of a phone, iPad mini, Jailbreak menu, crash records, AMD and Intel workarounds |
+| 0.5.32 to 0.5.43 | OpenGL ES apps draw, safe mode, SSH and tweaks |
+| 0.5.50 to 0.5.63 | iPhone 16 device frame, Flutter colours, stability, a slightly faster emulator |
+| 0.5.64 to 0.5.67 | Making a phone: from 56 minutes without the downloads to 23 (iPhone 16), first start from 10 to 7 |
+| 0.5.68, 0.5.69 | iOS is reachable at every start; several phones at once |
+
+**Next:** a second phone from one already made, a trial of making a phone without WSL, and the reports from users'
+PCs (antivirus, old processors).
 
 Not planned: Apple ID sign-in, the App Store and iMessage. A virtual phone does not pass
 Apple's device check and no workable route is known.
@@ -573,3 +410,8 @@ fork, [vphone-cli](https://github.com/Lakr233/vphone-cli),
 Thanks to weishu ([@weishu1024](https://x.com/weishu1024)) for the many discussions we had early on, and for the insights and ideas that came from our discussions.
 
 Thanks to [CLANKAK-DEV](https://github.com/CLANKAK-DEV) for [pull request 4](https://github.com/atomsprout/vphone-windows/pull/4), and to [reiasu2](https://github.com/reiasu2) for the detailed report in [issue 3](https://github.com/atomsprout/vphone-windows/issues/3) behind it. Together they led to the 0.5.1 fix for processors with fewer than eight usable threads.
+
+Thanks to everyone whose pull requests are in the app: [CLANKAK-DEV](https://github.com/CLANKAK-DEV),
+[R316N-BD](https://github.com/R316N-BD), [omgelf](https://github.com/omgelf),
+[MarcBlattmann](https://github.com/MarcBlattmann), [aristache-labs](https://github.com/aristache-labs) and
+[bboytech](https://github.com/bboytech), and to all who report issues with logs.
