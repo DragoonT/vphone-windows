@@ -77,6 +77,8 @@ class DiscoveryWire(FakeWriter):
             elif self.fault == "late_reset":
                 if self.resets > 1:
                     asyncio.get_running_loop().call_later(0.03, self.response, vusb_usbip.CODE_RESET)
+            elif self.fault == "slow_reset":
+                asyncio.get_running_loop().call_later(0.1, self.response, vusb_usbip.CODE_RESET)
             elif self.fault != "absent":
                 self.response(vusb_usbip.CODE_RESET)
             return
@@ -183,6 +185,14 @@ class USBStartupTests(unittest.TestCase):
             self.assertEqual(self.startup("late_reset")["pid"], 0x12A8)
         self.assertEqual(self.wire.resets, 2)
         self.assertEqual(self.connections, 1)
+
+    def test_reset_without_an_answer_is_logged_once(self):
+        with patch.object(vusb_usbip, "RESET_SILENT", 0.02), \
+             patch.object(vusb_usbip, "CTRL_TIMEOUT", 2):
+            self.assertEqual(self.startup("slow_reset", timeout=4)["pid"], 0x12A8)
+        self.assertEqual(self.wire.resets, 1)
+        self.assertEqual(self.connections, 1)
+        self.assertEqual(sum("no answer to the USB reset" in message for message in self.messages), 1)
 
     def test_closed_transport_is_fatal_without_retry(self):
         with self.assertRaisesRegex(ConnectionError, "chardev closed"):

@@ -10,7 +10,7 @@
 # Only the QEMU and exporter that a previous dfu-up.sh started for <run-dir> are stopped first.
 #
 # Env: QEMU (default: qemu/build),
-#      EXTRA_DISK=FILE (a raw image the guest sees as one more disk, read-only),
+#      EXTRA_DISK=FILE (a raw image the guest sees as one more disk),
 #      GFX=1 WINDOW=1 (open the display window to watch), SMP (8), VUSB_DEBUG=1 (log every URB), VUSB_URB_TIMEOUT (seconds, default 300).
 set -euo pipefail
 VM=$(realpath "${1:?usage: dfu-up.sh <vm-dir> <run-dir>}")
@@ -59,7 +59,7 @@ sleep 2
 rm -f "$SOCK"
 extra=()
 if [ -n "${EXTRA_DISK:-}" ]; then
-  extra=(-drive "file=${EXTRA_DISK//,/,,},if=none,id=extra,format=raw,readonly=on,file.locking=off"
+  extra=(-drive "file=${EXTRA_DISK//,/,,},if=none,id=extra,format=raw,file.locking=off"
          -device "${EXTRA_DISK_DEVICE:-virtio-blk-pci},drive=extra")
 fi
 (QEMU=${QEMU:-$PWD/qemu/build/qemu-system-aarch64} CID=0 SMP=${SMP:-8} \

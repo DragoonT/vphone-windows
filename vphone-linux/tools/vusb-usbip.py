@@ -63,6 +63,10 @@ MSG_PAYLOAD_MAX = VUSB_MSG_MAX - 6
 CTRL_TIMEOUT = 5.0
 # Bytes of a bulk transfer to DFU/recovery handed over at once. 0: one USB packet, 512.
 BULK_SIZE = int(os.environ.get("VUSB_BULK", "16384"))
+# Seconds without an answer to a USB reset after which that is logged. An answer takes milliseconds.
+# A guest whose USB queue has stopped does not answer a second one either: only a new start helps.
+# Until 0.5.67 that was one start in ten or so (QEMU's virtio_pci_apple_used_ring). restore-wait.sh and setup/create-vm.sh look for this line.
+RESET_SILENT = float(os.environ.get("VUSB_RESET_SILENT", "20"))
 URB_TIMEOUT = float(os.environ.get("VUSB_URB_TIMEOUT", "30"))
 USB_TRACE = os.environ.get("VPHONE_USB_TRACE") == "1"
 USB_TRACE_FILE = os.environ.get("VPHONE_USB_TRACE_FILE")
@@ -216,6 +220,7 @@ class VUSB:
         started = time.monotonic_ns()
         send_count = 0
         pending_responses = 0
+        send, silent = True, False
         usb_trace("usb.reset.begin", attempt_id=attempt_id, timeout_seconds=timeout)
         try:
             while True:
@@ -229,13 +234,20 @@ class VUSB:
                         elapsed_ns=time.monotonic_ns() - started,
                     )
                     raise asyncio.TimeoutError
-                send_count += 1
-                await self.send(0, MSG_RESET)
-                if send_count == 1:
+                if send:
+                    send_count += 1
+                    await self.send(0, MSG_RESET)
+                if send and send_count == 1:
                     usb_trace("usb.reset.send", attempt_id=attempt_id, send_count=send_count)
                 try:
-                    code = await asyncio.wait_for(self.reset_responses.get(), remaining)
+                    code = await asyncio.wait_for(
+                        self.reset_responses.get(), remaining if silent else min(remaining, RESET_SILENT))
+                    send = True
                 except asyncio.TimeoutError:
+                    if not silent and remaining > RESET_SILENT:
+                        log(f"no answer to the USB reset in {RESET_SILENT:g} s")
+                        send, silent = False, True
+                        continue
                     usb_trace(
                         "usb.reset.timeout",
                         attempt_id=attempt_id,

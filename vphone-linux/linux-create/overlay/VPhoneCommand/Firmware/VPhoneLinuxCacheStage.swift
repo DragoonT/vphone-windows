@@ -177,9 +177,33 @@ enum VPhoneLinuxCacheStage {
         var touched: [Block] = []
         var touchedLogs: [String] = []
         do {
+            // With many changed blocks, the changed files and the undo log go over the virtual disk
+            // whole, if there is one; they are compared there too. If that fails part way, every
+            // block and the log are written the ordinary way.
+            var transferred = false
+            if blocks.reduce(0, { $0 + $1.length }) >= VPhoneLinuxTransferDisk.minimum {
+                do {
+                    if let disk = try VPhoneLinuxTransferDisk(cache: cache.path, workURL: workURL) {
+                        let changed = Set(blocks.map(\.name))
+                        let files = try names.filter(changed.contains).map { ($0, try cache.status($0)) }
+                            + logs.filter { try patched.exists($0) }.map { ($0, try patched.status($0)) }
+                        touched = blocks
+                        touchedLogs = logs
+                        try disk.send(files.compactMap { name, metadata in
+                            metadata.map { .init(
+                                name: name, mode: $0.st_mode & 0o7777, uid: $0.st_uid, gid: $0.st_gid,
+                                modified: $0.st_mtim.tv_sec) }
+                        }, from: patched)
+                        transferred = true
+                        print("  [*] \(files.count) changed cache files went over the virtual disk, read-back verified")
+                    }
+                } catch {
+                    print("  [!] The virtual disk did not take the changed cache files; they go over USB: \(error)")
+                }
+            }
             // Keep chunk inodes, permissions and extended attributes intact.
             // Record even the currently attempted block: a write can fail midway.
-            for name in names {
+            for name in transferred ? [] : names {
                 let changes = blocks.filter { $0.name == name }
                 guard !changes.isEmpty else { continue }
                 let guest = try handle(cache, name, updating: true)
@@ -192,8 +216,9 @@ enum VPhoneLinuxCacheStage {
                 try guest.synchronize()
                 for block in changes { try verify(block, local: local, guest: guest) }
             }
+            timer.next("cache undo log")
             // Preserve the upstream words-before-JSON publication order.
-            for name in logs {
+            for name in logs where try !transferred || !patched.exists(name) {
                 touchedLogs.append(name)
                 try publish(name, from: patched, to: cache, sourceURL: patchedURL)
             }

@@ -458,6 +458,9 @@ usb_helpers() {
   fi
 }
 
+# How often a restore OS or SSH ramdisk that starts and does not answer on USB is started again.
+SILENT_STARTS=3
+
 # One restore from a blank disk. Its failures are returned, not fatal: do_restore tries again.
 # $1: seal the System volume the quick way (1) or with a check of every file first, four minutes of
 # one guest thread (0). The seal and the check of its hash are the same (tools/restore-options.py).
@@ -479,17 +482,23 @@ restore_once() {
   dry "$VC" recovery-probe --ecid "$ECID" --timeout 180 || { "$T/dfu-diagnose.sh" "$VM/.runs-dfu"; return 1; }
   # restore-wait.sh: the tool can wait forever for the device to come back after a finished
   # restore (issue #19); the log is $VM/.runs-dfu/restore.log.
-  dry env VPHONE_RESTORE_TIMEOUT_SCALE="${VPHONE_RESTORE_TIMEOUT_SCALE:-10}" SHOW=1 SERIAL="$VM/.runs-dfu/serial.log" "$T/restore-wait.sh" "$VM/.runs-dfu/restore.log" \
-    "$VC" restore -l "$VSETUP_DEVICES" "$NAME" --ecid "$ECID" -v || return 1
+  dry env VPHONE_RESTORE_TIMEOUT_SCALE="${VPHONE_RESTORE_TIMEOUT_SCALE:-10}" SHOW=1 SERIAL="$VM/.runs-dfu/serial.log" USBIP_LOG="$VM/.runs-dfu/usbip.log" "$T/restore-wait.sh" "$VM/.runs-dfu/restore.log" \
+    "$VC" restore -l "$VSETUP_DEVICES" "$NAME" --ecid "$ECID" -v || return $?
   dry "$T/dfu-stop.sh" "$VM"     # this VM's QEMU only, matched by its Disk.img
 }
 # The transfer over the emulated USB can break off part way on a busy host ("Unable to send data
 # to ASR"). Every attempt starts from blank files, so repeating it is safe.
 do_restore() {
   usb_helpers
-  local attempt fast=${VPHONE_RESTORE_FAST_MTREE:-1} bulk=${VUSB_BULK:-16384}
-  for attempt in 1 2 3; do
-    if restore_once "$fast" "$bulk"; then return 0; fi
+  local attempt=1 silent=0 rc fast=${VPHONE_RESTORE_FAST_MTREE:-1} bulk=${VUSB_BULK:-16384}
+  while [ "$attempt" -le 3 ]; do
+    if restore_once "$fast" "$bulk"; then return 0; else rc=$?; fi
+    # Not a failure of the restore, which had not begun: start again, without counting it.
+    if [ "$rc" = 75 ] && [ "$silent" -lt "$SILENT_STARTS" ]; then
+      silent=$((silent + 1))
+      warn "the restore OS did not answer on USB; starting it again ($silent of $SILENT_STARTS)"
+      continue
+    fi
     warn "restore attempt $attempt of 3 failed; its logs are kept in $VM/.runs-dfu.failed-$attempt"
     if [ "$DRY" = 0 ]; then
       rm -rf "$VM/.runs-dfu.failed-$attempt"
@@ -498,6 +507,7 @@ do_restore() {
     fi
     # The last one as a real device is restored: every file checked, single USB packets.
     if [ "$attempt" = 2 ]; then fast=0 bulk=0; fi
+    attempt=$((attempt + 1))
   done
   "$T/dfu-stop.sh" "$VM" || true
   die "the restore failed three times; see $VM/.runs-dfu/restore.log"
@@ -530,31 +540,10 @@ sshrd_status() {
   printf '   guest serial: %s\n' "$(tail -1 "$VM/.runs-sshrd/serial.log" 2>/dev/null | cut -c1-160)" >&2
 }
 
-do_cfw() {
-  local cfw_work_parent=${VPHONE_CFW_WORK_PARENT:-/var/tmp}
-  usb_helpers
-  # The SSH tools the ramdisk gets (dropbear, bash, sftp-server, ...): fetched once, pinned and
-  # checksummed (tools/ssh-ramdisk-stage.sh).
-  if [ "$DRY" = 1 ] || [ ! -e "$VSETUP_SRC/runs/sshramdisk/ssh-root/usr/local/bin/dropbear" ]; then
-    dry "$T/ssh-ramdisk-stage.sh"
-  else
-    # Upgrade cached staging trees that still advertise SSHRD's generic serial.
-    dry "$T/ssh-ramdisk-stage.sh" --bootstrap-only
-  fi
-  dry bash "$T/ssh-ramdisk-rebuild-signed.sh" "$VSETUP_DEVICES" "$NAME"
-  dry "$T/restore-tree-mode.sh" "$VSETUP_DEVICES" "$NAME" ssh
-  dry python3 "$T/nvram-autoboot.py" "$VM/nvram.bin" --auto-boot false
-  dry "$T/dfu-stop.sh" "$VM"     # a QEMU left by an earlier, failed attempt
-  # iOS's two system images (7 GB) go in over a virtual disk: under a minute, where the emulated USB
-  # cable takes over 20. Whatever fails here, cfw install below copies them over USB itself.
-  # VPHONE_CRYPTEX_DISK=0 leaves the disk out.
-  local cx=$VM/.cryptex-disk extra='' ios=disk1 cx_mount=''
-  if [ "${VPHONE_CRYPTEX_DISK:-1}" = 1 ]; then
-    dry "$T/cryptex-disk.sh" umount "$cx" || true    # left by an earlier, failed attempt
-    if dry "$T/cryptex-disk.sh" build "$VC" "$(echo "$VM"/*_Restore)" "$cx"; then extra=$cx/cryptex.img
-    else warn "the system images could not be put on a virtual disk; they go over USB (about 20 minutes more)"; fi
-  fi
-  dry env EXTRA_DISK="$extra" "$T/dfu-up.sh" "$VM" "$VM/.runs-sshrd"
+# Starts the SSH ramdisk and waits until it answers. $1: an extra disk image, or nothing. Returns 75
+# when it started and does not answer on USB.
+boot_sshrd() {
+  dry env EXTRA_DISK="$1" "$T/dfu-up.sh" "$VM" "$VM/.runs-sshrd" || return 1
   dry "$VC" recovery-probe --ecid "$ECID" --timeout 180 || { "$T/dfu-diagnose.sh" "$VM/.runs-sshrd"; return 1; }
   # --boot-ramdisk ends by waiting for restore mode, which the SSH ramdisk never enters: it runs
   # in the background under a time limit, and the step goes on once SSH answers.
@@ -577,12 +566,53 @@ do_cfw() {
         tail -n 15 "$bootlog" >&2
         die "sending the SSH ramdisk to the phone failed (see above; log: $bootlog)"
       fi
+      # As the last line only, as in tools/restore-wait.sh.
+      if tail -n 1 "$VM/.runs-sshrd/usbip.log" 2>/dev/null | grep -aq 'no answer to the USB reset' &&
+         ! grep -aqsE 'discovered: 05ac:12a[8c]' "$VM/.runs-sshrd/usbip.log"; then
+        kill "$boot_pid" 2>/dev/null || true
+        wait "$boot_pid" 2>/dev/null || true
+        return 75
+      fi
       # Every 5 min, say where it is: the ramdisk normally answers within ~10 min.
       if [ $((tries % 10)) = 0 ] || [ "$tries" -ge 60 ]; then sshrd_status "$sshlog"; fi
       [ "$tries" -lt 60 ] || die "the SSH ramdisk did not answer in 30 min (see above and docs/TROUBLESHOOTING.md)"
       sleep 30
     done
   fi
+}
+
+do_cfw() {
+  local cfw_work_parent=${VPHONE_CFW_WORK_PARENT:-/var/tmp}
+  usb_helpers
+  # The SSH tools the ramdisk gets (dropbear, bash, sftp-server, ...): fetched once, pinned and
+  # checksummed (tools/ssh-ramdisk-stage.sh).
+  if [ "$DRY" = 1 ] || [ ! -e "$VSETUP_SRC/runs/sshramdisk/ssh-root/usr/local/bin/dropbear" ]; then
+    dry "$T/ssh-ramdisk-stage.sh"
+  else
+    # Upgrade cached staging trees that still advertise SSHRD's generic serial.
+    dry "$T/ssh-ramdisk-stage.sh" --bootstrap-only
+  fi
+  dry bash "$T/ssh-ramdisk-rebuild-signed.sh" "$VSETUP_DEVICES" "$NAME"
+  dry "$T/restore-tree-mode.sh" "$VSETUP_DEVICES" "$NAME" ssh
+  dry python3 "$T/nvram-autoboot.py" "$VM/nvram.bin" --auto-boot false
+  dry "$T/dfu-stop.sh" "$VM"     # a QEMU left by an earlier, failed attempt
+  # iOS's two system images (7 GB) go in over a virtual disk: under a minute, where the emulated USB
+  # cable takes over 20. Whatever fails here, cfw install below copies them over USB itself.
+  # VPHONE_CRYPTEX_DISK=0 leaves the disk out.
+  local cx=$VM/.cryptex-disk extra='' ios=disk1 cx_mount='' transfer=''
+  if [ "${VPHONE_CRYPTEX_DISK:-1}" = 1 ]; then
+    dry "$T/cryptex-disk.sh" umount "$cx" || true    # left by an earlier, failed attempt
+    if dry "$T/cryptex-disk.sh" build "$VC" "$(echo "$VM"/*_Restore)" "$cx"; then extra=$cx/cryptex.img
+    else warn "the system images could not be put on a virtual disk; they go over USB (about 20 minutes more)"; fi
+  fi
+  local starts=0 rc
+  until boot_sshrd "$extra"; do
+    rc=$?
+    { [ "$rc" = 75 ] && [ "$starts" -lt "$SILENT_STARTS" ]; } || die "the SSH ramdisk did not start (see above)"
+    starts=$((starts + 1))
+    warn "the SSH ramdisk did not answer on USB; starting it again ($starts of $SILENT_STARTS)"
+    dry "$T/dfu-stop.sh" "$VM"
+  done
   # The ramdisk's own script and ours name iOS's disk disk1; with the virtual disk it is another one.
   if [ -n "$extra" ] && [ "$DRY" = 0 ]; then
     ios=$("$T/cryptex-disk.sh" ios-disk) || die "the SSH ramdisk does not see the disk with iOS on it (run again with VPHONE_CRYPTEX_DISK=0)"
@@ -595,7 +625,10 @@ do_cfw() {
       if dry "$T/cryptex-disk.sh" mount "$cx"; then cx_mount=$cx/os; fi
     else warn "copying the system images from the virtual disk failed; they go over USB (about 20 minutes more)"; fi
   fi
-  dry sudo env VPHONE_CRYPTEX_OS_MOUNT="$cx_mount" "${cli_sudo_env[@]}" "$VC" cfw install -l "$VSETUP_DEVICES" "$NAME" --work-parent "$cfw_work_parent" --keep-artifacts
+  if [ -n "$extra" ] && [ "$DRY" = 0 ]; then
+    transfer=$("$T/cryptex-disk.sh" transfer "$cx") || warn "large changes go over USB: the ramdisk does not see the partition for them"
+  fi
+  dry sudo env VPHONE_CRYPTEX_OS_MOUNT="$cx_mount" VPHONE_TRANSFER_DISK="$transfer" "${cli_sudo_env[@]}" "$VC" cfw install -l "$VSETUP_DEVICES" "$NAME" --work-parent "$cfw_work_parent" --keep-artifacts
   if [ -n "$extra" ]; then dry "$T/cryptex-disk.sh" umount "$cx"; fi
   # Leave the launch images of all system apps out of the first boot: up to 5 minutes, mostly waiting.
   # The phone works without it, so a failure here is only said. VPHONE_LAUNCH_IMAGES=1 keeps them.

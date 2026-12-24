@@ -4,7 +4,7 @@
 #
 #   tools/cryptex-disk.sh build <vphone-cli> <restore-tree> <work-dir>
 #     Decrypts the OS image and writes <work-dir>/cryptex.img, a disk with one partition for each
-#     image. Start the SSH ramdisk with EXTRA_DISK=<work-dir>/cryptex.img (tools/dfu-up.sh).
+#     image and an empty one for `transfer`. Start the SSH ramdisk with EXTRA_DISK=<work-dir>/cryptex.img (tools/dfu-up.sh).
 #   tools/cryptex-disk.sh ios-disk
 #     Prints the guest's name of the disk iOS is on: with one more disk it is not always disk1.
 #   tools/cryptex-disk.sh copy
@@ -14,10 +14,15 @@
 #   tools/cryptex-disk.sh mount <work-dir>  |  umount <work-dir>
 #     Mounts the OS image read-only at <work-dir>/os on this host (root, linux-apfs-rw), for
 #     `cfw install` to read the dyld cache from (VPHONE_CRYPTEX_OS_MOUNT).
+#   tools/cryptex-disk.sh transfer <work-dir>
+#     Prints "<image>|<offset>|<size>|<guest raw device>" of the empty partition, for `cfw install`
+#     to send large changed files through (VPHONE_TRANSFER_DISK).
 set -euo pipefail
 here=$(cd "$(dirname "$0")" && pwd)
 ssh_() { "$here/ssh-ramdisk.sh" "$@"; }
 APFS_TYPE=7C3457EF-0000-11AA-AA11-00306543ECAC
+RAW_TYPE=0FC63DAF-8483-4772-8E79-3D69D8477DE4
+TRANSFER_MIB=8192   # sparse: only what is sent takes space
 MIB=1048576
 
 build() {
@@ -49,9 +54,10 @@ PY
   done
   a=$(( ($(stat -c %s "$work/os.dmg") + MIB - 1) / MIB ))
   b=$(( ($(stat -c %s "$tree/$app") + MIB - 1) / MIB ))
-  truncate -s $((a + b + 3))M "$work/cryptex.img" || return 1
-  printf 'label: gpt\nstart=%s, size=%s, type=%s\nstart=%s, size=%s, type=%s\n' \
-    2048 $((a * 2048)) $APFS_TYPE $(((a + 1) * 2048)) $((b * 2048)) $APFS_TYPE |
+  truncate -s $((a + b + TRANSFER_MIB + 3))M "$work/cryptex.img" || return 1
+  printf 'label: gpt\nstart=%s, size=%s, type=%s\nstart=%s, size=%s, type=%s\nstart=%s, size=%s, type=%s\n' \
+    2048 $((a * 2048)) $APFS_TYPE $(((a + 1) * 2048)) $((b * 2048)) $APFS_TYPE \
+    $(((a + b + 1) * 2048)) $((TRANSFER_MIB * 2048)) $RAW_TYPE |
     sfdisk -q "$work/cryptex.img" || return 1
   dd if="$work/os.dmg" of="$work/cryptex.img" bs=1M seek=1 conv=notrunc,sparse status=none || return 1
   dd if="$tree/$app" of="$work/cryptex.img" bs=1M seek=$((a + 1)) conv=notrunc,sparse status=none || return 1
@@ -107,10 +113,24 @@ copy() {
   return 1
 }
 
+# The guest numbers its disks anew at each start: a mark written into the partition finds it.
+transfer() {
+  local image=$1/cryptex.img start mark device
+  start=$(sfdisk -l -o start "$image" | grep -E '^ *[0-9]+ *$' | tail -1 | tr -d ' ')
+  [ $((start % 2048)) = 0 ] && [ "$start" -gt 2048 ] || return 1
+  mark=vphone-transfer-$(od -An -N8 -tx8 /dev/urandom | tr -d ' ')
+  printf '%-4096s' "$mark" | dd of="$image" bs=4096 seek=$((start / 8)) conv=notrunc status=none || return 1
+  device=$(ssh_ "for d in 0 1 2 3 4 5 6 7 8 9; do [ -e /dev/rdisk\${d}s3 ] && dd if=/dev/rdisk\${d}s3 bs=4096 count=1 2>/dev/null | grep -q $mark && echo transfer:/dev/rdisk\${d}s3; done; true" 2>/dev/null) || return 1
+  device=$(sed -n 's/^transfer:\(.*\)$/\1/p' <<< "$device")
+  [[ $device =~ ^/dev/rdisk[0-9]s3$ ]] || return 1
+  echo "$image|$((start * 512))|$((TRANSFER_MIB * MIB))|$device"
+}
+
 case ${1:-} in
   build)    [ $# = 4 ] || exit 2; build "$2" "$3" "$4" ;;
   ios-disk) ios_disk ;;
   copy)     copy ;;
+  transfer) [ $# = 2 ] || exit 2; transfer "$2" ;;
   mount)
     [ $# = 2 ] || exit 2
     grep -q '^apfs ' /proc/modules || sudo insmod "$here/../.build/linux-apfs-rw/apfs.ko"

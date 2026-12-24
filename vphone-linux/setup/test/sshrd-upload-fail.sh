@@ -22,7 +22,8 @@ run() { # run <name> <boot stand-in body> <ssh answers after N tries, or never> 
     f() { bash -c "$boot" > "$VM/.runs-sshrd/boot-ramdisk.log" 2>&1 &
       eval "$loop"
       echo ANSWERED; }
-    f ) 2>/dev/null || true
+    export VM
+    f || echo "RETURNED $?" ) 2>/dev/null || true
 }
 expect() { # expect <description> <pattern> <output>
   if printf '%s\n' "$3" | grep -qE "$2"; then echo "ok   $1"; else echo "FAIL $1: $3"; failures=$((failures + 1)); fi
@@ -33,4 +34,9 @@ out=$(run still-sending 'command sleep 5; echo "Unable to send RestoreRamDisk"' 
 expect 'an upload still running does not stop the wait' '^ANSWERED$' "$out"
 out=$(run ended-otherwise 'echo "ERROR: Unable to place device into restore mode"; exit 1' 3)
 expect 'another error, with the ramdisk up, does not stop the wait' '^ANSWERED$' "$out"
+silent='echo "USB device discovered: 05ac:1281" > "$VM/.runs-sshrd/usbip.log"; echo "no answer to the USB reset in 20 s" >> "$VM/.runs-sshrd/usbip.log"; command sleep 5'
+out=$(run no-usb-answer "$silent" never)
+expect 'a ramdisk that does not answer on USB stops the wait' '^RETURNED 75$' "$out"
+out=$(run slow-stage "${silent%; command*}; echo 'USB device discovered: 05ac:12a8' >> \"\$VM/.runs-sshrd/usbip.log\"" 6)
+expect 'one that is seen on USB does not stop the wait' '^ANSWERED$' "$out"
 exit $((failures > 0))
