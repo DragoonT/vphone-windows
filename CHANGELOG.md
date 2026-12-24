@@ -32,6 +32,10 @@ Checked on 2026-12-24 on the test PC (i9-14900F, RTX 4080 SUPER) with the releas
 with iOS 27.0.1 and an iPhone Duo with iOS 27.1 made from nothing with the firmware already downloaded, first
 starts finished after 7 and 8 minutes, all their apps (258 and 260) there. The iPad mini was not made
 with it, and the maker's new start after 20 seconds was only tried with stand-ins.
+With the installed app `tools/smoke.py` passed on the iPhone 16. On the Duo it did not: in one run Safari's
+start got no answer within a minute, and in the next Safari, Settings and Weather opened and drew
+correctly, but the graphics library refused one render pipeline (framebuffer fetch). The graphics
+libraries are those of 0.5.66.
 
 ## 0.5.66 — 2026-12-23
 
