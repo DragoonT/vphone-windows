@@ -258,12 +258,12 @@ $MakeParts = @(
     [pscustomobject]@{ Key = 'prepare'; Title = 'Unpack the firmware'; ShortTitle = 'Unpack the firmware'; Seconds = 19 }
     [pscustomobject]@{ Key = 'patch'; Title = 'Change the boot files for the emulator'; ShortTitle = 'Change the boot files for the emulator'; Seconds = 52 }
     [pscustomobject]@{ Key = 'restore'; Title = 'Install iOS'; ShortTitle = 'Install iOS'; Seconds = 720; Duo = 760 }
-    [pscustomobject]@{ Key = 'cfw'; Title = 'Set iOS up'; ShortTitle = 'Set iOS up'; Seconds = 300; Duo = 1790 }
+    [pscustomobject]@{ Key = 'cfw'; Title = 'Set iOS up'; ShortTitle = 'Set iOS up'; Seconds = 300; Duo = 480 }
     [pscustomobject]@{ Key = 'copy'; Title = 'Copy the phone to Windows'; ShortTitle = 'Copy the phone to Windows'; Seconds = 255; Duo = 255 }
 )
 
 # How long a part took on the test machine. An iPhone Duo's processor needs 4 GB of iOS's shared cache
-# changed, which goes back into the phone over the emulated USB cable: setting it up is much longer.
+# changed: setting it up is longer.
 function Get-PartSeconds($Part, [string]$DeviceId) {
     if ($DeviceId -eq 'iPhone19,4' -and $Part.PSObject.Properties['Duo']) { return $Part.Duo }
     $Part.Seconds

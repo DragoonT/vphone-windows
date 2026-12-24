@@ -64,7 +64,7 @@ PC.** The nine parts are the ones the log names: checking the tools, laying out 
 firmware download, the graphics driver, unpacking, changing the boot files, installing iOS, setting
 iOS up, and the copy to Windows. The time left is the test machine's time for the parts to come
 (iPhone 16, one creation on 2026-12-23 with the tools of 0.5.66: installing 12 minutes, setting up 5; an
-iPhone Duo the same day: 13 and 30). It is not fitted to your PC, so on a slower PC
+iPhone Duo on 2026-12-24 with those of 0.5.67: 13 and 8). It is not fitted to your PC, so on a slower PC
 the real time is longer; a part that runs a quarter over says **This part is taking longer than on
 the test PC**. The firmware download is not in the estimate.
 
@@ -96,6 +96,9 @@ compiling:
 The first start on Windows then took about 13 minutes. The download time depends on your
 connection. The tools archive was given as a local file in this run; in a separate test
 downloading it took 1 min 46 s. The environment used 45 GB.
+
+With 0.5.67 on the same PC (2026-12-24, firmware already downloaded) making an iPhone Duo took 28 minutes,
+13 of them installing iOS and 8 setting it up.
 
 With 0.5.66 on the same PC (2026-12-23, iPhone 16, firmware already downloaded) making the phone took
 22 minutes: installing iOS 12, setting it up 5, the copy to Windows 4. The first start took 7.

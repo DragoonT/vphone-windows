@@ -30,6 +30,14 @@ here on their own: they are no longer merged with upstream, and a fix from upstr
 hand where it applies. The QEMU fork's upstreams have nothing newer than our pin. Checked on
 2026-12-12.
 
+For 0.5.67 (2026-12-24), qemu-vphone is pinned at `a68e08c`, one commit on top of `43ac745`:
+"virtio-pci: write the used ring where iOS reads it". iOS's `AppleVirtIOQueue` reads a queue's used
+ring at the first 4 KiB boundary after the avail ring, but gives the device the first boundary after
+the avail ring's two-byte flags. When the avail ring crosses a boundary the two differ, and the
+device wrote into the avail ring. `-trace virtio_pci_apple_used_ring` prints each queue it corrects.
+The WSL tools archive has the same commit; until 0.5.66 it had `43f3f0a`. metal2vulkan and reims-vgpu
+are unchanged.
+
 For 0.5.63 (2026-12-23), qemu-vphone is pinned at `43ac745`, four commits on top of `9b73f15`: the jump
 cache tried in the generated code for indirect branches with many targets, after FastQVM
 (`VPHONE_IBC_JCACHE=0` turns it off), a counter, unaligned accesses and atomic instructions in the

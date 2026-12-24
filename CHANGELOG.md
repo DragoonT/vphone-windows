@@ -2,6 +2,37 @@
 
 ## Unreleased
 
+## 0.5.67 — 2026-12-24
+
+### Changed
+
+- Making an iPhone Duo took 28 minutes on the test PC instead of 48, without the downloads. Its processor
+  needs 4 GB of iOS's shared system cache changed, and those changes went back into the phone over the
+  emulated USB cable for 22 minutes. They now go over the virtual disk that 0.5.65 brought in, in half a
+  minute, and every byte is read back and compared. If that fails, the maker says so and uses the old way.
+  An iPhone 16 needs few such changes and takes as long as before (23 minutes).
+
+### Fixed
+
+- A virtual device could stop for good at any start of iOS, or of the system that installs it. iOS's
+  driver for virtual devices tells the emulator one address for a queue's list of finished requests
+  and reads another when that queue happens to lie across a 4 KB boundary in memory: one address leaves out the
+  length of the list before it. The emulator then wrote where iOS never looked. It now writes where iOS
+  reads. While a phone was made this showed as "Device failed to enter restore mode" or an SSH
+  ramdisk that never answered: 5 of 34 starts of an iPhone Duo's restore system failed that way on the test PC, and
+  none of 29 with the fix, in 3 of which it corrected the USB device's address. Sound and the battery are
+  affected in the same way. The hang of iOS's control service (vphoned) at some starts is something else
+  and is not fixed: it came once in seven starts with this version, with nothing to correct; the
+  connection to iOS worked, but the service was not listening.
+- If the system that installs iOS does start and not answer, the maker now starts it again after about 20
+  seconds. Before, it waited minutes, and half an hour in the setting-up step.
+- Needs the new WSL tools archive, which the maker fetches by itself.
+
+Checked on 2026-12-24 on the test PC (i9-14900F, RTX 4080 SUPER) with the released tools archive: an iPhone 16
+with iOS 27.0.1 and an iPhone Duo with iOS 27.1 made from nothing with the firmware already downloaded, first
+starts finished after 7 and 8 minutes, all their apps (258 and 260) there. The iPad mini was not made
+with it, and the maker's new start after 20 seconds was only tried with stand-ins.
+
 ## 0.5.66 — 2026-12-23
 
 ### Changed
