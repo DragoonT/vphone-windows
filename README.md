@@ -225,7 +225,8 @@ disabled services. Both apply from the next start.
 question; see [daily use](docs/guide/daily-use.md#jailbreak) for what was and was not checked.
 **View** sets the window size. Closing the window asks, then shuts iOS down cleanly. To use
 another phone, choose **Phone > Switch phone...** or run "Phones" from the Start menu; with several
-phones the app shows the list when it starts. One phone runs at a time. On an iPhone Duo,
+phones the app shows the list when it starts. **Phone > Start another phone...** starts one more beside
+it ([what that takes](docs/command-line.md#several-phones-at-once)). On an iPhone Duo,
 **Phone > Fold / Unfold** (Ctrl+F) opens and closes it. From a terminal:
 `vphone.cmd -VM <folder>` and `vphone.cmd -Stop` in the install folder.
 

@@ -125,6 +125,39 @@ public static class VPhoneCores2 {
             return mixed ? best : 0;
         } finally { Marshal.FreeHGlobal(buf); }
     }
+    // Every kind of core, the fastest first: affinity mask, physical cores, threads. Empty when it
+    // cannot be read or when Windows has several processor groups.
+    public static long[][] Kinds() {
+        if (IntPtr.Size != 8 || GetActiveProcessorGroupCount() != 1) return new long[0][];
+        int len = 0;
+        GetLogicalProcessorInformationEx(0, IntPtr.Zero, ref len);
+        if (len <= 0) return new long[0][];
+        IntPtr buf = Marshal.AllocHGlobal(len);
+        try {
+            return GetLogicalProcessorInformationEx(0, buf, ref len) ? ReadKinds(buf, len) : new long[0][];
+        } finally { Marshal.FreeHGlobal(buf); }
+    }
+    public static long[][] ReadKinds(IntPtr buf, int len) {
+        var speeds = new List<int>(); var kinds = new List<long[]>();
+        for (int off = 0; off < len; ) {
+            if (len - off < 48) return new long[0][];
+            int size = Marshal.ReadInt32(buf, off + 4);
+            if (size < 48 || size > len - off || Marshal.ReadInt32(buf, off) != 0) return new long[0][];
+            if (Marshal.ReadInt16(buf, off + 30) != 1 || Marshal.ReadInt16(buf, off + 40) != 0) return new long[0][];
+            int speed = Marshal.ReadByte(buf, off + 9), at = 0;
+            while (at < speeds.Count && speeds[at] > speed) at++;
+            if (at == speeds.Count || speeds[at] != speed) { speeds.Insert(at, speed); kinds.Insert(at, new long[3]); }
+            ulong mask = (ulong)Marshal.ReadInt64(buf, off + 32);
+            kinds[at][0] |= (long)mask; kinds[at][1]++;
+            for (; mask != 0; mask &= mask - 1) kinds[at][2]++;
+            off += size;
+        }
+        return kinds.ToArray();
+    }
+    public static ulong FreeMemory() {
+        var s = new MEMORYSTATUSEX { dwLength = (uint)Marshal.SizeOf(typeof(MEMORYSTATUSEX)) };
+        return GlobalMemoryStatusEx(ref s) ? s.ullAvailPhys : 0UL;
+    }
     public static ulong TotalMemory() {
         var s = new MEMORYSTATUSEX { dwLength = (uint)Marshal.SizeOf(typeof(MEMORYSTATUSEX)) };
         return GlobalMemoryStatusEx(ref s) ? s.ullTotalPhys : 0UL;
@@ -159,6 +192,125 @@ public static class VPhoneCores2 {
 }
 '@ -ErrorAction Stop
     }
+}
+
+# One spelling of a phone folder, to compare folders by.
+function Get-FolderKey([string]$Folder) {
+    if (-not $Folder) { return '' }
+    try { $Folder = [IO.Path]::GetFullPath($Folder) } catch { }
+    $Folder.Replace([char]92, [char]47).TrimEnd('/').ToLowerInvariant()
+}
+
+# What the launcher wrote about a phone when it started it, one file per emulator process: the window's
+# port and drop file are nowhere else.
+$RunningFolder = Join-Path $(if ($env:APPDATA) { $env:APPDATA } else { [IO.Path]::GetTempPath() }) 'vphone-windows/running'
+
+# The folder, ports and guest CPUs in an emulator's command line, for a phone that has no such file.
+function Read-EmulatorArguments([string]$Line) {
+    $phone = @{ VM = ''; Qmp = 0; Vsock = 0; Smp = 0 }
+    if ($Line -match 'file=(.+?)/nvram\.bin,if=pflash') { $phone.VM = $Matches[1].Replace(',,', ',') }
+    if ($Line -match 'tcp:127\.0\.0\.1:(\d+),server=on') { $phone.Qmp = [int]$Matches[1] }
+    if ($Line -match 'host-port=(\d+)') { $phone.Vsock = [int]$Matches[1] }
+    if ($Line -match '-smp"?\s+"?(\d+)') { $phone.Smp = [int]$Matches[1] }
+    $phone
+}
+
+# The phones that run now. VM is empty for an emulator whose phone could not be found out.
+function Get-RunningPhones {
+    foreach ($q in @(Get-Process qemu-system-aarch64 -ErrorAction SilentlyContinue)) {
+        $phone = [pscustomobject]@{ Pid = $q.Id; VM = ''; Key = ''; Qmp = 0; Vsock = 0; Smp = 0; Kind = 0; Control = 0; DropFile = ''; NoBar = $false }
+        $known = $false
+        try {
+            $s = [IO.File]::ReadAllText((Join-Path $RunningFolder "$($q.Id).json")) | ConvertFrom-Json
+            # The same process, not a later one that was given the same id: started at the same time, to
+            # the second.
+            if ([Math]::Abs([long]$s.Started - $q.StartTime.ToUniversalTime().Ticks) -lt [TimeSpan]::TicksPerSecond) {
+                foreach ($n in 'VM', 'Qmp', 'Vsock', 'Smp', 'Kind', 'Control', 'DropFile', 'NoBar') { $phone.$n = $s.$n }
+                $known = $true
+            }
+        } catch { }
+        if (-not $known) {
+            try {
+                $line = (Get-CimInstance Win32_Process -Filter "ProcessId=$($q.Id)" -ErrorAction Stop).CommandLine
+                $a = Read-EmulatorArguments $line
+                foreach ($n in 'VM', 'Qmp', 'Vsock', 'Smp') { $phone.$n = $a[$n] }
+            } catch { }
+        }
+        $phone.Key = Get-FolderKey $phone.VM
+        $q.Dispose()
+        $phone
+    }
+}
+
+# Remember a phone that was just started, and forget those that are gone.
+function Save-RunningPhone($Process, [hashtable]$Phone) {
+    [void](New-Item -ItemType Directory -Force -Path $RunningFolder)
+    foreach ($old in [IO.Directory]::GetFiles($RunningFolder, '*.json')) {
+        $id = 0
+        if ([int]::TryParse([IO.Path]::GetFileNameWithoutExtension($old), [ref]$id) -and -not (Get-Process -Id $id -ErrorAction SilentlyContinue)) {
+            try { [IO.File]::Delete($old) } catch { }
+        }
+    }
+    $Phone.Started = [string]$Process.StartTime.ToUniversalTime().Ticks
+    [IO.File]::WriteAllText((Join-Path $RunningFolder "$($Process.Id).json"), ($Phone | ConvertTo-Json -Compress))
+}
+
+# True while a program has the phone's disk open. The emulator opens it without a lock of its own, and
+# two of them on one disk destroy it, so this asks Windows and does not go by the folder's name: a
+# second name of the same folder (a junction, a mapped drive) is found too. A virus scanner may have
+# the disk open for a moment, hence the tries.
+function Test-PhoneDiskOpen([string]$Folder) {
+    for ($try = 0; $try -lt 5; $try++) {
+        if ($try) { Start-Sleep -Milliseconds 300 }
+        try { ([IO.File]::Open((Join-Path $Folder 'Disk.img'), 'Open', 'Read', 'None')).Dispose(); return $false }
+        catch { if ($_.Exception.GetBaseException() -isnot [IO.IOException]) { return $false } }
+    }
+    $true
+}
+
+function Test-PortFree([int]$Port) {
+    $l = New-Object Net.Sockets.TcpListener([Net.IPAddress]::Loopback, $Port)
+    try { $l.Start(); $true } catch { $false } finally { $l.Stop() }
+}
+
+# The two ports of a new phone: the usual ones, or the next pair that nothing uses, ten higher each
+# time. A port the user asked for is given as it is.
+function Get-PhonePorts([int]$Qmp, [int]$Vsock, [bool]$FixedQmp, [bool]$FixedVsock, $Others) {
+    $taken = @($Others | ForEach-Object { $_.Qmp; $_.Vsock })
+    for ($n = 0; $n -lt 50; $n++) {
+        $q = if ($FixedQmp) { $Qmp } else { $Qmp + 10 * $n }
+        $v = if ($FixedVsock -or $Vsock -le 0) { $Vsock } else { $Vsock + 10 * $n }
+        if (-not $FixedQmp -and ($taken -contains $q -or $q -eq $v -or -not (Test-PortFree $q))) { continue }
+        if (-not $FixedVsock -and $v -gt 0 -and ($taken -contains $v -or -not (Test-PortFree $v))) { continue }
+        return @{ Qmp = $q; Vsock = $v }
+    }
+    throw 'No free ports were found for this phone. Give two of your own: -Qmp 5455 -Vsock 5456'
+}
+
+# Which cores a phone gets when it shares the PC with others, and how many guest CPUs.
+# iOS spins on locks, so guest CPUs without a core of their own stall it (see the launcher): each phone
+# gets cores that no other phone counts on, the fastest kind that has at least four left.
+#   Kinds   the PC's cores, the fastest kind first: each with Mask, Cores and Threads
+#   Others  the phones that run: Kind (an index into Kinds) and Smp
+#   Smp     what the user asked for, 0 for nothing
+#   Phones  how many phones the user wants to run, 1 when that was not said
+# Shared is true when no kind has enough left; the phone then gets four guest CPUs on all cores.
+function Get-PhoneCores($Kinds, $Others, [int]$Smp, [int]$Phones) {
+    $least = 4
+    for ($k = 0; $k -lt @($Kinds).Count; $k++) {
+        $kind = @($Kinds)[$k]
+        $used = 0
+        foreach ($o in $Others) { if ([Math]::Max(0, [int]$o.Kind) -eq $k) { $used += $(if ([int]$o.Smp) { [int]$o.Smp } else { 8 }) } }
+        $free = [int]$kind.Cores - $used
+        if ($Smp) { if ($Smp -le $free) { return @{ Smp = $Smp; Kind = $k; Shared = $false } }; continue }
+        if ($free -lt $least) { continue }
+        # Two threads stay for the emulator's graphics and disk where there are that many.
+        $most = [Math]::Min(8, [Math]::Min($free, [Math]::Max($least, [int]$kind.Threads - $used - 2)))
+        if ($Phones -gt 1) { $most = [Math]::Min($most, [Math]::Max($least, [int][Math]::Floor($kind.Cores / $Phones))) }
+        return @{ Smp = $most; Kind = $k; Shared = $false }
+    }
+    $all = 0; foreach ($kind in @($Kinds)) { $all += [int]$kind.Cores }
+    @{ Smp = $(if ($Smp) { $Smp } elseif ($all) { [Math]::Max(2, [Math]::Min($least, $all)) } else { $least }); Kind = -1; Shared = $true }
 }
 
 # What this PC has, for Get-PcCheck: apart from it, so that the check can be run on made-up PCs.
