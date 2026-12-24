@@ -80,6 +80,10 @@ run: ldr x18,=scratch
  eor x26,x26,x17
  mul x26,x26,x28
  eor x26,x26,x26,lsr #32
+ mov x17,v\n\().d[1]
+ eor x26,x26,x17
+ mul x26,x26,x28
+ eor x26,x26,x26,lsr #32
  .endr
  mov x16,#64
 3: sub x16,x16,#1
