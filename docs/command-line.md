@@ -56,8 +56,8 @@ core has four left, the phone gets four guest CPUs on all cores, and the launche
 The first phone uses the usual ports, 4455 (QMP) and 4456 (control); the next ones use 4465 and 4466, 4475 and
 4476, and so on. `-ListRunning` shows them. `vphone-ctl.ps1` takes the control port as `-Port`.
 
-The arrangement of cores, ports and shutdown was checked with a stand-in for the emulator. Two phones with iOS
-have not been run at once yet, so there are no speed figures.
+Two iPhone 16 with iOS 27.0.1 ran at once on 2026-12-24 on the test PC (i9-14900F, 32 GB of memory), both
+started with `-Phones 2`; about 1 GB of memory was left. Their speed was not measured.
 
 The installed copy keeps its list of phones in `%APPDATA%\vphone-windows\phones.txt` and the last one used in `vm-folder.txt` there. `-VM` adds a phone to the list; without `-VM` and `-Gui`, the last one used is started. Non-hybrid CPUs, multiple processor groups and detection failures keep the existing affinity. See the [launcher source](https://github.com/atomsprout/vphone-windows/blob/main/app/vphone.ps1) for the full parameter list.
 

@@ -7,7 +7,32 @@
 - The launcher can start more than one phone, each with its own folder and control ports.
   Use Phone > Start another phone..., or specify each folder with `-VM`. `-Phones` can
   divide host resources, and `-ListRunning`, `-Stop -VM` and `-StopAll` manage running phones.
-  The launcher checks for a disk already in use. Simultaneous iOS guests have not been verified.
+  The launcher checks for a disk already in use. By bboytech (pull request 63).
+  Two iPhone 16 with iOS 27.0.1 ran at once on the test PC (i9-14900F, 32 GB) on 2026-12-24, each with `-Phones 2`:
+  both answered and opened Settings, a second start of the same phone was refused, one was shut down
+  while the other went on, and `-StopAll` shut both down. About 1 GB of memory was left. Speed was not
+  measured, and the menu item and the place of the windows were not looked at.
+
+## 0.5.68 — 2026-12-24
+
+### Fixed
+
+- At some starts iOS ran, but its window could not reach it: the status bar stayed at "iOS is starting",
+  and the menus, clock, unlock and shutdown did not work until the phone was started again. The window
+  tries to connect every few seconds from the start. When a try arrived while iOS's control service
+  (vphoned) was just opening its port, iOS dropped the port without telling vphoned, and refused every later
+  connection. The emulator now finds out harmlessly whether the port is open, and connects only when it
+  has been open for three seconds. vphone-cli found this cause and changed vphoned; the change here is in the
+  emulator, so phones that are already made have it too.
+- The 0.5.67 notes said the control service "was not listening" at such a start. By the phone's own log it had
+  started to listen; iOS had dropped its port.
+
+Checked on 2026-12-24 on the test PC (i9-14900F, RTX 4080 SUPER, an iPhone 16 with iOS 27.0.1): with 0.5.67's
+emulator 1 of 20 starts could not be reached; with the fix, 42 of 42 could (these waited one second instead of three).
+To provoke the fault, up to 150 connections a second were tried from the start on: 2 of 12
+starts could not be reached with 0.5.67's emulator, and all 12 could with the released one. The installed 0.5.68
+passed `tools/smoke.py` on an iPhone 16 and an iPhone Duo, one start each.
+Making a phone is unchanged and uses the WSL tools archive of 0.5.67.
 
 ## 0.5.67 — 2026-12-24
 
@@ -1653,7 +1678,6 @@ driver timeout, in both `fallback` and `copy` modes. This version has no fix for
   which downloads the new tools archive (the phone above was made by running the WSL scripts
   directly); the maker on a PC whose default WSL architecture is 1 (WSL 1 is not available on the
   test machine); metal2vulkan's own tests.
-
 
 ## 0.5.9 — 2026-12-10
 
