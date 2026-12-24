@@ -482,7 +482,7 @@ restore_once() {
   dry "$VC" recovery-probe --ecid "$ECID" --timeout 180 || { "$T/dfu-diagnose.sh" "$VM/.runs-dfu"; return 1; }
   # restore-wait.sh: the tool can wait forever for the device to come back after a finished
   # restore (issue #19); the log is $VM/.runs-dfu/restore.log.
-  dry env VPHONE_RESTORE_TIMEOUT_SCALE="${VPHONE_RESTORE_TIMEOUT_SCALE:-10}" SHOW=1 SERIAL="$VM/.runs-dfu/serial.log" USBIP_LOG="$VM/.runs-dfu/usbip.log" "$T/restore-wait.sh" "$VM/.runs-dfu/restore.log" \
+  dry env VPHONE_RESTORE_TIMEOUT_SCALE="${VPHONE_RESTORE_TIMEOUT_SCALE:-10}" SHOW=1 SERIAL="$VM/.runs-dfu/serial.log" USBIP_LOG="$VM/.runs-dfu/usbip.log" RUN_DIR="$VM/.runs-dfu" "$T/restore-wait.sh" "$VM/.runs-dfu/restore.log" \
     "$VC" restore -l "$VSETUP_DEVICES" "$NAME" --ecid "$ECID" -v || return $?
   dry "$T/dfu-stop.sh" "$VM"     # this VM's QEMU only, matched by its Disk.img
 }
@@ -499,6 +499,7 @@ do_restore() {
       warn "the restore OS did not answer on USB; starting it again ($silent of $SILENT_STARTS)"
       continue
     fi
+    "$T/emulator-crash.sh" "$VM/.runs-dfu" >&2 || true
     warn "restore attempt $attempt of 3 failed; its logs are kept in $VM/.runs-dfu.failed-$attempt"
     if [ "$DRY" = 0 ]; then
       rm -rf "$VM/.runs-dfu.failed-$attempt"
@@ -566,6 +567,7 @@ boot_sshrd() {
         tail -n 15 "$bootlog" >&2
         die "sending the SSH ramdisk to the phone failed (see above; log: $bootlog)"
       fi
+      if "$T/emulator-crash.sh" "$VM/.runs-sshrd" >&2; then die "the SSH ramdisk cannot answer: its emulator is gone"; fi
       # As the last line only, as in tools/restore-wait.sh.
       if tail -n 1 "$VM/.runs-sshrd/usbip.log" 2>/dev/null | grep -aq 'no answer to the USB reset' &&
          ! grep -aqsE 'discovered: 05ac:12a[8c]' "$VM/.runs-sshrd/usbip.log"; then

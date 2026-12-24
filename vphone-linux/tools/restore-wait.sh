@@ -12,8 +12,10 @@
 # device reports there stops the tool as well.
 # With USBIP_LOG set to the USB exporter's log, a restore OS that starts and never answers its USB
 # host stops the tool too: nothing but a new start helps then (tools/vusb-usbip.py, RESET_SILENT).
+# With RUN_DIR set to the run's folder, a crash of the emulator stops the tool too.
 # Exit status: the tool's own when it exits; 0 when it was stopped after a finished restore; 1
-# when the device reported a failure; 75 when the restore OS did not answer on USB.
+# when the device reported a failure; 75 when the restore OS did not answer on USB; 76
+# when the emulator crashed.
 set -uo pipefail
 LOG=$1; shift
 GRACE=${RESTORE_EXIT_GRACE:-120}
@@ -63,6 +65,10 @@ while kill -0 "$pid" 2>/dev/null; do
     echo "restore-wait: the restore OS started and does not answer on USB; stopping the tool" >&2
     stop_tool
     exit 75
+  fi
+  if [ -z "$finished_at" ] && [ -n "${RUN_DIR:-}" ] && "$(dirname "$0")/emulator-crash.sh" "$RUN_DIR" >/dev/null; then
+    stop_tool
+    exit 76
   fi
   sleep 5
 done

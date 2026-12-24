@@ -66,7 +66,9 @@ fi
   GFX=${GFX:-0} WINDOW=${WINDOW:-0} \
   DFLAGS=guest_errors LOG=$R/qemu.log timeout ${DFU_TIMEOUT:-43200} \
   ./run-vphone.sh "$VM" -chardev "socket,id=vusb,path=$SOCK,server=on,wait=off" \
-  -global vresearch-vusb.chardev=vusb "${extra[@]}" > "$R/serial.log" 2> "$R/stderr.log" &)
+  -global vresearch-vusb.chardev=vusb "${extra[@]}" > "$R/serial.log" 2> "$R/stderr.log" && status=0 || status=$?
+ # Looked for by tools/emulator-crash.sh.
+ echo "dfu-up: the emulator ended with status $status" >> "$R/stderr.log") > /dev/null 2>&1 &
 for _ in $(seq 1 30); do [ -S "$SOCK" ] && break; sleep 1; done
 [ -S "$SOCK" ] || { echo "QEMU did not start; see $R/stderr.log" >&2; exit 1; }
 sleep 20   # AVPBooter reaches DFU
