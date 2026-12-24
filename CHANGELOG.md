@@ -19,8 +19,8 @@
 Checked on 2026-12-24 on the test PC (i9-14900F, RTX 4080 SUPER, an iPhone 16 with iOS 27.0.1): with 0.5.67's
 emulator 1 of 20 starts could not be reached; with the fix, 42 of 42 could (these waited one second instead of three).
 To provoke the fault, up to 150 connections a second were tried from the start on: 2 of 12
-starts could not be reached with 0.5.67's emulator, and all 12 could with the released one. No other iPhone
-model was tried.
+starts could not be reached with 0.5.67's emulator, and all 12 could with the released one. The installed 0.5.68
+passed `tools/smoke.py` on an iPhone 16 and an iPhone Duo, one start each.
 Making a phone is unchanged and uses the WSL tools archive of 0.5.67.
 
 ## 0.5.67 — 2026-12-24
