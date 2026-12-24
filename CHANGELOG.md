@@ -2,9 +2,33 @@
 
 ## Unreleased
 
+## 0.5.70 — 2026-12-24
+
+### Fixed
+
+- Making a phone, and running one, on a processor without AVX: Intel's before Sandy Bridge (2011), and newer Pentium and
+  Celeron models. The emulator used an instruction that such a processor does not have and ended. The restore tool only said
+  "Device did not reconnect in DFU or recovery mode", three times over (issue 58, a Xeon E5645). One place of the translator
+  asked whether vector instructions could be made and got a yes without a look at the processor.
+- When the emulator crashes while a phone is made, the maker says so at once, with its last words. Before, it waited
+  minutes for a device that could not come back.
+- Needs the new WSL tools archive, which the maker fetches by itself.
+
+### Changed
+
 - The app says that making a phone takes about an hour on the test PC. It said a few hours, which is no longer so.
 - Documentation: the README, the site's home page, the roadmap and the guide describe 0.5.69 as it is; how long it takes to
   make a phone, part by part; and what was checked about Microsoft Defender removing the installer (issue 64).
+
+Checked on 2026-12-24 on the test PC (i9-14900F, RTX 4080 SUPER), as no PC without AVX is here:
+- The fault was made to happen: 0.5.67's tools stopped at the reporter's last line under an emulated Westmere processor
+  (the E5645's generation). The new ones went on.
+- 42 sets of 300 random routines of vector, floating-point and integer code gave the same results as on the i9: 12 under an
+  emulated Westmere, 30 with the emulator told to leave AVX out (`VPHONE_TEST_NO_AVX=1`). The first 8 also under an emulated
+  Sandy Bridge and Haswell.
+- With AVX left out, an iPhone Duo with iOS 27.1 was made from nothing and started on Windows (its first start took 12 minutes, against 8 with AVX); all 260 apps were there. Settings and Calculator took about 13 seconds to open, where another iPhone Duo with AVX needed 2 for Calculator.
+- With the released tools as they are, an iPhone 16 with iOS 27.0.1 was made from nothing and started (first start 7 and a half minutes, all 258 apps there, 16 apps opened).
+A real processor of that age is several times slower than the test PC. How a phone runs on one is not known.
 
 ## 0.5.69 — 2026-12-24
 

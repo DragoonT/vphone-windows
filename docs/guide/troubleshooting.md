@@ -49,7 +49,7 @@ What you can do:
   [release page](https://github.com/atomsprout/vphone-windows/releases/latest). In PowerShell:
 
 ```powershell
-Get-FileHash .\vphone-windows-0.5.69-setup.exe
+Get-FileHash .\vphone-windows-0.5.70-setup.exe
 ```
 
 - If they match and Defender still removes it, report it to Microsoft as wrongly detected at

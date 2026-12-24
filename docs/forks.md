@@ -30,6 +30,10 @@ here on their own: they are no longer merged with upstream, and a fix from upstr
 hand where it applies. The QEMU fork's upstreams have nothing newer than our pin. Checked on
 2026-12-12.
 
+For 0.5.70 (2026-12-24), qemu-vphone is pinned at `fe89cfb`, one commit on top of `ddbc466`:
+"tcg/i386: no vector operations without AVX". `VPHONE_TEST_NO_AVX=1` generates code as for a processor
+without AVX, for tests. The WSL tools archive has the same commit. metal2vulkan and reims-vgpu are unchanged.
+
 For 0.5.68 (2026-12-24), qemu-vphone is pinned at `ddbc466`, one commit on top of `a68e08c`:
 "virtio-vsock-user: no REQUEST to an iOS port between bind() and listen()". The cause was found by
 vphone-cli (its commit `7eef201e`), which works around it in vphoned; ours is in the device, for phones with an

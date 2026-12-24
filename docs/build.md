@@ -365,7 +365,7 @@ archive` writes CRLF line ends, which bash cannot run), set `commit=` in `PREBUI
 add `binaries_from=` with the commit the programs were built from. 0.5.64's archive was made so. 0.5.65's also has a new `vphone-cli`, built with
 `linux-create/build.sh` in WSL from the commit in `PREBUILT`; the other programs are those of 0.5.52.
 0.5.66's changed scripts only. 0.5.67's has a new `vphone-cli` and
-a new QEMU, both built from its commit.
+a new QEMU, both built from its commit, 0.5.70's a new QEMU.
 
 The maker checks downloaded archives against both SHA256 and commit. A local
 `-Tools` override logs its hash but does not enforce the published hash or

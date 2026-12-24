@@ -17,7 +17,7 @@
   <sub>上:iPhone 16;下:iPhone Duo,折叠和展开。<a href="https://atomsprout.com/vphone-windows/">网站上有更多截图</a>。</sub>
 </p>
 
-> **状态:0.5.69 (2026-12-24)。** iPhone 16、iPhone Duo 和 iPad mini 都能在窗口里启动和使用;滚动流畅,打开应用要几秒。模拟器有安装包,手机要自己做:在测试机上连下载约 50 分钟。只在一台装 NVIDIA 显卡的电脑上开发和测试。使用前请先看[能做什么](#能做什么)和[已知限制](#已知限制)。
+> **状态:0.5.70 (2026-12-24)。** iPhone 16、iPhone Duo 和 iPad mini 都能在窗口里启动和使用;滚动流畅,打开应用要几秒。模拟器有安装包,手机要自己做:在测试机上连下载约 50 分钟。只在一台装 NVIDIA 显卡的电脑上开发和测试。使用前请先看[能做什么](#能做什么)和[已知限制](#已知限制)。
 
 ## 这是什么
 
@@ -85,7 +85,7 @@ Metal 应用在已测试的范围内可以工作,包括通过 MoltenVK 使用 Me
 - **开机后头几分钟偏慢。** iOS 的后台服务会占用好几个核,这段时间帧率大约低三分之一。
 - **新镜像里定位服务是关的。** 手机没有 GPS。**Phone > Set location...**(设置位置)会打开定位服务并设一个位置;**Phone > Use this PC's location** 会设成 Windows 给这台电脑的位置。之后天气会弹一次授权。
 - **安装包里没有手机镜像。** 里面是模拟器,不含 iOS。做手机需要 WSL2、150 GiB 空间,在测试机上约 50 分钟,电脑或网络慢会更久([时间花在哪里](docs/guide/phone-folder.md#how-long-it-takes),英文)。
-- **我们只在一台装 NVIDIA 显卡的电脑上测过。** AMD 和 Intel 显卡的情况只来自用户报告,见 [FAQ](docs/guide/faq.md#does-it-work-on-amd-or-intel-gpus)(英文)。很老的处理器可能做不完手机([issue 58](https://github.com/atomsprout/vphone-windows/issues/58))。
+- **我们只在一台装 NVIDIA 显卡的电脑上测过。** AMD 和 Intel 显卡的情况只来自用户报告,见 [FAQ](docs/guide/faq.md#does-it-work-on-amd-or-intel-gpus)(英文)。没有 AVX 的处理器(2011 年以前)从 0.5.70 起可用,但这里只做过模拟测试([issue 58](https://github.com/atomsprout/vphone-windows/issues/58))。
 - **有一位用户的 Microsoft Defender 把安装包当成 `Trojan:Win32/Wacatac.B!ml` 删掉了**([issue 64](https://github.com/atomsprout/vphone-windows/issues/64)),见[排错](docs/guide/troubleshooting.md#defender-removes-the-installer)(英文)。
 - **窗口由一个辅助进程绘制。** 如果这个辅助进程被强行关掉,画面会消失,但 iOS 还在运行。这时 `vphone.cmd -Stop` 仍然可以正常关机。
 - **长时间测试很少。** 两个游戏由脚本连续玩两小时没有崩溃(0.5.59,2026-12-21);更长的没有试过。
@@ -278,9 +278,9 @@ powershell -NoProfile -ExecutionPolicy Bypass -File installer\build.ps1
 | 0.5.32 到 0.5.43 | OpenGL ES 应用能画出画面,安全模式,SSH 和 tweak |
 | 0.5.50 到 0.5.63 | iPhone 16 外框,Flutter 颜色,稳定性,模拟器稍快 |
 | 0.5.64 到 0.5.67 | 做手机:不含下载从 56 分钟降到 23 分钟(iPhone 16),首次启动从 10 分钟降到 7 分钟 |
-| 0.5.68、0.5.69 | 每次启动都能连上 iOS;同时运行多部手机 |
+| 0.5.68 到 0.5.70 | 每次启动都能连上 iOS;同时运行多部手机;支持没有 AVX 的处理器 |
 
-**接下来:** 用做好的手机快速做第二部,试验不用 WSL 做手机,以及处理用户电脑上的问题(杀毒软件误报、老处理器)。
+**接下来:** 用做好的手机快速做第二部,试验不用 WSL 做手机,以及处理用户电脑上的问题(杀毒软件误报)。
 
 不在计划内:登录 Apple ID、App Store、iMessage。虚拟手机过不了苹果的设备验证,目前没有可行的办法。
 

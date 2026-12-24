@@ -18,7 +18,7 @@ rendered by the host GPU.
   <sub>iPhone 16 (top) and iPhone Duo, folded and unfolded (bottom). <a href="https://atomsprout.com/vphone-windows/">More on the site</a>.</sub>
 </p>
 
-> **Status: 0.5.69 (2026-12-24).** An iPhone 16, an iPhone Duo and an iPad mini start and can be used in a
+> **Status: 0.5.70 (2026-12-24).** An iPhone 16, an iPhone Duo and an iPad mini start and can be used in a
 > window; scrolling is smooth, opening an app takes a few seconds. There is an installer for the emulator, and
 > you make the phone yourself, in about 50 minutes with the downloads on the test PC. It is developed and
 > tested on one PC with an NVIDIA card. See [What works](#what-works) and [Known limits](#known-limits)
@@ -130,8 +130,8 @@ places on the screen ([game controls](docs/guide/game-controls.md)); no controll
   150 GiB free and about 50 minutes on the test PC, longer on a slower PC or connection
   ([where the time goes](docs/guide/phone-folder.md#how-long-it-takes)).
 - **Tested by us on one PC, with an NVIDIA card.** AMD and Intel cards are known only from users' reports; see
-  the [FAQ](docs/guide/faq.md#does-it-work-on-amd-or-intel-gpus). Very old processors may not get through making a
-  phone ([issue 58](https://github.com/atomsprout/vphone-windows/issues/58)).
+  the [FAQ](docs/guide/faq.md#does-it-work-on-amd-or-intel-gpus). Processors without AVX (before 2011) work
+  from 0.5.70 but were only simulated here ([issue 58](https://github.com/atomsprout/vphone-windows/issues/58)).
 - **Microsoft Defender has removed the installer on one user's PC** as `Trojan:Win32/Wacatac.B!ml`
   ([issue 64](https://github.com/atomsprout/vphone-windows/issues/64)); see
   [Troubleshooting](docs/guide/troubleshooting.md#defender-removes-the-installer).
@@ -381,10 +381,10 @@ The plan, with what is realistic and the open tasks, is in [docs/ROADMAP.md](doc
 | 0.5.32 to 0.5.43 | OpenGL ES apps draw, safe mode, SSH and tweaks |
 | 0.5.50 to 0.5.63 | iPhone 16 device frame, Flutter colours, stability, a slightly faster emulator |
 | 0.5.64 to 0.5.67 | Making a phone: from 56 minutes without the downloads to 23 (iPhone 16), first start from 10 to 7 |
-| 0.5.68, 0.5.69 | iOS is reachable at every start; several phones at once |
+| 0.5.68 to 0.5.70 | iOS is reachable at every start; several phones at once; processors without AVX |
 
 **Next:** a second phone from one already made, a trial of making a phone without WSL, and the reports from users'
-PCs (antivirus, old processors).
+PCs (antivirus).
 
 Not planned: Apple ID sign-in, the App Store and iMessage. A virtual phone does not pass
 Apple's device check and no workable route is known.
