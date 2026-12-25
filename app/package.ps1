@@ -2,7 +2,9 @@
 # Example: powershell -NoProfile -ExecutionPolicy Bypass -File app\package.ps1
 param(
     [string]$Qemu = (Join-Path $PSScriptRoot '..\_work\out\qemu-release\qemu-system-aarch64.exe'),
-    [string]$Out = (Join-Path $PSScriptRoot '..\dist\vphone-windows')
+    [string]$Out = (Join-Path $PSScriptRoot '..\dist\vphone-windows'),
+    # What maker/build.sh laid out: the programs that make a phone.
+    [string]$Maker = (Join-Path $PSScriptRoot '..\_work\out\maker')
 )
 $ErrorActionPreference = 'Stop'
 Set-StrictMode -Version 2.0
@@ -15,6 +17,9 @@ if (-not $PSBoundParameters.ContainsKey('Qemu') -and -not (Test-Path -LiteralPat
     }
 }
 $Qemu = (Resolve-Path -LiteralPath $Qemu).Path
+foreach ($part in 'vphone_make.py', 'python\python.exe', 'bin\vphone-cli.exe', 'bin\restore.exe', 'bin\vssh.exe', 'bin\zbm.dll') {
+    if (-not (Test-Path -LiteralPath (Join-Path $Maker $part) -PathType Leaf)) { throw "No $part in $Maker. Run maker/build.sh first (maker/README.md)." }
+}
 $Out = $ExecutionContext.SessionState.Path.GetUnresolvedProviderPathFromPSPath($Out)
 # Never clear arbitrary user directories, or leave stale DLLs from an older build.
 if (Test-Path -LiteralPath $Out) {
@@ -38,13 +43,22 @@ try {
     $env:Path = "$dllDir;$(Join-Path $msys 'usr\bin');$oldPath"
     $env:LANG = 'C'
     # Walk the copied executable, never the possibly concurrently rebuilt source.
-    foreach ($dir in 'bin', 'share', 'licenses', 'docs') {
+    foreach ($dir in 'bin', 'share', 'licenses', 'docs', 'maker') {
         [void](New-Item -ItemType Directory -Force -Path (Join-Path $Out $dir))
     }
     $exe = Join-Path $Out 'bin\qemu-system-aarch64.exe'
     Copy-Item -LiteralPath $Qemu -Destination $exe
     $queue = New-Object 'System.Collections.Generic.Queue[string]'
     $queue.Enqueue($exe)
+    # The maker's programs share this folder, and its DLLs, with the emulator.
+    foreach ($program in Get-ChildItem -LiteralPath (Join-Path $Maker 'bin') -File) {
+        $dest = Join-Path $Out "bin\$($program.Name)"
+        Copy-Item -LiteralPath $program.FullName -Destination $dest
+        $queue.Enqueue($dest)
+    }
+    foreach ($part in 'python', 'tools', 'setup') { Copy-Item -LiteralPath (Join-Path $Maker $part) -Destination (Join-Path $Out "maker\$part") -Recurse }
+    foreach ($file in Get-ChildItem -LiteralPath $Maker -Filter *.py -File) { Copy-Item -LiteralPath $file.FullName -Destination (Join-Path $Out 'maker') }
+    Copy-Item -LiteralPath (Join-Path $Maker 'licenses') -Destination (Join-Path $Out 'licenses\maker') -Recurse
     $seen = @{}
     $owners = @{}
     $bundled = @{}
@@ -67,6 +81,8 @@ try {
             $name = $Matches[1]
             if ($seen.ContainsKey($name)) { continue }
             $seen[$name] = $true
+            # One of the maker's own, Swift's or Visual C++'s runtime: here already.
+            if (Test-Path -LiteralPath (Join-Path $Out "bin\$name") -PathType Leaf) { continue }
             # API sets are provided by Windows even without a corresponding file.
             if ($name -match '^(api-ms-|ext-ms-)' -or
                 (Test-Path -LiteralPath (Join-Path ([Environment]::SystemDirectory) $name) -PathType Leaf)) {
@@ -140,7 +156,8 @@ try {
     }
     $metadata | Set-Content -LiteralPath (Join-Path $licenseDir 'MSYS2-PACKAGES.txt') -Encoding UTF8
     @(
-        'Bundled DLLs (recursive PE imports plus SDL2-compat runtime SDL3; unmodified, not stripped).'
+        'Bundled DLLs from MSYS2 (recursive PE imports plus SDL2-compat runtime SDL3; unmodified, not stripped).'
+        'The programs that make a phone, Python, and the Swift and Visual C++ runtimes: maker\README.md here.'
         'DLL<TAB>MSYS2 package<TAB>installed version'
         ($bundled.Keys | Sort-Object | ForEach-Object { $bundled[$_] })
         ''
@@ -160,17 +177,18 @@ This is an early version. It works, and it is slow: opening an app for the
 first time takes about 4 to 5 seconds.
 
 1. YOU NEED A VM FOLDER FIRST. iOS IS NOT INCLUDED.
-   Click "Make an iPhone 16", "Make an iPhone Duo" or "Make an iPad mini" on first start for
-   unattended setup with a list of steps and resume support. Needs WSL2 and 150 GiB
-   free; it sets up its own Ubuntu. Or follow the manual steps below.
-   The emulator runs a phone image that you make yourself from firmware Apple
-   publishes. Today that is done in WSL2 (Ubuntu 25.04 or later) with
-   the vphone-linux folder of this project's sources:
+   Click "Make an iPhone 16", "Make an iPhone Duo" or "Make an iPad mini" on first start.
+   Nothing else has to be installed: it downloads about 14 GB of firmware from Apple,
+   makes the phone from it in about 20 minutes on the test PC (longer on a slower
+   one) and starts it. It needs about 75 GiB free meanwhile, shows the steps, and
+   goes on where it stopped when it is started again.
+   The phone can also be made in WSL2, the way before version 0.6.0: tick "Make it
+   in WSL instead", or by hand in Ubuntu 25.04 or later with the vphone-linux folder
+   of this project's sources:
      git clone --depth 1 https://github.com/atomsprout/vphone-windows.git
      cd vphone-windows/vphone-linux
      ./setup/setup.sh
      ./setup/create-vm.sh --device iPhone17,3 --ios 27.0.1 --scale 2 --name ios27
-   It downloads the firmware from Apple (about 13.5 GB) and takes about an hour on the test PC, longer on a slower one.
    Step-by-step guide: https://atomsprout.com/vphone-windows/docs/guide/install
    Copy the
    resulting folder to a writable place on Windows. It must contain Disk.img,
@@ -188,8 +206,7 @@ first time takes about 4 to 5 seconds.
 3. NEEDS
    Windows 10/11 x64, a Vulkan graphics card and driver with
    VK_EXT_external_memory_host (tested on NVIDIA only), 16 GB RAM or more.
-   Windows PowerShell 5.1 (part of Windows). No MSYS2 or Python is needed;
-   vphoned.py is an optional Python 3 client.
+   Windows PowerShell 5.1 (part of Windows). No WSL, MSYS2 or Python is needed.
 
 Site: https://atomsprout.com/vphone-windows/
 Problems: https://github.com/atomsprout/vphone-windows/issues

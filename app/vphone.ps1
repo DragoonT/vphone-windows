@@ -289,7 +289,7 @@ function Show-Phones {
 function Show-MakePhone($Owner, $Preset = $null) {
     $f = New-Object Windows.Forms.Form
     $f.Text = 'Make a phone folder'; $f.StartPosition = 'CenterParent'
-    $f.ClientSize = New-Object Drawing.Size(660, 570); $f.AutoScaleMode = 'Dpi'
+    $f.ClientSize = New-Object Drawing.Size(660, 598); $f.AutoScaleMode = 'Dpi'
     $f.Font = New-Object Drawing.Font('Segoe UI', 10)
     $deviceLabel = New-Object Windows.Forms.Label; $deviceLabel.Text = 'Phone:'; $deviceLabel.SetBounds(12, 15, 60, 24)
     $device = New-Object Windows.Forms.ComboBox; $device.DropDownStyle = 'DropDownList'; $device.SetBounds(76, 12, 250, 28)
@@ -306,32 +306,35 @@ function Show-MakePhone($Owner, $Preset = $null) {
         try { if ($picker.ShowDialog($f) -eq 'OK') { $destination.Text = $picker.SelectedPath; $picked.path = $true } }
         finally { $picker.Dispose() }
     })
-    $device.Add_SelectedIndexChanged({
+    $useWsl = New-Object Windows.Forms.CheckBox; $useWsl.SetBounds(12, 178, 636, 26)
+    $useWsl.Text = 'Make it in WSL instead (the way before 0.6.0; slower, needs WSL2)'
+    $describe = {
         $d = $PhoneDevices[$device.SelectedIndex]
-        $intro.Text = "$($d.Note) Needs WSL2; no Ubuntu setup needed. The first phone needs 150 GiB free on one drive while it is made. About an hour on the test PC, longer on a slower PC or connection; downloads about $($d.Download) GB of firmware plus tools."
+        $intro.Text = "$($d.Note) " + $(if ($useWsl.Checked) { "Needs WSL2; no Ubuntu setup needed. The first phone needs 150 GiB free on one drive while it is made. About an hour on the test PC, longer on a slower PC or connection; downloads about $($d.Download) GB of firmware plus tools." }
+            else { "Nothing else has to be installed. Downloads about $($d.Download) GB of firmware from Apple once, then takes about $MakeMinutes minutes on the test PC, longer on a slower one. Needs $($MakeRoomGB + [Math]::Ceiling([double]$d.Download)) GiB free while it is made; the phone keeps about 20." })
         if (-not $picked.path) { $destination.Text = Get-NewPhoneFolder $d }
-    })
+    }
+    $device.Add_SelectedIndexChanged($describe)
     $device.SelectedIndex = 0
     $left = Get-Making
     $wanted = if ($Preset -and $Preset.Device) { $Preset.Device } elseif ($left) { $left.Device } else { '' }
     for ($i = 0; $i -lt $PhoneDevices.Count; $i++) { if ($PhoneDevices[$i].Id -eq $wanted) { $device.SelectedIndex = $i } }
     if ($left -and $left.Device -eq $PhoneDevices[$device.SelectedIndex].Id) { $destination.Text = $left.Folder; $picked.path = $true } else { $left = $null }
     $remove = New-Object Windows.Forms.CheckBox; $remove.SetBounds(12, 150, 636, 26)
-    $remove.Text = 'Remove the build environment afterwards (frees about 60 GB)'
-    $again = New-Object Windows.Forms.CheckBox; $again.SetBounds(12, 178, 636, 26)
-    $again.Text = 'Install iOS again (if a phone made here stops in recovery mode)'
-    $progress = New-Object Windows.Forms.Label; $progress.SetBounds(12, 208, 636, 62)
+    $again = New-Object Windows.Forms.CheckBox; $again.SetBounds(12, 206, 636, 26)
+    $again.Text = 'Install iOS again (if a phone made in WSL stops in recovery mode)'
+    $progress = New-Object Windows.Forms.Label; $progress.SetBounds(12, 236, 636, 62)
     $progress.Text = 'Choose an empty Windows folder. Start again with the same folder to resume.'
     if ($left) { $progress.Text = "A creation in this folder was started on $($left.Started) and did not finish. Start goes on from where it stopped: what was downloaded and the steps that finished are kept." }
-    $bar = New-Object Windows.Forms.ProgressBar; $bar.SetBounds(12, 272, 636, 10); $bar.Maximum = 1000; $bar.Visible = $false
-    $tail = New-Object Windows.Forms.TextBox; $tail.SetBounds(12, 288, 636, 222)
+    $bar = New-Object Windows.Forms.ProgressBar; $bar.SetBounds(12, 300, 636, 10); $bar.Maximum = 1000; $bar.Visible = $false
+    $tail = New-Object Windows.Forms.TextBox; $tail.SetBounds(12, 316, 636, 222)
     $tail.Multiline = $true; $tail.ReadOnly = $true; $tail.ScrollBars = 'Both'; $tail.WordWrap = $false
-    $start = New-Object Windows.Forms.Button; $start.Text = 'Start'; $start.SetBounds(440, 524, 100, 32)
-    $cancel = New-Object Windows.Forms.Button; $cancel.Text = 'Cancel'; $cancel.SetBounds(548, 524, 100, 32)
-    $showLog = New-Object Windows.Forms.Button; $showLog.Text = 'Show log'; $showLog.SetBounds(12, 524, 110, 32)
+    $start = New-Object Windows.Forms.Button; $start.Text = 'Start'; $start.SetBounds(440, 552, 100, 32)
+    $cancel = New-Object Windows.Forms.Button; $cancel.Text = 'Cancel'; $cancel.SetBounds(548, 552, 100, 32)
+    $showLog = New-Object Windows.Forms.Button; $showLog.Text = 'Show log'; $showLog.SetBounds(12, 552, 110, 32)
     $showLog.Anchor = 'Bottom, Left'; $showLog.Visible = $false
     # The log grows with the window; the rest keeps its place.
-    foreach ($c in $intro, $destination, $progress, $remove, $again, $bar) { $c.Anchor = 'Top, Left, Right' }
+    foreach ($c in $intro, $destination, $progress, $remove, $useWsl, $again, $bar) { $c.Anchor = 'Top, Left, Right' }
     $browse.Anchor = 'Top, Right'; $tail.Anchor = 'Top, Bottom, Left, Right'
     $start.Anchor = 'Bottom, Right'; $cancel.Anchor = 'Bottom, Right'
     $f.MinimumSize = $f.Size
@@ -339,14 +342,28 @@ function Show-MakePhone($Owner, $Preset = $null) {
     # Before anything is started, the log's place says what this PC is and whether it will do.
     $check = {
         try {
-            $there = @()
-            try { $there = @(& wsl.exe -l -q 2>$null | ForEach-Object { ($_ -replace "`0", '').Trim() }) } catch {}
-            $need = if ($there -contains 'vphone-make') { 130 } else { 150 }
-            $result = @(Get-PcCheck (Get-PcFacts $destination.Text) $need)
+            $need = $MakeRoomGB + [int][Math]::Ceiling([double]$PhoneDevices[$device.SelectedIndex].Download)
+            if ($useWsl.Checked) {
+                $there = @()
+                try { $there = @(& wsl.exe -l -q 2>$null | ForEach-Object { ($_ -replace "`0", '').Trim() }) } catch {}
+                $need = if ($there -contains 'vphone-make') { 130 } else { 150 }
+            } else {
+                # The firmware an earlier phone left beside this folder is not downloaded again.
+                $kept = Get-Item -Path (Join-Path (Split-Path $destination.Text -Parent) "vphone-make-files\$($PhoneDevices[$device.SelectedIndex].Id)*_Restore.ipsw") -ErrorAction SilentlyContinue
+                if ($kept) { $need = $MakeRoomGB }
+            }
+            $result = @(Get-PcCheck (Get-PcFacts $destination.Text) $need $useWsl.Checked)
             $job.problem = [bool]@($result | Where-Object { $_.Level -eq 'problem' }).Count
             $tail.Text = "This PC:`r`n" + (Format-PcCheck $result)
         } catch { }
     }
+    $way = {
+        $remove.Text = if ($useWsl.Checked) { 'Remove the build environment afterwards (frees about 60 GB)' } else { 'Delete the downloaded firmware afterwards (frees about 14 GB; a second phone would use it again)' }
+        $again.Visible = $useWsl.Checked; if (-not $useWsl.Checked) { $again.Checked = $false }
+        & $describe
+    }
+    & $way
+    $useWsl.Add_CheckedChanged({ & $way; & $check })
     $maker = Join-Path $PSScriptRoot 'vphone-make.ps1'
     $showLog.Add_Click({
         $job.view = if ($job.view -eq 'log') { 'steps' } else { 'log' }
@@ -358,15 +375,16 @@ function Show-MakePhone($Owner, $Preset = $null) {
             $job.folder = [IO.Path]::GetFullPath($destination.Text)
             $job.log = Join-Path $env:TEMP ('vphone-make-' + [guid]::NewGuid().ToString('N') + '.log')
             $args = @('-NoProfile', '-ExecutionPolicy', 'Bypass', '-File', "`"$maker`"", '-Destination', ('"' + $job.folder.TrimEnd('\') + '"'), '-Log', "`"$($job.log)`"", '-Device', "`"$($PhoneDevices[$device.SelectedIndex].Id)`"")
-            if ($remove.Checked) { $args += '-RemoveDistro' }
+            if ($useWsl.Checked) { $args += '-Wsl' }
+            if ($remove.Checked) { $args += $(if ($useWsl.Checked) { '-RemoveDistro' } else { '-RemoveFiles' }) }
             if ($again.Checked) { $args += '-Reinstall' }
             $job.process = Start-Process powershell.exe -WindowStyle Hidden -ArgumentList $args -PassThru
             [void]$job.process.Handle
-            foreach ($c in $start, $device, $browse, $destination, $remove, $again) { $c.Enabled = $false }
-            $job.read = [long]0; $job.rest = ''; $job.made = @{}; $job.status = ''; $tail.Text = ''; $job.shown = ''; $job.shownLog = ''
+            foreach ($c in $start, $device, $browse, $destination, $remove, $useWsl, $again) { $c.Enabled = $false }
+            $job.read = [long]0; $job.rest = ''; $job.made = @{ Of = $(if ($useWsl.Checked) { 6 } else { 2 }) }; $job.status = ''; $tail.Text = ''; $job.shown = ''; $job.shownLog = ''
             $bar.Value = 0; $bar.Visible = $true; $showLog.Visible = $true
             Save-Making $job.folder $PhoneDevices[$device.SelectedIndex].Id
-            $progress.Text = 'Checking WSL prerequisites...'
+            $progress.Text = 'Checking this PC...'
             $timer.Start()
         } catch { $progress.Text = $_.Exception.Message; $job.process = $null }
     }
@@ -468,12 +486,12 @@ function Show-MakePhone($Owner, $Preset = $null) {
                 $progress.Text = "Stopped. Start again to resume. To report it, attach $report to a new issue at github.com/atomsprout/vphone-windows/issues."
             }
             $job.folder = $null; $job.cancel = $false
-            foreach ($c in $start, $device, $browse, $destination, $remove, $again) { $c.Enabled = $true }
+            foreach ($c in $start, $device, $browse, $destination, $remove, $useWsl, $again) { $c.Enabled = $true }
             # Asked for once: a run that stopped after it goes on from there.
             $again.Checked = $false
         } catch { $progress.Text = $_.Exception.Message }
     })
-    $f.Controls.AddRange(@($deviceLabel, $device, $intro, $destination, $browse, $remove, $again, $progress, $bar, $tail, $showLog, $start, $cancel))
+    $f.Controls.AddRange(@($deviceLabel, $device, $intro, $destination, $browse, $remove, $useWsl, $again, $progress, $bar, $tail, $showLog, $start, $cancel))
     $f.Add_Shown({
         & $check
         # Shown comes twice here (the form is shown once before ShowDialog): start once.
@@ -518,7 +536,7 @@ function Show-FirstStart {
     & $add 'One more thing before iOS can start' $true
     & $add 'This app is the emulator. iOS itself is not included: it runs from a phone folder that you make once on your own PC, from firmware that Apple publishes.'
     & $add 'If you already have a phone folder, choose it below. It is the folder that has Disk.img, nvram.bin, ecid and config.plist directly inside.'
-    & $add 'If you do not have one yet, click one of the Make buttons below. It needs WSL2 and 150 GiB free, takes about an hour on the test PC and longer on a slower PC or connection, downloads about 14 GB of firmware, and starts the phone when it is done. The guide also has manual steps.'
+    & $add "If you do not have one yet, click one of the Make buttons below. Nothing else has to be installed. It downloads about 14 GB of firmware from Apple, then takes about $MakeMinutes minutes on the test PC and longer on a slower one, needs about 75 GiB free meanwhile, and starts the phone when it is done."
     $unfinished = Get-Making
     if ($unfinished) { & $add "A phone was being made in $($unfinished.Folder) (started $($unfinished.Started)) and did not finish. Continue making it goes on from where it stopped." }
     & $add 'Open the step-by-step guide' $false $guide

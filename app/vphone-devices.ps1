@@ -10,6 +10,10 @@ $PhoneDevices = @(
     [pscustomobject]@{ Id = 'iPad16,1'; Title = 'iPad mini'; System = 'iPadOS'; Ios = '27.0.1'; Scale = 2; Name = 'ipad-mini'; Download = '13'; Foldable = $false
         Note = 'New: made and started once on the test PC. Draws 1488 x 2266 pixels, 2.5 times as many as the iPhone 16, and scrolled at 30 frames a second on the test PC where the iPhone 16 reached 60.' }
 )
+# Making a phone without WSL: free space on the phone's drive while it is made, besides the download, and
+# about how long it takes on the test PC.
+$MakeRoomGB = 60
+$MakeMinutes = 20
 $PhoneFiles = 'Disk.img', 'nvram.bin', 'ecid', 'config.plist'
 
 # The value of a key of a property list's top dictionary (text values only).
@@ -357,9 +361,9 @@ function Get-PcFacts([string]$Folder) {
 # What to tell the user about this PC before a phone is made or started: lines with a Level
 # ('ok', 'note', 'problem') and a Text. It decides nothing: the maker and the launcher keep their own
 # rules and stop where they must. NeedGB is the free space a creation needs on the drive (0: none
-# is made). Every sentence says only what was run: NVIDIA and eight performance cores are the test
+# is made); UseWsl says that it is made in WSL. Every sentence says only what was run: NVIDIA and eight performance cores are the test
 # machine; six cores and AMD come from reports.
-function Get-PcCheck($Facts, [int]$NeedGB = 0) {
+function Get-PcCheck($Facts, [int]$NeedGB = 0, [bool]$UseWsl = $false) {
     $lines = New-Object Collections.Generic.List[object]
     $say = { param($level, $text) $lines.Add([pscustomobject]@{ Level = $level; Text = $text }) }
     if ($Facts.Cores -ge 8) { & $say 'ok' "Processor: $($Facts.Cores) performance cores. The phone gets 8 processors." }
@@ -368,7 +372,7 @@ function Get-PcCheck($Facts, [int]$NeedGB = 0) {
     else { & $say 'note' 'Processor: the number of performance cores could not be read.' }
     if ($Facts.MemoryGB -ge 24) { & $say 'ok' "Memory: $($Facts.MemoryGB) GB." }
     elseif ($Facts.MemoryGB -ge 16) {
-        $more = if ($NeedGB) { ' WSL takes half of it unless told otherwise, and making a phone needs 10 GB there: the maker says how to raise it if it stops for that.' } else { '' }
+        $more = if ($NeedGB -and $UseWsl) { ' WSL takes half of it unless told otherwise, and making a phone needs 10 GB there: the maker says how to raise it if it stops for that.' } else { '' }
         & $say 'note' "Memory: $($Facts.MemoryGB) GB. The phone takes 8 GB of it.$more"
     }
     elseif ($Facts.MemoryGB -gt 0) { & $say 'problem' "Memory: $($Facts.MemoryGB) GB. The phone alone takes 8 GB, and this project asks for 16 GB or more." }
@@ -383,9 +387,10 @@ function Get-PcCheck($Facts, [int]$NeedGB = 0) {
     if ($NeedGB) {
         if ($Facts.FreeGB -lt 0) { & $say 'note' "Free space: could not be read. A creation needs about $NeedGB GiB." }
         elseif ($Facts.FreeGB -ge $NeedGB) { & $say 'ok' "Free space on $($Facts.Drive) $($Facts.FreeGB) GiB; a creation needs about $NeedGB." }
-        else { & $say 'problem' "Free space on $($Facts.Drive) $($Facts.FreeGB) GiB; a creation needs about $NeedGB there (less when the build environment is on another drive). The maker stops at once when there is too little." }
+        else { & $say 'problem' "Free space on $($Facts.Drive) $($Facts.FreeGB) GiB; a creation needs about $NeedGB there$(if ($UseWsl) { ' (less when the build environment is on another drive)' }). The maker stops at once when there is too little." }
         & $say (Get-SystemDriveSpaceLevel $Facts.SystemFreeGB) (Get-SystemDriveSpaceText $Facts.SystemDrive $Facts.SystemFreeGB)
-        if ($Facts.Wsl) { & $say 'ok' 'WSL: found.' }
+        if (-not $UseWsl) { }
+        elseif ($Facts.Wsl) { & $say 'ok' 'WSL: found.' }
         else { & $say 'problem' 'WSL: missing. Run wsl --install --no-distribution in an administrator PowerShell and restart Windows.' }
     }
     , $lines.ToArray()
@@ -398,8 +403,8 @@ function Get-SystemDriveSpaceLevel($FreeGB) {
 }
 function Get-SystemDriveSpaceText([string]$Drive, $FreeGB) {
     if ($null -eq $FreeGB -or $FreeGB -lt 0) { return 'Windows system drive: free space could not be read.' }
-    if ($FreeGB -lt 20) { return "Windows system drive ${Drive}: $FreeGB GiB free. Free at least 20 GiB before making a phone; Windows paging and WSL swap may need space here even when the phone is on another drive." }
-    "Windows system drive ${Drive}: $FreeGB GiB free (20 GiB recommended for Windows paging and WSL swap)."
+    if ($FreeGB -lt 20) { return "Windows system drive ${Drive}: $FreeGB GiB free. Free at least 20 GiB before making a phone; Windows paging may need space here even when the phone is on another drive." }
+    "Windows system drive ${Drive}: $FreeGB GiB free (20 GiB recommended for Windows paging)."
 }
 
 # The check as text, one line each.
@@ -408,7 +413,20 @@ function Format-PcCheck($Check) {
     (@($Check) | ForEach-Object { $mark[$_.Level] + $_.Text }) -join "`r`n"
 }
 
-# The parts of making a phone, in order, with how long each took on the test machine (seconds,
+# The parts of making a phone without WSL, as vphone_make.py names them in the log, with the seconds each
+# took on the test machine (firmware already downloaded).
+$MakePartsWindows = @(
+    [pscustomobject]@{ Key = 'firmware'; Title = 'Download the firmware (as fast as the connection)'; ShortTitle = 'Download the firmware'; Seconds = 0 }
+    [pscustomobject]@{ Key = 'gpu-driver'; Title = 'Get the graphics driver'; ShortTitle = 'Get the graphics driver'; Seconds = 0 }
+    [pscustomobject]@{ Key = 'bundle'; Title = 'Lay out the phone folder'; ShortTitle = 'Lay out the phone folder'; Seconds = 0 }
+    [pscustomobject]@{ Key = 'prepare'; Title = 'Unpack the firmware'; ShortTitle = 'Unpack the firmware'; Seconds = 15 }
+    [pscustomobject]@{ Key = 'patch'; Title = 'Change the boot files for the emulator'; ShortTitle = 'Change the boot files for the emulator'; Seconds = 40 }
+    [pscustomobject]@{ Key = 'restore'; Title = 'Install iOS'; ShortTitle = 'Install iOS'; Seconds = 560 }
+    [pscustomobject]@{ Key = 'cfw'; Title = 'Set iOS up'; ShortTitle = 'Set iOS up'; Seconds = 290 }
+    [pscustomobject]@{ Key = 'finish'; Title = 'Finish the phone'; ShortTitle = 'Finish the phone'; Seconds = 20 }
+)
+
+# The parts of making a phone in WSL, in order, with how long each took on the test machine (seconds,
 # iPhone 16, firmware already downloaded: one creation of 2026-12-23 with the tools of 0.5.66, 8
 # processors. Installing took 19 and 37 minutes in two creations of 2026-12-10). Key is the name
 # create-vm.sh gives its step in the log; 'copy' is the maker's own sixth step. Seconds 0: too short
@@ -432,6 +450,9 @@ function Get-PartSeconds($Part, [string]$DeviceId) {
     $Part.Seconds
 }
 
+# Which of the two lists a creation follows: its STEP lines say how many steps it has.
+function Get-MakePartList([hashtable]$State) { if ($State.Of -eq 2) { , $MakePartsWindows } else { , $MakeParts } }
+
 # Follows a maker's log. State is a hashtable that starts empty; Lines are the log's new lines; Now
 # is when they were read. It keeps the maker's step (Step, StepText), the part being worked on
 # (Part, Since) and how long the finished parts took (Took: seconds by key).
@@ -447,9 +468,9 @@ function Update-MakeState([hashtable]$State, [string[]]$Lines, [datetime]$Now) {
             elseif ($line -match '^==>\s+(\S+) took (\d+) min (\d+) s\s*$') { $State.Took[$Matches[1]] = [int]$Matches[2] * 60 + [int]$Matches[3] }
             elseif ($line -match "^==>\s+$skipped (\S+)\s+\(already done\)") { $State.Took[$Matches[1]] = 0 }
         }
-        elseif ($line.StartsWith('STEP ', $ord) -and $line -cmatch '^STEP (\d+)/6 (.+)$') {
-            $State.Step = [int]$Matches[1]; $State.StepText = $Matches[2]
-            if ($State.Step -eq 6) { $State.Part = 'copy'; $State.Since = $Now } elseif ($State.Step -lt 5) { $State.Part = '' }
+        elseif ($line.StartsWith('STEP ', $ord) -and $line -cmatch '^STEP (\d+)/(\d+) (.+)$') {
+            $State.Step = [int]$Matches[1]; $State.Of = [int]$Matches[2]; $State.StepText = $Matches[3]
+            if ($State.Of -eq 2) { $State.Part = '' } elseif ($State.Step -eq 6) { $State.Part = 'copy'; $State.Since = $Now } elseif ($State.Step -lt 5) { $State.Part = '' }
         }
         elseif ($line.StartsWith('PROGRESS ', $ord) -and $line -cmatch '^PROGRESS Step 6 finished in (\d+):(\d+):(\d+)') {
             $State.Took['copy'] = [int]$Matches[1] * 3600 + [int]$Matches[2] * 60 + [int]$Matches[3]
@@ -463,12 +484,13 @@ function Update-MakeState([hashtable]$State, [string[]]$Lines, [datetime]$Now) {
 # about the next. An estimate: it says "about", names the test PC and rounds to five minutes.
 function Get-MakeProgress([hashtable]$State, [string]$DeviceId, [datetime]$Now) {
     if (-not $State.Step) { return '' }
-    $head = "Step $($State.Step) of 6"
+    $parts = Get-MakePartList $State
+    $head = "Step $($State.Step) of $($State.Of)"
     $at = -1
-    for ($i = 0; $i -lt $MakeParts.Count; $i++) { if ($MakeParts[$i].Key -eq $State.Part) { $at = $i } }
+    for ($i = 0; $i -lt $parts.Count; $i++) { if ($parts[$i].Key -eq $State.Part) { $at = $i } }
     $left = 0.0; $spent = [Math]::Max(0.0, ($Now - $State.Since).TotalSeconds); $over = $false
-    for ($i = 0; $i -lt $MakeParts.Count; $i++) {
-        $part = $MakeParts[$i]
+    for ($i = 0; $i -lt $parts.Count; $i++) {
+        $part = $parts[$i]
         if ($State.Took.ContainsKey($part.Key) -and $i -ne $at) { continue }
         $whole = Get-PartSeconds $part $DeviceId
         if ($i -eq $at) {
@@ -483,8 +505,9 @@ function Get-MakeProgress([hashtable]$State, [string]$DeviceId, [datetime]$Now) 
     }
     $rest = if ($left -lt 150) { 'A few minutes left.' } else { "About $(& $time $left) left on a PC like the test PC." }
     if ($at -lt 0) { return "${head}: $($State.StepText). The phone itself takes about $(& $time $left) after this on a PC like the test PC, plus the firmware download." }
-    $part = $MakeParts[$at]
-    $text = "$head, part $($at + 1) of $($MakeParts.Count): $($part.Title). $([int][Math]::Floor($spent / 60)) min so far."
+    $part = $parts[$at]
+    if ($State.Of -eq 2) { $head = 'Part' } else { $head = "$head, part" }
+    $text = "$head $($at + 1) of $($parts.Count): $($part.Title). $([int][Math]::Floor($spent / 60)) min so far."
     if ($part.Key -eq 'firmware') { return "$text About $(& $time $left) after the download." }
     if ($over) { return "$text This part is taking longer than on the test PC. $rest" }
     "$text $rest"
@@ -498,16 +521,17 @@ function Get-MakeSteps([hashtable]$State, [string]$DeviceId, [datetime]$Now) {
     $about = { param([double]$s) if ($s -lt 90) { 'about a minute on the test PC' } else { "about $([int][Math]::Round($s / 60)) min on the test PC" } }
     $took = { param([double]$s) if ($s -le 0) { 'already done' } elseif ($s -lt 60) { "$([int]$s) s" } else { "$([int][Math]::Floor($s / 60)) min" } }
     $lines = New-Object Collections.Generic.List[string]
-    $step = [int]$State.Step
-    if ($step -lt 5) {
+    $step = [int]$State.Step; $parts = Get-MakePartList $State
+    if ($State.Of -eq 2) { $lines.Add($(if ($step -lt 2) { 'Now' } else { 'Done' }) + "`tCheck this PC") }
+    elseif ($step -lt 5) {
         $lines.Add("Now`tPrepare WSL and the tools" + $(if ($step) { " (step $step of 6: $($State.StepText))" } else { '' }))
     } else { $lines.Add("Done`tPrepare WSL and the tools") }
     $at = -1
-    for ($i = 0; $i -lt $MakeParts.Count; $i++) { if ($State.Part -and $MakeParts[$i].Key -eq $State.Part) { $at = $i } }
+    for ($i = 0; $i -lt $parts.Count; $i++) { if ($State.Part -and $parts[$i].Key -eq $State.Part) { $at = $i } }
     $spent = if ($State.ContainsKey('Since')) { [Math]::Max(0.0, ($Now - $State.Since).TotalSeconds) } else { 0.0 }
     $total = 0.0; $behind = 0.0
-    for ($i = 0; $i -lt $MakeParts.Count; $i++) {
-        $part = $MakeParts[$i]; $whole = Get-PartSeconds $part $DeviceId; $total += $whole
+    for ($i = 0; $i -lt $parts.Count; $i++) {
+        $part = $parts[$i]; $whole = Get-PartSeconds $part $DeviceId; $total += $whole
         $title = $part.ShortTitle
         if ($i -eq $at) {
             $behind += [Math]::Min($spent, $whole)

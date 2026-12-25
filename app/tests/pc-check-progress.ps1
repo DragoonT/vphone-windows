@@ -7,14 +7,18 @@ function Pc($cores, $memory, $cards, $free, $wsl) { [pscustomobject]@{ Cores = $
 function Levels($check) { (@($check) | ForEach-Object { $_.Level }) -join ' ' }
 
 # The test machine: nothing to say.
-$c = Get-PcCheck (Pc 8 32 'NVIDIA GeForce RTX 4080 SUPER' 300 $true) 150
+$c = Get-PcCheck (Pc 8 32 'NVIDIA GeForce RTX 4080 SUPER' 300 $true) 150 $true
 Assert ((Levels $c) -eq 'ok ok ok ok ok ok') "test machine: $(Levels $c)"
 # Six performance cores, 16 GB, AMD only, too little space, no WSL.
-$c = Get-PcCheck (Pc 6 16 @('AMD Radeon RX 9060 XT', 'AMD Radeon(TM) Graphics') 90 $false) 150
+$c = Get-PcCheck (Pc 6 16 @('AMD Radeon RX 9060 XT', 'AMD Radeon(TM) Graphics') 90 $false) 150 $true
 Assert ((Levels $c) -eq 'note note note problem ok problem') "small PC: $(Levels $c)"
 Assert ($c[0].Text -match 'gets 6 processors') 'six cores named'
 Assert ($c[2].Text -match 'noise') 'AMD noise named'
 Assert ($c[3].Text -match '90 GiB.*150') 'space named'
+# Without WSL nothing is said about it.
+$c = Get-PcCheck (Pc 6 16 'NVIDIA GeForce RTX 4070' 90 $false) 74
+Assert ((Levels $c) -eq 'note note ok ok ok') "small PC, no WSL needed: $(Levels $c)"
+Assert ((Format-PcCheck $c) -notmatch 'WSL') 'WSL not named'
 # AMD beside NVIDIA counts as NVIDIA; Intel alone is untried; nothing read is a note, never a stop.
 Assert ((Get-PcCheck (Pc 8 32 @('AMD Radeon(TM) Graphics', 'NVIDIA GeForce RTX 4070') 0 $true))[2].Level -eq 'ok') 'AMD + NVIDIA'
 Assert ((Get-PcCheck (Pc 8 32 'Intel(R) Arc(TM) Graphics' 0 $true))[2].Text -match 'not tried') 'Intel'
@@ -25,7 +29,7 @@ Assert ((Get-PcCheck (Pc 2 8 'NVIDIA' 0 $true))[0].Level -eq 'problem' -and (Get
 foreach ($free in 0, 19, 20, 21, -1) {
     $pc = Pc 8 32 'NVIDIA' 300 $true
     $pc.SystemFreeGB = $free
-    $c = Get-PcCheck $pc 150
+    $c = Get-PcCheck $pc 150 $true
     $expected = if ($free -ge 20) { 'ok' } else { 'note' }
     Assert ($c[4].Level -eq $expected) "system drive level at $free"
     if ($free -ge 0) { Assert ($c[4].Text -match 'C:.*20 GiB') "system drive guidance at $free" }
@@ -83,4 +87,19 @@ Assert ($list.Fraction -gt 0.7 -and $list.Fraction -lt 0.9) "steps fraction: $($
 Update-MakeState $s @("$e[1;34m==>$e[0m   cfw took 30 min 0 s", 'STEP 6/6 Copy phone to Windows and verify') $t0.AddMinutes(40)
 $list = Get-MakeSteps $s 'iPhone17,3' $t0.AddMinutes(41)
 Assert ($list.Lines[9] -match "^Now`tCopy the phone to Windows: 1 min so far" -and $list.Fraction -gt 0.8) "steps at the copy: $($list.Lines[9]) $($list.Fraction)"
+# A creation without WSL has its own parts.
+$s = @{ Of = 2 }
+$list = Get-MakeSteps $s 'iPhone17,3' $t0
+Assert ($list.Lines[0] -eq "Now`tCheck this PC" -and $list.Lines.Count -eq 9 -and $list.Fraction -eq 0) "Windows, before the log: $($list.Lines[0])"
+Update-MakeState $s @('STEP 1/2 Check this PC') $t0
+Assert ((Get-MakeProgress $s 'iPhone17,3' $t0) -match '^Step 1 of 2: Check this PC\. The phone itself takes about \d+ min after this') 'Windows, step 1'
+Update-MakeState $s @('STEP 2/2 Make the phone', "==> $go firmware", '==>   firmware took 9 min 0 s', "==>   $dot prepare  (already done)", "==> $go restore") $t0
+$text = Get-MakeProgress $s 'iPhone17,3' $t0.AddMinutes(4)
+Assert ($text -match '^Part 6 of 8: Install iOS\. 4 min so far\. About \d+ min left on a PC like the test PC\.$') "Windows, restore: $text"
+$list = Get-MakeSteps $s 'iPhone17,3' $t0.AddMinutes(4)
+Assert ($list.Lines[0] -eq "Done`tCheck this PC" -and $list.Lines[1] -eq "Done`tDownload the firmware: 9 min" -and $list.Lines[4] -eq "Done`tUnpack the firmware: already done") "Windows, steps: $($list.Lines -join '; ')"
+# Its own list of parts names every part that vphone_make.py writes, in the same order.
+$program = [IO.File]::ReadAllText((Join-Path (Split-Path (Split-Path $PSScriptRoot -Parent) -Parent) 'maker\vphone_make.py'))
+$keys = @([regex]::Matches([regex]::Match($program, 'PIPE = \[(.+)\]').Groups[1].Value, "\('([a-z-]+)'") | ForEach-Object { $_.Groups[1].Value } | Where-Object { $_ -ne 'move' })
+Assert (($keys -join ' ') -eq (@($MakePartsWindows | ForEach-Object { $_.Key }) -join ' ')) "parts: $($keys -join ' ')"
 'pc-check-progress: passed'

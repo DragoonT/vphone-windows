@@ -1,6 +1,14 @@
+# Makes a phone. On Windows alone by default (maker\vphone_make.py, since 0.6.0); with -Wsl, or any of the
+# parameters that only mean something there, in WSL as before.
 param(
     [string]$Destination = (Join-Path $env:LOCALAPPDATA 'vphone-windows\phone'),
     [string]$Log = (Join-Path $env:LOCALAPPDATA 'vphone-windows\make.log'),
+    # Where the downloads are kept for the next phone. Empty: vphone-make-files beside the phone's folder.
+    [string]$Files = '',
+    # Delete the downloaded firmware when the phone is made.
+    [switch]$RemoveFiles,
+    # Make it in WSL2, the way before 0.6.0. The parameters from here to -Build, and -Reinstall, are for it.
+    [switch]$Wsl,
     # Empty uses an isolated environment, never the user's default distro.
     [string]$Distro = '',
     [string]$WslFolder, [string]$Tools, [switch]$Build, [switch]$RemoveDistro,
@@ -19,6 +27,7 @@ $model = $PhoneDevices | Where-Object { $_.Id -eq $Device }
 if (-not $model) { throw "Unknown device: $Device. Known: $(($PhoneDevices | ForEach-Object { $_.Id }) -join ', ')" }
 # wsl.exe does not understand a quoted distribution name.
 if ($Distro -and $Distro -notmatch '^[A-Za-z0-9._-]+$') { throw "Unexpected WSL distribution name: $Distro" }
+if ($Distro -or $WslFolder -or $Tools -or $Build -or $RemoveDistro -or $Reinstall) { $Wsl = $true }
 $ownDistro = -not $Distro
 if ($ownDistro) { $Distro = 'vphone-make' }
 $wslDistro = @('-d', $Distro)
@@ -195,6 +204,14 @@ function Save-FailureReport([string]$Reason) {
     foreach ($drive in [IO.DriveInfo]::GetDrives() | Where-Object { $_.DriveType -eq 'Fixed' -and $_.IsReady }) {
         $lines.Add(("Drive {0} {1}: {2:N0} GB free of {3:N0}" -f $drive.Name, $drive.DriveFormat, ($drive.AvailableFreeSpace / 1GB), ($drive.TotalSize / 1GB)))
     }
+    if (-not $Wsl) {
+        $made = Join-Path $Destination '.make'
+        $lines.Add('== state'); try { $lines.Add([IO.File]::ReadAllText((Join-Path $made 'state.json'))) } catch {}
+        foreach ($file in @(Get-ChildItem -Path (Join-Path $made 'run\*.log'), (Join-Path $made 'run\failed-restore-*\*.log') -ErrorAction SilentlyContinue)) {
+            $lines.Add("== $($file.FullName.Substring($made.Length + 1)), $($file.Length) bytes, written $($file.LastWriteTime.ToString('HH:mm:ss')) (last 60 lines)")
+            try { foreach ($line in (Get-Content -LiteralPath $file.FullName -Tail 60)) { $lines.Add([string]$line) } } catch {}
+        }
+    }
     $script = "VMNAME=$($model.Name)`n" + @'
 vm="$HOME/vphone-setup-work/devices/$VMNAME"
 echo "== WSL"; uname -r; . /etc/os-release 2>/dev/null && echo "$PRETTY_NAME"
@@ -205,39 +222,115 @@ echo "== kernel: out of memory and kills"
 { sudo -n dmesg 2>/dev/null || dmesg 2>/dev/null; } | grep -iE 'out of memory|oom|killed process|sigbus|hung task' | tail -n 30
 for f in "$vm"/.runs-sshrd/*.log; do [ -f "$f" ] || continue; echo "== $f (last 60 lines)"; tail -n 60 "$f"; done
 '@
-    try {
+    if ($Wsl) { try {
         $encoded = [Convert]::ToBase64String([Text.Encoding]::UTF8.GetBytes($script.Replace("`r", '')))
         $out = & wsl.exe @wslDistro -- bash -c "echo $encoded | base64 -d | bash" 2>&1
         foreach ($line in $out) { $lines.Add([string]$line) }
-    } catch { $lines.Add("WSL could not be asked: $($_.Exception.Message)") }
+    } catch { $lines.Add("WSL could not be asked: $($_.Exception.Message)") } }
     $lines.Add('== make.log (last 150 lines)')
     try { foreach ($line in (Get-Content -LiteralPath $Log -Tail 150)) { $lines.Add($line) } } catch {}
     $text = ($lines -join "`r`n")
     if ($env:USERNAME) { $text = $text -replace [regex]::Escape($env:USERNAME), '<user>' }
     $text = $text -replace '(?i)(ECID:?\s*)(0x)?[0-9a-f]{6,}', '$1<ecid>'
+    # The phone's own number, as programs write it.
+    try {
+        $number = [Convert]::ToUInt64(([IO.File]::ReadAllText((Join-Path $Destination '.make\phone\ecid')).Trim() -replace '^0x', ''), 16)
+        foreach ($form in $number.ToString('x'), $number.ToString()) { $text = $text -replace [regex]::Escape($form), '<ecid>' }
+    } catch {}
     Set-Content -LiteralPath $report -Value $text -Encoding UTF8
     return $report
+}
+# The way without WSL. The program does the work and writes the log; this checks the PC first and says
+# how it ended. When it ends, so does everything it started.
+function Invoke-WindowsMaker {
+    $maker = Join-Path $PSScriptRoot 'maker'
+    $python = Join-Path $maker 'python\python.exe'
+    $program = Join-Path $maker 'vphone_make.py'
+    foreach ($file in $python, $program, (Join-Path $PSScriptRoot 'bin\vphone-cli.exe'), (Join-Path $PSScriptRoot 'bin\restore.exe'), (Join-Path $PSScriptRoot 'bin\qemu-system-aarch64.exe')) {
+        if (-not (Test-Path -LiteralPath $file)) { throw "A part of vphone-windows is missing: $file. Antivirus software may have removed it; install vphone-windows again." }
+    }
+    # Programs inside still stop at 260 characters; the longest name below the folder has about 140.
+    if ($Destination.Length -gt 110) { throw 'The path of the folder is too long. Choose one of at most 110 characters.' }
+    $work = Join-Path $Destination '.make'
+    $begun = Test-Path -LiteralPath (Join-Path $work 'state.json')
+    if (-not $begun -and (Test-Path -LiteralPath $Destination) -and (Get-ChildItem -LiteralPath $Destination -Force | Where-Object { $_.Name -ne '.make' } | Select-Object -First 1)) {
+        if (Test-PhoneFolder $Destination) { throw "The folder already holds a phone ($((Get-PhoneInfo $Destination).Title)). Choose an empty folder for the new one." }
+        throw 'The folder is not empty. Choose an empty folder; what is in it will not be overwritten.'
+    }
+    if (-not $Files) { $script:Files = Join-Path (Split-Path $Destination -Parent) 'vphone-make-files' }
+    $script:Files = [IO.Path]::GetFullPath($Files).TrimEnd('\')
+    # What is still to come: the firmware, and in the phone's folder what was not written yet.
+    $needs = @{}
+    $have = { param($folder) if (Test-Path -LiteralPath $folder) { [double](Get-ChildItem -LiteralPath $folder -Recurse -Force -File -ErrorAction SilentlyContinue | Where-Object { $_.Name -notin 'Disk.img', 'system.img' } | Measure-Object Length -Sum).Sum } else { 0.0 } }
+    $firmware = [double]$model.Download * 1e9 - (& $have $Files)
+    if ($firmware -lt 0) { $firmware = 0 }
+    $needs[[IO.Path]::GetPathRoot($Files)] = $firmware
+    $needs[[IO.Path]::GetPathRoot($Destination)] += [Math]::Max(10GB, $MakeRoomGB * 1GB - (& $have $work))
+    foreach ($root in $needs.Keys) {
+        $drive = New-Object IO.DriveInfo($root)
+        if ($drive.AvailableFreeSpace -lt $needs[$root]) { throw ("Drive {0} needs {1:N0} GiB free to make the phone; it has {2:N0}." -f $root, [Math]::Ceiling($needs[$root] / 1GB), [Math]::Floor($drive.AvailableFreeSpace / 1GB)) }
+        if ($drive.DriveFormat -ne 'NTFS' -and $drive.DriveFormat -ne 'ReFS') { Write-ProgressLine "PROGRESS Drive $root is $($drive.DriveFormat), which has no sparse files: the phone takes 64 GB there. NTFS is better." }
+    }
+    # The phone being made has 8 GB of memory, like the finished one.
+    $free = (Get-CimInstance Win32_OperatingSystem).FreeVirtualMemory / 1MB
+    if ($free -lt 10) { throw ("Windows has {0:N1} GB of memory left; making a phone needs 10. Close other programs, a running phone first, and start again." -f $free) }
+    # No more CPUs than the PC has performance cores (issue 28), and on those when there is room.
+    $cpus = 8; $affinity = [long]0
+    if ($Smp -gt 0) { $cpus = [Math]::Max(2, $Smp) }
+    elseif ($env:VPHONE_SMP_CORES -ne '0') {
+        try {
+            Initialize-VPhoneCores; $mask = [VPhoneCores2]::Performance(); $cores = [VPhoneCores2]::Cores
+            if ($cores -gt 0 -and $cores -lt 8) { $cpus = [Math]::Max(2, $cores) }
+            $threads = 0; for ($m = $mask; $m -ne 0; $m = $m -band ($m - 1)) { $threads++ }
+            if ($threads -ge $cpus + 2) { $affinity = $mask }
+        } catch {}
+    }
+    if ($cpus -lt 8) { Write-ProgressLine "PROGRESS The phone is made with $cpus processors, not eight: no more than the performance cores of this PC, or -Smp." }
+    if (Test-Path -LiteralPath ($Log + '.cancel')) { throw 'Cancelled. Run again to resume.' }
+    [void](New-Item -ItemType Directory -Force -Path $Destination)
+    Write-ProgressLine 'STEP 2/2 Make the phone'
+    $arguments = '-B -u "{0}" --dest "{1}" --files "{2}" --device {3} --scale {4} --qemu "{5}" --share "{6}" --smp {7} --affinity {8} --log "{9}"' -f $program, $Destination, $Files, $model.Id, $model.Scale,
+        (Join-Path $PSScriptRoot 'bin\qemu-system-aarch64.exe'), (Join-Path $PSScriptRoot 'share'), $cpus, $affinity, $Log
+    if ($RemoveFiles) { $arguments += ' --remove-files' }
+    $info = New-Object Diagnostics.ProcessStartInfo($python, $arguments)
+    $info.UseShellExecute = $false; $info.CreateNoWindow = $true; $info.WorkingDirectory = $maker
+    $child = [Diagnostics.Process]::Start($info)
+    try { $child.WaitForExit(); $code = $child.ExitCode } finally { $child.Dispose() }
+    if ($code -eq 0) { return }
+    if (Test-Path -LiteralPath ($Log + '.cancel')) { throw 'Cancelled. Run again to resume.' }
+    $said = @(Get-Content -LiteralPath $Log -Tail 60 -Encoding UTF8 | Where-Object { $_ -cmatch '^ERROR ' })
+    throw $(if ($said.Count) { $said[-1].Substring(6) } else { "The maker ended with $code; see the log." })
 }
 try {
     $Log = [IO.Path]::GetFullPath($Log)
     [void](New-Item -ItemType Directory -Force -Path (Split-Path $Log -Parent))
     Remove-Item -LiteralPath ([IO.Path]::ChangeExtension($Log, '.report.txt')) -Force -ErrorAction SilentlyContinue
-    Set-Content -LiteralPath $Log -Value "PROGRESS Making $($model.Title) with $(Get-PhoneSystem $model) takes about an hour on the test PC, longer on a slower PC or connection. Firmware downloads total about $($model.Download) GB; tools and sources need additional downloads." -Encoding UTF8
+    Set-Content -LiteralPath $Log -Value $(if ($Wsl) {
+        "PROGRESS Making $($model.Title) with $(Get-PhoneSystem $model) in WSL takes about an hour on the test PC, longer on a slower PC or connection. Firmware downloads total about $($model.Download) GB; tools and sources need additional downloads."
+    } else {
+        "PROGRESS Making $($model.Title) with $(Get-PhoneSystem $model) takes about $MakeMinutes minutes on the test PC after a download of about $($model.Download) GB; longer on a slower PC."
+    }) -Encoding UTF8
     $Destination = [IO.Path]::GetFullPath($Destination).TrimEnd('\')
     if ($Destination -notmatch '^[A-Za-z]:\\.+') { throw 'Choose a local Windows folder below a drive root (for example C:\vphone\phone).' }
     # The launcher cannot start a phone from such a folder (Start-Process reads [ and ] in the path of a log file as a wildcard); better to hear it now than after hours.
     if ($Destination.IndexOfAny([char[]]'[]') -ge 0) { throw "Choose a folder whose path has no [ ]: the phone could not be started from $Destination." }
-    if (-not (Get-Command wsl.exe -ErrorAction SilentlyContinue)) { throw 'WSL2 is missing. Run wsl --install --no-distribution in an administrator PowerShell and restart.' }
-    Write-ProgressLine 'STEP 1/6 Check prerequisites'
+    if ($Wsl -and -not (Get-Command wsl.exe -ErrorAction SilentlyContinue)) { throw 'WSL2 is missing. Run wsl --install --no-distribution in an administrator PowerShell and restart.' }
+    Write-ProgressLine $(if ($Wsl) { 'STEP 1/6 Check prerequisites' } else { 'STEP 1/2 Check this PC' })
     # What this PC is, in the log and so in every report. It stops nothing: the rules below do.
     $pcFacts = $null
     try {
         $pcFacts = Get-PcFacts $Destination
-        foreach ($line in (Get-PcCheck $pcFacts)) { Write-ProgressLine "PROGRESS PC: $($line.Text)" }
+        foreach ($line in (Get-PcCheck $pcFacts 0 $Wsl)) { Write-ProgressLine "PROGRESS PC: $($line.Text)" }
     } catch {}
     # Check the Windows drive even when the phone and WSL environment are elsewhere.
     if (-not $pcFacts) { $pcFacts = Get-PcFacts $null }
     Write-ProgressLine "PROGRESS PC: $(Get-SystemDriveSpaceText $pcFacts.SystemDrive $pcFacts.SystemFreeGB)"
+    if (-not $Wsl) {
+        Invoke-WindowsMaker
+        foreach ($name in $PhoneFiles) { if (-not (Test-Path -LiteralPath (Join-Path $Destination $name) -PathType Leaf)) { throw "The phone has no $name." } }
+        Write-ProgressLine "DONE $Destination"
+        exit 0
+    }
     if (-not $WslFolder) { $WslFolder = Join-Path (Split-Path $Destination -Parent) 'vphone-make-wsl' }
     $WslFolder = [IO.Path]::GetFullPath($WslFolder).TrimEnd('\')
     if ($ownDistro -and $WslFolder -notmatch '^[A-Za-z]:\\.+') { throw 'Choose a local WSL folder below a drive root.' }

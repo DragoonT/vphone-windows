@@ -1,7 +1,7 @@
 # Build the release files for one version:
 #   dist\vphone-windows-<version>\                  the package folder (app\package.ps1)
 #   dist\vphone-windows-<version>-setup.exe         the installer (NSIS)
-#   dist\<name>-<version>-source.tar.gz            source of QEMU and the two graphics libraries
+#   dist\<name>-<version>-source.tar.gz            source of QEMU, the two graphics libraries and the maker's programs
 # Example: powershell -NoProfile -ExecutionPolicy Bypass -File installer\build.ps1 -Version 0.2.0
 param(
     [string]$Version,   # default: the contents of app/VERSION
@@ -75,6 +75,18 @@ foreach ($name in 'qemu-vphone', 'reims-vgpu', 'metal2vulkan') {
     } finally { Pop-Location }
     $sources += $tar
 }
+
+# The programs that make a phone: the libraries' sources they were built from (maker/README.md), the
+# packages Swift fetched for them, and this repository's own part.
+$makerSource = Join-Path $repo '_work\maker-src'
+$tar = Join-Path $dist "vphone-maker-$Version-source.tar.gz"
+$apple = @(Get-ChildItem -LiteralPath (Join-Path $makerSource 'src'), (Join-Path $makerSource 'swift.orig'), (Join-Path $makerSource 'pkgs') -Recurse -File |
+    Where-Object { $_.Name -match '\.(ipsw|dmg|im4p|im4m|aea|img4|dylib)$|^(OpenAVB|OpenSEP)\.bin$|AppleParavirtGPU' })
+if ($apple.Count) { throw "Not for a source archive: $($apple[0].FullName)" }
+"Source vphone-maker: $makerSource"
+& (Join-Path ([Environment]::SystemDirectory) 'tar.exe') -czf $tar --exclude .git --exclude .build -C $makerSource src swift.orig pkgs -C (Join-Path $makerSource 'swift\.build') checkouts -C $repo maker
+if ($LASTEXITCODE -ne 0) { throw 'The archive of the maker''s sources failed.' }
+$sources += $tar
 
 & $Makensis /V2 "/DVERSION=$Version" "/DSRC=$pkg" "/DOUT=$setup" (Join-Path $here 'vphone-windows.nsi')
 if ($LASTEXITCODE -ne 0) { throw 'makensis failed.' }
