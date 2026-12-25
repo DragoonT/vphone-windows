@@ -193,3 +193,29 @@ overlap in places, and do not establish that any proposed bootstrap will work.
 **Not tried:** nothing was built or run for this assessment. No firmware tool,
 restore, driver, APFS write or native Windows maker was tested. Conclusions come
 only from reading the supplied source.
+
+## Trial of 2026-12-24: the restore works on Windows
+
+Everything above this line was written before anything was run. On 2026-12-24 the second part, the restore over the
+emulated USB, was built and run on the test PC (i9-14900F, Windows 11). No WSL, no kernel driver and no
+administrator rights were needed for it. The code is in
+[experiments/H-restore-on-windows](https://github.com/atomsprout/vphone-windows/tree/main/experiments/H-restore-on-windows).
+
+- The restore engine (libirecovery and idevicerestore, as vphone-cli carries them, 19,000 lines of C) built with
+  MSYS2's clang after a few small changes.
+- The USB host is a Python program that talks to QEMU over a local TCP socket. It reuses the USB/IP exporter's code,
+  answers in place of libusb for DFU and recovery mode, and does usbmuxd's work for restore mode.
+- iOS 27.0.1 for an iPhone 16 was restored twice in a row, in 8 min 45 s and 8 min 51 s. The same step
+  took 12 min 1 s in WSL that day. The firmware tree had been prepared in WSL.
+- The disk from the second run went back into WSL for the step after the restore. The phone it gave was started on Windows: 444
+  seconds to the end of the first start, all 258 apps there, 16 of 16 opened, no crash.
+
+What still needs Linux, by a look at the sources:
+
+| Part | What ties it to Linux |
+|---|---|
+| Preparing and patching the firmware (`vphone-cli fw prepare`, `fw patch`) | Part of the 99,000 lines of Swift of vphone-cli, which mostly compute. It has not been built on Windows. One patch rewrites a file inside the restore ramdisk's APFS image through a kernel module |
+| The SSH ramdisk | Files are added to an APFS image through the same module. This is the hard part: there is no APFS writer for Windows here |
+| Changing the installed system (`cfw install`) | Reaches the phone through SSHFS mounts; SFTP could take their place. The cryptex images are read through the APFS module |
+
+Not tried: an iPhone Duo or an iPad mini, a slower PC, a restore that breaks off part way.
