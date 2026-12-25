@@ -262,7 +262,9 @@ function Invoke-WindowsMaker {
     # What is still to come: the firmware, and in the phone's folder what was not written yet.
     $needs = @{}
     $have = { param($folder) if (Test-Path -LiteralPath $folder) { [double](Get-ChildItem -LiteralPath $folder -Recurse -Force -File -ErrorAction SilentlyContinue | Where-Object { $_.Name -notin 'Disk.img', 'system.img' } | Measure-Object Length -Sum).Sum } else { 0.0 } }
-    $firmware = [double]$model.Download * 1e9 - (& $have $Files)
+    $firmware = [double]$model.Download * 1e9
+    # Whole, or as far as an earlier run came.
+    foreach ($file in @(Get-Item -Path (Join-Path $Files 'cloudOS-*.ipsw*'), (Join-Path $Files "$($model.Id)*.ipsw*") -ErrorAction SilentlyContinue)) { $firmware -= $file.Length }
     if ($firmware -lt 0) { $firmware = 0 }
     $needs[[IO.Path]::GetPathRoot($Files)] = $firmware
     $needs[[IO.Path]::GetPathRoot($Destination)] += [Math]::Max(10GB, $MakeRoomGB * 1GB - (& $have $work))
