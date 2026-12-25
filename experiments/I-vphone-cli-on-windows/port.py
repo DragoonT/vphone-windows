@@ -1,6 +1,6 @@
 """port.py: turn the Linux package (swift/ as copied from WSL, in swift.orig/) into one that builds on Windows (swift/)."""
 import os, re, shutil, sys
-H = os.path.dirname(os.path.abspath(__file__)); O, W = H + '/swift.orig', H + '/swift'; M = 'D:/msys64/clang64'
+H = os.path.dirname(os.path.abspath(__file__)); O, W = H + '/swift.orig', H + '/swift'; M = os.environ.get('MSYS', 'C:/msys64/clang64')
 def rd(p): return open(p, encoding='utf-8').read()
 def wr(p, s):
     os.makedirs(os.path.dirname(p), exist_ok=True)
@@ -8,7 +8,7 @@ def wr(p, s):
 TYPES = 'stat|statfs|dev_t|ino_t|off_t|mode_t|uid_t|gid_t|pid_t|dirent'
 FUNCS = 'open|openat|close|read|write|lseek|dup|isatty|access|chmod|mkdir|rmdir|unlink|rename|fstat|lstat|getpid|umask|link|realpath'
 CONST = 'O_RDONLY|O_WRONLY|O_RDWR|O_APPEND|O_CREAT|O_TRUNC|O_EXCL|S_IFMT|S_IFDIR|S_IFREG|S_IFLNK|S_IFSOCK'
-STR = r'("(?:[^"\\\n]|\\.)*"|//[^\n]*)'
+STR = r'("""[\s\S]*?"""|"(?:[^"\\\n]|\\.)*"|//[^\n]*)'
 def qualify(s):
     """These names exist in the Windows C runtime too, with other meanings: ours begin with w_."""
     s = re.sub(r'\bVLDarwin\.(?=(?:%s|%s|%s)\b)' % (TYPES, FUNCS, CONST), 'w_', s)

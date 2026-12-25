@@ -1,0 +1,41 @@
+        // vphone-windows: what `rcodesign sign --shallow` writes for these flat bundles, made with the signer that is
+        // here anyway: a CodeResources over the bundle's files, and the executable signed over it and the Info.plist.
+        guard let executable = try bundleExecutable(system: system, bundle: bundle) else {
+            throw ValidationError("\(bundle) names no executable")
+        }
+        let information = try system.readData("\(bundle)/Info.plist")
+        guard let identifier = (try PropertyListSerialization.propertyList(from: information, format: nil) as? [String: Any])?["CFBundleIdentifier"] as? String else {
+            throw ValidationError("\(bundle) has no identifier")
+        }
+        var files: [String: Any] = [:], files2: [String: Any] = [:]
+        func collect(_ folder: String, _ relative: String) throws {
+            for name in try system.directory(folder).entries() {
+                let path = "\(folder)/\(name)", inner = relative + name
+                if inner == "_CodeSignature" || path == executable || name == ".DS_Store" || inner.hasSuffix(".lproj/locversion.plist") { continue }
+                if try system.isDirectory(path) { try collect(path, inner + "/"); continue }
+                guard try system.isRegularFile(path) else { throw ValidationError("\(path): a link in a bundle to sign") }
+                let data = try system.readData(path)
+                let old = Data(Insecure.SHA1.hash(data: data)), new = Data(SHA256.hash(data: data))
+                let optional = inner.contains(".lproj/")
+                files[inner] = optional ? ["hash": old, "optional": true] as [String: Any] : old
+                if inner != "Info.plist", inner != "PkgInfo" { files2[inner] = optional ? ["hash2": new, "optional": true] as [String: Any] : ["hash2": new] }
+            }
+        }
+        try collect(bundle, "")
+        func rule(_ weight: Double, _ key: String? = nil) -> [String: Any] { key.map { [$0: true, "weight": weight] } ?? ["weight": weight] }
+        let common: [String: Any] = ["^.*": true, "^.*\\.lproj/": rule(1000, "optional"), "^.*\\.lproj/locversion.plist$": rule(1100, "omit"), "^Base\\.lproj/": rule(1010)]
+        let rules = common.merging(["^version.plist$": true]) { a, _ in a }
+        let rules2 = common.merging([
+            ".*\\.dSYM($|/)": rule(11), "^(.*/)?\\.DS_Store$": rule(2000, "omit"), "^Info\\.plist$": rule(20, "omit"), "^PkgInfo$": rule(20, "omit"),
+            "^embedded\\.provisionprofile$": rule(20), "^version\\.plist$": rule(20),
+        ]) { a, _ in a }
+        let resources = try PropertyListSerialization.data(fromPropertyList: ["files": files, "files2": files2, "rules": rules, "rules2": rules2] as [String: Any], format: .xml, options: 0)
+        var options = VPhoneSignOptions(identifier: identifier, style: .appleAdHoc)
+        options.bundleInformation = information
+        options.bundleResources = resources
+        guard let status = try system.status(executable) else { throw ValidationError("\(executable) is gone") }
+        let signed = try VPhoneSigner.sign(system.readData(executable), options: options)
+        try system.writeFile(executable, contents: signed, mode: status.st_mode & 0o7777, owner: (status.st_uid, status.st_gid))
+        _ = try system.directory("\(bundle)/_CodeSignature", create: true)
+        try system.writeFile("\(bundle)/_CodeSignature/CodeResources", contents: resources, mode: 0o644, owner: Self.guestOwner)
+        print("  [+] \(bundle): sealed again, \(files.count) files")

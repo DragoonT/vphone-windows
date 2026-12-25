@@ -220,3 +220,27 @@ public let windowsTemporaryFolder: String = {
     let e = ProcessInfo.processInfo.environment
     return (e["VPHONE_WORK"] ?? e["TEMP"] ?? "C:/Windows/Temp").replacingOccurrences(of: "\\", with: "/")
 }()
+/// The part of FileHandle that is used on files which may be in the phone.
+public final class PosixHandle {
+    let fd: Int32
+    var open = true
+    public init(fileDescriptor: Int32, closeOnDealloc: Bool) { fd = fileDescriptor }
+    deinit { if open { w_close(fd) } }
+    struct Failure: Error { let code: Int32 }
+    public func read(upToCount n: Int) throws -> Data? {
+        var d = Data(count: n)
+        let r = d.withUnsafeMutableBytes { w_read(fd, $0.baseAddress, n) }
+        if r < 0 { throw Failure(code: errno) }
+        return r == 0 ? nil : d.prefix(r)
+    }
+    public func write(contentsOf d: Data) throws {
+        try d.withUnsafeBytes { b in
+            var done = 0
+            while done < b.count { let r = w_write(fd, b.baseAddress! + done, b.count - done); if r <= 0 { throw Failure(code: errno) }; done += r }
+        }
+    }
+    @discardableResult public func seek(toOffset o: UInt64) throws -> UInt64 { if w_lseek(fd, Int64(o), 0) < 0 { throw Failure(code: errno) }; return o }
+    @discardableResult public func seekToEnd() throws -> UInt64 { let r = w_lseek(fd, 0, 2); if r < 0 { throw Failure(code: errno) }; return UInt64(r) }
+    public func synchronize() throws { if wp_fsync(fd) != 0 { throw Failure(code: errno) } }
+    public func close() throws { if open { open = false; if w_close(fd) != 0 { throw Failure(code: errno) } } }
+}

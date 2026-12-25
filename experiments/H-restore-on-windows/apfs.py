@@ -23,8 +23,8 @@ class Node:
             yield bytes(s.b[s.k0 + k:s.k0 + k + kl]), (b'' if v == 0xffff else bytes(s.b[s.v0 - v:s.v0 - v + vl]))
 class Apfs:
     def __init__(s, data):
-        s.d = bytearray(data); assert s.d[32:36] == b'NXSB'; s.bs = U('<I', s.d, 36)[0]
-        best = None; n, base = U('<I', s.d, 104)[0] & 0x7fffffff, U('<q', s.d, 112)[0]; s.desc = (base, n)
+        s.d = data if hasattr(data, 'f') else bytearray(data); assert s.d[32:36] == b'NXSB'; h = s.d[0:4096]; s.bs = U('<I', h, 36)[0]
+        best = None; n, base = U('<I', h, 104)[0] & 0x7fffffff, U('<q', h, 112)[0]; s.desc = (base, n)
         for i in range(n):
             b = s.blk(base + i)
             if b[32:36] == b'NXSB' and fletcher(b) == b[:8] and (best is None or U('<Q', b, 16)[0] > best[0]): best = (U('<Q', b, 16)[0], base + i)
@@ -39,8 +39,10 @@ class Apfs:
         v = s.vol = s.blk(s.volp); assert v[32:36] == b'APSB'
         s.vomp = U('<Q', v, 128)[0]; s.vomtree = U('<Q', s.blk(s.vomp), 48)[0]; s.vomap = s.omap(s.vomtree)
         s.rootoid = U('<Q', v, 136)[0]; s.extp = U('<Q', v, 144)[0]
-        s.nodes = []; s.recs = list(s.walk(s.vomap[s.rootoid], lambda o: s.vomap[o]))
-        s.exts = list(s.walk(s.extp, lambda o: o))
+        s.sealed = U('<Q', v, 56)[0] & 0x20; s.nodes = []; get = (lambda o: s.vomap[s.rootoid + o]) if s.sealed else (lambda o: s.vomap[o])   # a sealed volume counts from the root
+        s.recs = list(s.walk(s.vomap[s.rootoid], get)); s.exts = list(s.walk(s.extp, lambda o: o)) if s.extp and not s.sealed else []
+        if s.sealed:   # the extents of its files are in a tree of their own
+            s.recs += [(struct.pack('<QQ', U('<Q', k)[0] | EXTENT << 60, U('<Q', k, 8)[0]), v2 + bytes(8)) for k, v2 in s.walk(U('<Q', v, 1032)[0], lambda o: o)]
     def blk(s, p, n=1): return bytearray(s.d[p * s.bs:(p + n) * s.bs])
     def omap(s, p):
         out = {}
@@ -49,7 +51,7 @@ class Apfs:
             if oid not in out or xid > out[oid][0]: out[oid] = (xid, pa)
         return {o: p for o, (x, p) in out.items()}
     def walk(s, p, get, om=False, ks=None, vs=None):
-        n = Node(s.blk(p)); assert fletcher(n.b) == n.b[:8], 'checksum of block %d' % p
+        n = Node(s.blk(p)); assert n.flags & 16 or fletcher(n.b) == n.b[:8], 'checksum of block %d' % p   # 16: a node without a header, in a sealed volume
         if n.root: ks, vs = n.info[2], n.info[3]
         getattr(s, 'nodes', []).append(p)
         for k, v in n.items(ks, vs):
@@ -92,6 +94,24 @@ class Tree:
                 at = U('<Q', k, 8)[0]; ln, pb, _ = U('<QQQ', v); ln &= (1 << 56) - 1
                 if pb and at < size: n = min(ln, size - at); out[at:at + n] = s.a.d[pb * s.a.bs:pb * s.a.bs + n]
         return bytes(out)
+    def save_to(s, i, path):
+        """The file's data to a file on this PC, extent by extent."""
+        size = next((U('<Q', d)[0] for t, f, d in xfields(s.ino[i], 92) if t == 8), 0); pid = U('<Q', s.ino[i], 8)[0]
+        d = s.xattr(i, 'com.apple.decmpfs')
+        if d:
+            kind, size = U('<IQ', d, 4)
+            if kind in (3, 4): open(path, 'wb').write(s.contents(i)); return
+            if kind == 9: open(path, 'wb').write(d[17:17 + size]); return   # stored as it is, after one byte
+            if kind != 14: raise IOError('compression type %d: %s' % (kind, path))
+            import ctypes, os
+            r = s.xattr(i, 'com.apple.ResourceFork'); l = ctypes.CDLL(os.path.join(os.path.dirname(os.path.abspath(__file__)), 'zbm.dll')); l.zbm_unpack.argtypes = [ctypes.c_char_p, ctypes.c_size_t, ctypes.c_uint64, ctypes.c_wchar_p]
+            e = l.zbm_unpack(r, len(r), size, path); assert not e, 'unpacking %s: %d' % (path, e); return
+        with open(path, 'wb') as f:
+            for k, v in s.byid.get(pid, []):
+                if key(k)[1] != EXTENT: continue
+                at = U('<Q', k, 8)[0]; ln, pb, _ = U('<QQQ', v); ln = min(ln & (1 << 56) - 1, size - at); o = 0; f.seek(at)
+                while pb and o < ln: n = min(1 << 23, ln - o); f.write(s.a.d[pb * s.a.bs + o:pb * s.a.bs + o + n]); o += n
+            f.truncate(size)
     def xattr(s, i, name):
         for k, v in s.byid[i]:
             if key(k)[1] == XATTR and k[10:-1].decode() == name:

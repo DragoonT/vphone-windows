@@ -49,7 +49,7 @@ tried it. 0.5.x only: 0.6.0 waits for the owner's word.
 | | Theme | Done when |
 |---|---|---|
 | 1 | A download that Windows trusts | The installer is reported to Microsoft as wrongly detected, and it is decided whether releases are code-signed (free for open source at SignPath, or bought) |
-| 2 | Making a phone without WSL | The first trial worked on 2026-12-24: a Windows program installed iOS, without WSL or a driver ([results](research-no-wsl.md#trial-of-2026-12-24-the-restore-works-on-windows)). A second trial made the SSH ramdisk without the APFS kernel module, and it started on Windows. Open: vphone-cli built for Windows, and the step after the restore without SSHFS |
+| 2 | Making a phone without WSL | Trials on 2026-12-24 made two iPhone 16 from the firmware files on Windows alone, the second in 15 minutes ([results](research-no-wsl.md#third-trial-a-whole-phone-without-wsl)). Next: the maker does it that way, with the programs in the installer, WSL kept as the other way at first. Done when a PC without WSL or developer tools makes an iPhone 16 and an iPhone Duo |
 | 3 | iPad mini with the current tools | Made from nothing and timed |
 
 After these, with a new lead or the hardware: ETPad and Phira's letters

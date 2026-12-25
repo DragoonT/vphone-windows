@@ -1,16 +1,47 @@
 # pre: before names are changed. edits: plain text, after. subs: regular expressions, after.
 pre = {
+ 'VPhoneSigner.swift': [('    public init(\n        identifier: String? = nil,', '''    /// The Info.plist and CodeResources of the bundle whose executable this is.
+    public var bundleInformation: Data?
+    public var bundleResources: Data?
+
+    public init(
+        identifier: String? = nil,'''), ('signature.infoPlist = slice.infoPlist', 'signature.infoPlist = options.bundleInformation ?? slice.infoPlist\n        signature.resources = options.bundleResources')],
+ 'VPhoneCodeSignature.swift': [('    var infoPlist: Data?\n', '    var infoPlist: Data?\n    /// The bundle\'s CodeResources, hashed into slot 3.\n    var resources: Data?\n'), ('entitlements == nil ? 2 : 7', 'entitlements == nil ? (resources == nil ? 2 : 3) : 7'),
+   ('let hashed = slot == 1 ? infoPlist : blobs', 'let hashed = slot == 1 ? infoPlist : slot == 3 ? resources : blobs')],
+ 'VPhoneLinuxTransferDisk.swift': [('FileHandle(fileDescriptor: descriptor', 'PosixHandle(fileDescriptor: descriptor'), ('-> FileHandle {', '-> PosixHandle {'), ('private let image: FileHandle', 'private let image: PosixHandle'), ('from file: FileHandle', 'from file: PosixHandle'), ('_ file: FileHandle', '_ file: PosixHandle'),
+   ('URL(fileURLWithPath: "/usr/bin/timeout")', 'URL(fileURLWithPath: ProcessInfo.processInfo.environment["VPHONE_SSH"] ?? "ssh.exe")'),
+   ('["900", "\\(vphoneLinuxRoot())/tools/ssh-ramdisk.sh", "/bin/sh -s"]', '(ProcessInfo.processInfo.environment["VPHONE_SSH_ARGS"] ?? "").split(separator: " ").map(String.init) + ["/bin/sh -s"]')],
  'VPhoneFirmwareCommand.swift': [('geteuid() == 0', 'false'), ('var workParent = "/var/tmp"', 'var workParent = windowsTemporaryFolder'), ('            VPhoneFirmwareOTAStageCommand.self,\n', '')],
  'VPhoneFirmwareSourceSelection.swift': [('FileHandle.standardInput.fileDescriptor', '0'), ('FileHandle.standardError.fileDescriptor', '2')],
  'VPhoneProgressBar.swift': [('FileHandle.standardError.fileDescriptor', '2')], 'VPhoneVirtualMachineSelection.swift': [('FileHandle.standardInput.fileDescriptor', '0')],
  'main.swift': [('signal(SIGPIPE, SIG_IGN)\n', '')],
- 'VPhoneLinuxCacheStage.swift': [('$0.st_mtim.tv_sec', 'Int($0.st_mtimespec.tv_sec)')],
- 'VPhoneCustomFirmwareInstaller.swift': [('static let defaultWorkParent = "/var/tmp"', 'static let defaultWorkParent = windowsTemporaryFolder'), ('links: nlink_t', 'links: UInt32')],
- 'VPhoneCustomFirmwareInstallerLinux.swift': [('''    if let user = env["SUDO_USER"], let pw = getpwnam(user), let home = pw.pointee.pw_dir {
+ 'VPhoneLinuxCacheStage.swift': [('FileHandle', 'PosixHandle'),
+   ('let chunks = try DyldSharedCacheChunkSet(directory: URL(fileURLWithPath: cache.path))\n            names = chunks.chunkURLs.map(\\.lastPathComponent)', '''// The chunks are read from the copy on the PC: the guest's folder is not one Foundation can open.
+            guard seed != nil else { throw ValidationError("no copy of the image's dyld cache on this PC") }
+            let symbols: String
+            (names, symbols) = try { () -> ([String], String) in
+                let chunks = try DyldSharedCacheChunkSet(directory: workURL.appendingPathComponent(seedLeaf))
+                return (chunks.chunkURLs.map(\\.lastPathComponent), chunks.localSymbolsURL.lastPathComponent)
+            }()'''),
+   ('            let symbols = chunks.localSymbolsURL.lastPathComponent\n', ''), ('$0.st_mtim.tv_sec', 'Int($0.st_mtimespec.tv_sec)')],
+ 'VPhoneCustomFirmwareInstaller.swift': [('setvbuf(stdout, nil, _IOLBF, 0)', 'setvbuf(stdout, nil, _IONBF, 0)'), ('guard privateDirectory || stickySharedDirectory else', 'guard true || privateDirectory || stickySharedDirectory else'),
+   ('guard let mounts = fm.mountedVolumeURLs(includingResourceValuesForKeys: nil, options: []) else', 'guard let mounts = Optional([URL]()) else'),
+   ('''        _ = try tool(rcodesignPath(), [
+            "sign", "--shallow", "--timestamp-url", "none",
+            try system.directory(bundle).path,
+        ])
+''', rd(H + '/seal.swift.txt')), ('import VPhoneSign\n', 'import VPhoneSign\nimport VLCryptoKit\n'), ('static let defaultWorkParent = "/var/tmp"', 'static let defaultWorkParent = windowsTemporaryFolder'), ('links: nlink_t', 'links: UInt32')],
+ 'VPhoneCustomFirmwareInstallerLinux.swift': [('_ = try? tool("/usr/bin/fusermount3", ["-u", path], quiet: true)', '_ = wp_unmount(path)'),
+   ('        // Launch through a shell, backgrounded, like the manual command that\n', '''        print("[*] sftp \\(guestPath) -> \\(hostPath.path)")
+        guard wp_mount(hostPath.path, guestPath) == 0 else {
+            throw ValidationError("The phone's \\(guestPath) cannot be reached over SFTP: \\(String(cString: strerror(errno)))")
+        }
+        if true { return }
+'''), ('''    if let user = env["SUDO_USER"], let pw = getpwnam(user), let home = pw.pointee.pw_dir {
         candidates.append(String(cString: home) + "/.cargo/bin/rcodesign")
     }
 ''', '')],
- 'VPhoneConfinedDirectory.swift': [('guard absolutePath.hasPrefix("/"), !absolutePath', 'let drive = absolutePath.dropFirst().hasPrefix(":")\n        guard drive || absolutePath.hasPrefix("/"), !absolutePath'), ('VPhoneConfinedDirectory(root: "/")\n        for component in absolutePath.split', 'VPhoneConfinedDirectory(root: drive ? absolutePath.prefix(2) + "/" : "/")\n        for component in absolutePath.dropFirst(drive ? 2 : 0).split'), ('try open(name, in:', 'try openEntry(name, in:'), ('private func open(_ name: String, in', 'private func openEntry(_ name: String, in'), ('        try write(file)\n', '        try body(file)\n'), ('        write: (Int32) throws -> Void,\n', '        write body: (Int32) throws -> Void,\n')],
+ 'VPhoneConfinedDirectory.swift': [('let n = readlink("/proc/self/fd/\\(descriptor)", &buffer, buffer.count - 1)\n            guard n >= 0 else', 'guard wp_fdpath(descriptor, &buffer, Int(MAXPATHLEN)) == 0 else'), ('            buffer[n] = 0\n            let bytes = buffer.prefix', '            let bytes = buffer.prefix'), ('guard absolutePath.hasPrefix("/"), !absolutePath', 'let drive = absolutePath.dropFirst().hasPrefix(":")\n        guard drive || absolutePath.hasPrefix("/"), !absolutePath'), ('VPhoneConfinedDirectory(root: "/")\n        for component in absolutePath.split', 'VPhoneConfinedDirectory(root: drive ? absolutePath.prefix(2) + "/" : "/")\n        for component in absolutePath.dropFirst(drive ? 2 : 0).split'), ('try open(name, in:', 'try openEntry(name, in:'), ('private func open(_ name: String, in', 'private func openEntry(_ name: String, in'), ('        try write(file)\n', '        try body(file)\n'), ('        write: (Int32) throws -> Void,\n', '        write body: (Int32) throws -> Void,\n')],
  'VPhoneFirmwareMatrix.swift': [('stdout.fileDescriptor', '1'), ('stderr.fileDescriptor', '2')],
  'VPhoneProcessRunner.swift': [('FileHandle.standardInput.fileDescriptor', 'Int32(0)'), ('let prevTTOU = signal(SIGTTOU, SIG_IGN)', ''), ('let prevTTIN = signal(SIGTTIN, SIG_IGN)', ''), ('signal(SIGTTOU, prevTTOU)', ''), ('signal(SIGTTIN, prevTTIN)', '')],
  'VPhoneManagedProcess.swift': [('kill(process.processIdentifier, SIGKILL)', 'process.terminate()')],

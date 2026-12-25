@@ -210,7 +210,7 @@ administrator rights were needed for it. The code is in
 - The disk from the second run went back into WSL for the step after the restore. The phone it gave was started on Windows: 444
   seconds to the end of the first start, all 258 apps there, 16 of 16 opened, no crash.
 
-What still needs Linux, by a look at the sources:
+What still needed Linux after this first trial, by a look at the sources (the third trial below did it all on Windows):
 
 | Part | What ties it to Linux |
 |---|---|
@@ -233,3 +233,33 @@ records of the volume, changes them in memory and writes the volume's trees and 
   The start log shows that iOS read the option. This phone was not taken through the step after the restore.
 
 Only volumes that are not sealed, not encrypted and not in use can be changed this way, and only this ramdisk was tried.
+
+### Third trial: a whole phone without WSL
+
+Still on 2026-12-24, vphone-cli was built for Windows and the remaining steps were put together. The code is in
+[experiments/I-vphone-cli-on-windows](https://github.com/atomsprout/vphone-windows/tree/main/experiments/I-vphone-cli-on-windows) and
+[experiments/J-phone-without-wsl](https://github.com/atomsprout/vphone-windows/tree/main/experiments/J-phone-without-wsl).
+
+- vphone-cli's firmware tooling, 99,000 lines of Swift, builds with Swift 6.4.4 for Windows. A layer of about a thousand lines gives the
+  Unix file calls their meaning, and about 30 of its files get small changes or a replacement.
+- It writes the same firmware: of 186 files, 184 were byte for byte those that the Linux build had written. The other two were the restore
+  ramdisk, which the Linux run had since given an option, and the manifest that holds its digest.
+- The step after the restore reaches the phone over SFTP from inside the program, in place of SSHFS. Its log names the same changes to iOS as
+  the Linux run's.
+- An iPhone 16 with iOS 27.0.1 and a new identity was made in one go from the two firmware files, in 15 min 12 s. In WSL that day the
+  same took about 18 minutes, and 5 more to copy the phone to Windows.
+
+| Step | Time on the test PC |
+|---|---|
+| Prepare the firmware | 13 s |
+| Patch it | 38 s |
+| Install iOS | 9 min 19 s |
+| Start the SSH ramdisk, copy the system images into the phone | 3 min 8 s |
+| Change the installed system | 1 min 36 s |
+| Finish | 16 s |
+
+Two phones were made this way, the first one step by step while the programs were being corrected. Both were started on
+Windows: first starts of 424 and 444 seconds, all 258 apps there, 16 of 16 opened on each, no crash.
+
+Not done: downloads and checks of the firmware and the other parts, going on after a stop, the maker's window, an installer with the Swift
+runtime and the other libraries. Not tried: an iPhone Duo or an iPad mini, another PC, a slow one, a PC without the development tools.

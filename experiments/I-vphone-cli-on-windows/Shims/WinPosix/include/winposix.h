@@ -50,3 +50,6 @@ void *wp_mmap_ro(int fd, size_t n, wp_off o);
 int wp_munmap(void *p, size_t n);
 void *wp_memmem(const void *h, size_t n, const void *s, size_t m);
 int wp_exepath(char *b, size_t n);
+// From now on the folder `local` is `guest` in the phone. VPHONE_SFTP: the command that connects to its sftp-server.
+int wp_mount(const char *local, const char *guest);
+int wp_unmount(const char *local);

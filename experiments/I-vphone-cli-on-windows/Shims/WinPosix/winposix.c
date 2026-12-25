@@ -10,11 +10,14 @@
 #include <string.h>
 #include <process.h>
 #include "winposix.h"
+#include "sftp.h"
 
 enum { CLOEXEC = 0x1000000, NOFOLLOW = 0x2000000, DIRECTORY = 0x4000000, NONBLOCK = 0x8000000 };
 enum { CWD = -2, NOLINK = 0x20, REMOVEDIR = 0x80 };
 #define VBASE 0x100000
 #define NDIR 4096
+#define RBASE 0x200000
+#define RF(fd) ((fd) >= RBASE)
 static struct vdir { int used; char *path; } dirs[NDIR];
 static struct modes { struct modes *next; uint64_t ino; wp_mode m; } *modes[1024];
 static SRWLOCK lk = SRWLOCK_INIT;
@@ -79,6 +82,48 @@ static int newdir(char *path) {
     return VBASE + i;
 }
 
+// ---- folders that stand for one in the phone (wp_mount)
+static struct { char local[2048], guest[512]; } mounts[8];
+static int nmounts;
+static char *clean(const char *p) {   // "C:/a/b", forward slashes, none at the end
+    char *o = _strdup(p[0] == '/' && p[1] && p[2] == ':' ? p + 1 : p);
+    for (char *c = o; *c; c++) if (*c == '\\') *c = '/';
+    size_t n = strlen(o);
+    while (n > 3 && o[n - 1] == '/') o[--n] = 0;
+    return o;
+}
+static char *guest(const char *p) {   // its path in the phone, or NULL
+    if (!nmounts) return NULL;
+    char *c = clean(p), *o = NULL;
+    for (int i = 0; i < nmounts && !o; i++) {
+        size_t n = strlen(mounts[i].local);
+        if (_strnicmp(c, mounts[i].local, n) || (c[n] && c[n] != '/')) continue;
+        o = malloc(strlen(mounts[i].guest) + strlen(c + n) + 1);
+        strcpy(o, mounts[i].guest); strcat(o, c + n);
+    }
+    free(c);
+    return o;
+}
+int wp_mount(const char *local, const char *g) {
+    const wchar_t *command = _wgetenv(L"VPHONE_SFTP");
+    if (!command) return fail(ENOENT);
+    char *l = wp_realpath(local, NULL);
+    if (!l || nmounts == 8) { free(l); return -1; }
+    if (sftp_start(command)) { free(l); return -1; }
+    strcpy(mounts[nmounts].guest, g); strcpy(mounts[nmounts].local, l); nmounts++;
+    free(l);
+    struct wp_st s;
+    if (sftp_stat(g, &s, 1) || (s.st_mode & 0170000) != 040000) { nmounts--; return -1; }
+    return 0;
+}
+
+int wp_unmount(const char *local) {
+    char *c = clean(local);
+    for (int i = 0; i < nmounts; i++) if (!_stricmp(c, mounts[i].local)) { mounts[i] = mounts[--nmounts]; free(c); return 0; }
+    free(c);
+    return fail(EINVAL);
+}
+
 // ---- metadata. Windows keeps no mode: what chmod set is remembered while the program runs.
 static void setmode_(uint64_t ino, wp_mode m) {
     AcquireSRWLockExclusive(&lk);
@@ -124,6 +169,8 @@ static HANDLE peek(const char *p, int nofollow) {
 }
 static int pstat(const char *p, struct wp_st *s, int nofollow) {
     if (!*p) return fail(ENOENT);
+    char *g = guest(p);
+    if (g) { int r = sftp_stat(g, s, !nofollow); free(g); return r; }
     HANDLE h = peek(p, nofollow);
     if (h == INVALID_HANDLE_VALUE) return werr();
     int r = hstat(h, s);
@@ -140,6 +187,7 @@ int wp_fstatat(int dir, const char *p, struct wp_st *s, int f) {
 int wp_fstat(int fd, struct wp_st *s) {
     struct vdir *d = vd(fd);
     if (d) return pstat(d->path, s, 0);
+    if (RF(fd)) return sftp_fstat(fd - RBASE, s);
     HANDLE h = (HANDLE)_get_osfhandle(fd);
     if (h == INVALID_HANDLE_VALUE) return fail(EBADF);
     if (GetFileType(h) != FILE_TYPE_DISK) { memset(s, 0, sizeof *s); s->st_mode = 010600; return 0; }
@@ -164,6 +212,12 @@ int wp_openat(int dir, const char *p, int f, wp_mode m) {
     }
     if (f & DIRECTORY) { free(q); return fail(there ? ENOTDIR : ENOENT); }
     int rw = f & 3;
+    char *g = guest(q);
+    if (g) {
+        int h = sftp_open(g, rw != _O_WRONLY, rw != _O_RDONLY, !!(f & _O_CREAT), !!(f & _O_EXCL), !!(f & _O_TRUNC), m);
+        free(g); free(q);
+        return h < 0 ? -1 : RBASE + h;
+    }
     DWORD acc = rw == _O_RDONLY ? GENERIC_READ : rw == _O_WRONLY ? GENERIC_WRITE | FILE_READ_ATTRIBUTES | DELETE : GENERIC_READ | GENERIC_WRITE | DELETE;
     DWORD how = f & _O_CREAT ? (f & _O_EXCL ? CREATE_NEW : f & _O_TRUNC ? CREATE_ALWAYS : OPEN_ALWAYS) : f & _O_TRUNC ? TRUNCATE_EXISTING : OPEN_EXISTING;
     wchar_t *w = wide(q);
@@ -178,6 +232,7 @@ int wp_openat(int dir, const char *p, int f, wp_mode m) {
 }
 int wp_close(int fd) {
     struct vdir *d = vd(fd);
+    if (RF(fd)) return sftp_close(fd - RBASE);
     if (!d) return _close(fd);
     AcquireSRWLockExclusive(&lk);
     free(d->path); d->used = 0;
@@ -185,9 +240,10 @@ int wp_close(int fd) {
     return 0;
 }
 int wp_dup(int fd) { struct vdir *d = vd(fd); return d ? newdir(_strdup(d->path)) : _dup(fd); }
-int64_t wp_read(int fd, void *b, size_t n) { if (vd(fd)) return fail(EISDIR); return _read(fd, b, n > 1 << 30 ? 1 << 30 : (unsigned)n); }
-int64_t wp_write(int fd, const void *b, size_t n) { return _write(fd, b, n > 1 << 30 ? 1 << 30 : (unsigned)n); }
+int64_t wp_read(int fd, void *b, size_t n) { if (vd(fd)) return fail(EISDIR); if (RF(fd)) return sftp_read(fd - RBASE, b, n); return _read(fd, b, n > 1 << 30 ? 1 << 30 : (unsigned)n); }
+int64_t wp_write(int fd, const void *b, size_t n) { if (RF(fd)) return sftp_write(fd - RBASE, b, n); return _write(fd, b, n > 1 << 30 ? 1 << 30 : (unsigned)n); }
 static int64_t at(int fd, void *b, size_t n, wp_off o, int wr) {
+    if (RF(fd)) { sftp_seek(fd - RBASE, o, 0); return wr ? sftp_write(fd - RBASE, b, n) : sftp_read(fd - RBASE, b, n); }
     HANDLE h = (HANDLE)_get_osfhandle(fd);
     if (h == INVALID_HANDLE_VALUE) return fail(EBADF);
     LARGE_INTEGER z = {0}, was;
@@ -207,6 +263,7 @@ static int64_t at(int fd, void *b, size_t n, wp_off o, int wr) {
 int64_t wp_pread(int fd, void *b, size_t n, wp_off o) { return at(fd, b, n, o, 0); }
 int64_t wp_pwrite(int fd, const void *b, size_t n, wp_off o) { return at(fd, (void *)b, n, o, 1); }
 wp_off wp_lseek(int fd, wp_off o, int w) {
+    if (RF(fd)) return w == 3 || w == 4 ? fail(EINVAL) : sftp_seek(fd - RBASE, o, w);
     if (w != 3 && w != 4) return _lseeki64(fd, o, w);
     // SEEK_DATA, SEEK_HOLE. What Windows still holds in memory may be reported as a hole: write it out first.
     HANDLE h = (HANDLE)_get_osfhandle(fd);
@@ -225,9 +282,11 @@ wp_off wp_lseek(int fd, wp_off o, int w) {
 }
 int wp_fsync(int fd) {
     if (vd(fd)) return 0;
+    if (RF(fd)) return sftp_fsync(fd - RBASE);
     return FlushFileBuffers((HANDLE)_get_osfhandle(fd)) || GetLastError() == ERROR_ACCESS_DENIED ? 0 : werr();
 }
 int wp_ftruncate(int fd, wp_off n) {
+    if (RF(fd)) return sftp_ftruncate(fd - RBASE, n);
     FILE_END_OF_FILE_INFO i;
     i.EndOfFile.QuadPart = n;
     return SetFileInformationByHandle((HANDLE)_get_osfhandle(fd), FileEndOfFileInfo, &i, sizeof i) ? 0 : werr();
@@ -260,18 +319,24 @@ int wp_munmap(void *p, size_t n) { (void)n; return UnmapViewOfFile(p) ? 0 : werr
 
 // ---- names in folders
 int wp_mkdirat(int dir, const char *p, wp_mode m) {
-    (void)m;
     char *q = join(dir, p);
     if (!q) return -1;
+    char *g = guest(q);
+    if (g) { int r = sftp_mkdir(g, m); free(g); free(q); return r; }
     wchar_t *w = wide(q);
-    free(q);
     BOOL ok = CreateDirectoryW(w, NULL);
     free(w);
-    return ok ? 0 : werr();
+    int r = ok ? 0 : werr();
+    struct wp_st s;
+    if (ok && !pstat(q, &s, 1)) setmode_(s.st_ino, m);
+    free(q);
+    return r;
 }
 int wp_unlinkat(int dir, const char *p, int f) {
     char *q = join(dir, p);
     if (!q) return -1;
+    char *g = guest(q);
+    if (g) { int r = sftp_remove(g, f & REMOVEDIR); free(g); free(q); return r; }
     wchar_t *w = wide(q);
     free(q);
     DWORD a = GetFileAttributesW(w);
@@ -290,6 +355,13 @@ int wp_unlinkat(int dir, const char *p, int f) {
 int wp_renameat(int d1, const char *a, int d2, const char *b, int exclusive) {
     char *x = join(d1, a), *y = join(d2, b);
     if (!x || !y) { free(x); free(y); return -1; }
+    char *gx = guest(x), *gy = guest(y);
+    if (gx || gy) {
+        struct wp_st t;
+        int r = !gx || !gy ? fail(EXDEV) : exclusive && !sftp_stat(gy, &t, 0) ? fail(EEXIST) : sftp_rename(gx, gy);
+        free(gx); free(gy); free(x); free(y);
+        return r;
+    }
     wchar_t *w = wide(x), *v = wide(y);
     free(x); free(y);
     int r = -1;
@@ -310,6 +382,8 @@ int wp_renameat(int d1, const char *a, int d2, const char *b, int exclusive) {
 }
 int wp_linkat(int d1, const char *a, int d2, const char *b) {
     char *x = join(d1, a), *y = join(d2, b);
+    char *gx = guest(x), *gy = guest(y);
+    if (gx || gy) { int r = gx && gy ? sftp_link(gx, gy) : fail(EXDEV); free(gx); free(gy); free(x); free(y); return r; }
     wchar_t *w = wide(x), *v = wide(y);
     free(x); free(y);
     BOOL ok = CreateHardLinkW(v, w, NULL);
@@ -319,6 +393,8 @@ int wp_linkat(int d1, const char *a, int d2, const char *b) {
 int wp_symlinkat(const char *to, int dir, const char *p) {
     char *q = join(dir, p);
     if (!q) return -1;
+    char *g = guest(q);
+    if (g) { int r = sftp_symlink(to, g); free(g); free(q); return r; }
     wchar_t *w = wide(q);
     free(q);
     int n = MultiByteToWideChar(CP_UTF8, 0, to, -1, NULL, 0);
@@ -331,12 +407,14 @@ int wp_symlinkat(const char *to, int dir, const char *p) {
 int64_t wp_readlinkat(int dir, const char *p, char *b, size_t n) {
     char *q = join(dir, p);
     if (!q) return -1;
+    char *g = guest(q);
+    if (g) { int64_t r = sftp_readlink(g, b, n); free(g); free(q); return r; }
     HANDLE h = peek(q, 1);
     free(q);
     if (h == INVALID_HANDLE_VALUE) return werr();
     char *r = malloc(MAXIMUM_REPARSE_DATA_BUFFER_SIZE);
-    DWORD g;
-    BOOL ok = DeviceIoControl(h, FSCTL_GET_REPARSE_POINT, NULL, 0, r, MAXIMUM_REPARSE_DATA_BUFFER_SIZE, &g, NULL);
+    DWORD got;
+    BOOL ok = DeviceIoControl(h, FSCTL_GET_REPARSE_POINT, NULL, 0, r, MAXIMUM_REPARSE_DATA_BUFFER_SIZE, &got, NULL);
     CloseHandle(h);
     if (!ok || *(ULONG *)r != IO_REPARSE_TAG_SYMLINK) { free(r); return fail(EINVAL); }
     USHORT *u = (USHORT *)(r + 8);
@@ -349,17 +427,25 @@ int64_t wp_readlinkat(int dir, const char *p, char *b, size_t n) {
     free(o); free(w); free(r);
     return (int64_t)l;
 }
-int wp_fchmod(int fd, wp_mode m) { struct wp_st s; if (wp_fstat(fd, &s)) return -1; setmode_(s.st_ino, m); return 0; }
-int wp_fchmodat(int dir, const char *p, wp_mode m) { struct wp_st s; if (wp_fstatat(dir, p, &s, 0)) return -1; setmode_(s.st_ino, m); return 0; }
-int wp_fchown(int fd, uint32_t u, uint32_t g) { struct wp_st s; (void)u; (void)g; return wp_fstat(fd, &s); }
-int wp_fchownat(int dir, const char *p, uint32_t u, uint32_t g) { struct wp_st s; (void)u; (void)g; return wp_fstatat(dir, p, &s, NOLINK); }
+int wp_fchmod(int fd, wp_mode m) { if (RF(fd)) return sftp_fchmod(fd - RBASE, m); struct vdir *d = vd(fd); if (d) return wp_fchmodat(CWD, d->path, m); struct wp_st s; if (wp_fstat(fd, &s)) return -1; setmode_(s.st_ino, m); return 0; }
+static int gattr(int dir, const char *p, int link, int own, uint32_t x, uint32_t y) {   // 1: not in the phone
+    char *q = join(dir, p), *g = q ? guest(q) : NULL;
+    int r = g ? sftp_setattr(g, link, own, x, y) : 1;
+    free(q); free(g);
+    return r;
+}
+int wp_fchmodat(int dir, const char *p, wp_mode m) { int k = gattr(dir, p, 0, 0, m, 0); if (k <= 0) return k; struct wp_st s; if (wp_fstatat(dir, p, &s, 0)) return -1; setmode_(s.st_ino, m); return 0; }
+int wp_fchown(int fd, uint32_t u, uint32_t g) { if (RF(fd)) return sftp_fchown(fd - RBASE, u, g); struct vdir *d = vd(fd); if (d) return wp_fchownat(CWD, d->path, u, g); struct wp_st s; return wp_fstat(fd, &s); }
+int wp_fchownat(int dir, const char *p, uint32_t u, uint32_t g) { struct wp_st s; if (wp_fstatat(dir, p, &s, NOLINK)) return -1; int k = gattr(dir, p, (s.st_mode & 0170000) == 0120000, 1, u, g); return k > 0 ? 0 : k; }
 
-struct wp_dir { int fd; wchar_t *pat; HANDLE h; WIN32_FIND_DATAW d; struct wp_dirent e; };
+struct wp_dir { char *names, *next; int fd; wchar_t *pat; HANDLE h; WIN32_FIND_DATAW d; struct wp_dirent e; };
 wp_dir *wp_fdopendir(int fd) {
     struct vdir *v = vd(fd);
     if (!v) { errno = ENOTDIR; return NULL; }
     wp_dir *d = calloc(1, sizeof *d);
     d->fd = fd; d->h = INVALID_HANDLE_VALUE;
+    char *g = guest(v->path);
+    if (g) { d->names = d->next = sftp_list(g); free(g); if (!d->names) { free(d); return NULL; } return d; }
     wchar_t *w = wide(v->path);
     d->pat = malloc((wcslen(w) + 3) * sizeof *w);
     wcscpy(d->pat, w); wcscat(d->pat, L"\\*");
@@ -367,8 +453,14 @@ wp_dir *wp_fdopendir(int fd) {
     return d;
 }
 wp_dir *wp_opendir(const char *p) { int fd = wp_openat(CWD, p, DIRECTORY, 0); return fd < 0 ? NULL : wp_fdopendir(fd); }
-void wp_rewinddir(wp_dir *d) { if (d->h != INVALID_HANDLE_VALUE) FindClose(d->h); d->h = INVALID_HANDLE_VALUE; }
+void wp_rewinddir(wp_dir *d) { if (d->names) { d->next = d->names; return; } if (d->h != INVALID_HANDLE_VALUE) FindClose(d->h); d->h = INVALID_HANDLE_VALUE; }
 struct wp_dirent *wp_readdir(wp_dir *d) {
+    if (d->names) {
+        if (!*d->next) return NULL;
+        strncpy(d->e.d_name, d->next, 1023); d->next += strlen(d->next) + 1;
+        d->e.d_namlen = (uint16_t)strlen(d->e.d_name); d->e.d_type = 0; d->e.d_ino = 1;
+        return &d->e;
+    }
     if (d->h == INVALID_HANDLE_VALUE) {
         d->h = FindFirstFileW(d->pat, &d->d);
         if (d->h == INVALID_HANDLE_VALUE) return NULL;
@@ -381,9 +473,11 @@ struct wp_dirent *wp_readdir(wp_dir *d) {
     d->e.d_ino = 1;
     return &d->e;
 }
-int wp_closedir(wp_dir *d) { wp_rewinddir(d); wp_close(d->fd); free(d->pat); free(d); return 0; }
+int wp_closedir(wp_dir *d) { wp_rewinddir(d); wp_close(d->fd); free(d->pat); free(d->names); free(d); return 0; }
 
 int wp_statfs(const char *p, struct wp_fs *s) {
+    char *g = guest(p);
+    if (g) { free(g); s->f_bsize = 4096; s->f_blocks = s->f_bfree = s->f_bavail = 1 << 24; s->f_type = 1; return 0; }
     wchar_t *w = wide(p);
     ULARGE_INTEGER a, t, f;
     BOOL ok = GetDiskFreeSpaceExW(w, &a, &t, &f);
@@ -402,6 +496,7 @@ static char *final(HANDLE h) {
 }
 int wp_fdpath(int fd, char *b, size_t n) {
     struct vdir *d = vd(fd);
+    if (RF(fd)) return fail(ENOTSUP);
     char *o = d ? _strdup(d->path) : final((HANDLE)_get_osfhandle(fd));
     if (!o) return -1;
     if (strlen(o) >= n) { free(o); return fail(ERANGE); }
@@ -416,6 +511,8 @@ int wp_fstatfs(int fd, struct wp_fs *s) {
     return wp_statfs(p, s);
 }
 char *wp_realpath(const char *p, char *out) {
+    char *g = guest(p);
+    if (g) { free(g); char *c = clean(p); if (!out) return c; strcpy(out, c); free(c); return out; }
     HANDLE h = peek(p, 0);
     if (h == INVALID_HANDLE_VALUE) { werr(); return NULL; }
     char *o = final(h);
