@@ -25,8 +25,7 @@ The Start menu has a **vphone-windows** folder:
 ## First start
 
 Read [Why there is no ready-made phone](why-no-phone-image.md), then [Make a phone folder](phone-folder.md). The first-start page offers **Make an iPhone 16**, **Make an iPhone Duo**, **Make an iPad mini**, **Choose phone folder...** and
-**Open an exported phone...**. The maker creates its own `vphone-make` Ubuntu
-environment and uses prebuilt tools; your own distributions need no setup.
+**Open an exported phone...**. Nothing else has to be installed to make a phone.
 See [Move to another PC](move-to-another-pc.md) for moving your own phone.
 
 Choose the folder containing `Disk.img` directly, together with `nvram.bin`, `ecid` and `config.plist`. The app remembers it. You can add more phones later; see [Daily use](daily-use.md#shut-down-and-change-phones). Follow [First start](first-start.md) for checks and boot behavior.
@@ -37,7 +36,7 @@ Packaging also produces a self-contained `dist/vphone-windows` folder with QEMU,
 
 ## Update
 
-Shut down with **Phone > Shut down** before updating. Download the newer setup executable and install it into the same directory. The installer reuses the recorded installation directory. Its install section clears the old `bin`, `share`, `licenses` and `docs` directories before copying the new package.
+Shut down with **Phone > Shut down** before updating. Download the newer setup executable and install it into the same directory. The installer reuses the recorded installation directory. Its install section clears the old `bin`, `share`, `licenses`, `docs` and `maker` directories before copying the new package.
 
 Keep your phone folder separate from the installed emulator. Updating the emulator does not make a new phone. **Help > Check for updates** checks GitHub's public release list; download and run the installer yourself.
 
@@ -47,13 +46,13 @@ What an update does and does not touch:
 |---|---|
 | The app (emulator, launcher, menus) | Replaced by the installer. No uninstall first. |
 | Your phone folder | Not touched. iOS, installed apps and data stay; the phone is not made again. Start it as before. |
-| The maker's tools in WSL | Only used when a phone is made. When a release brings new ones, the maker downloads them the next time it runs. |
+| The maker's downloads (`vphone-make-files`) | Kept, and used again when a phone is made. |
 | The list of phones the app remembers | Kept. |
 
 There is no automatic update: the app only says that a newer version exists. A phone made with an older version starts with a newer app; on 2026-12-10 an iPhone 16 made with 0.5.11 was started with 0.5.15 on the test machine and reached the Home Screen. Going back to an older app with the same phone folder was not tested.
 
 ## Uninstall
 
-Shut down the phone, then use the **Uninstall** Start-menu shortcut or the Windows installed-app entry. The uninstaller removes installed files, shortcuts and the remembered list of phones. It leaves your separate phone folder alone. Keep that folder if you want to use the phone again. The maker's `vphone-make`
-environment is separate too; use its removal checkbox or `-RemoveDistro` after
-a successful maker run to remove it. See [Make a phone folder](phone-folder.md).
+Shut down the phone, then use the **Uninstall** Start-menu shortcut or the Windows installed-app entry. The uninstaller removes installed files, shortcuts and the remembered list of phones. It leaves your separate phone folder alone. Keep that folder if you want to use the phone again. The
+downloads the maker kept, in `vphone-make-files` beside the phone's folder, stay too; delete that folder yourself. If you
+made a phone in WSL, its environment `vphone-make` is removed with `wsl --unregister vphone-make`. See [Make a phone folder](phone-folder.md).

@@ -66,5 +66,5 @@ When the phone works, you can delete the ZIP.
 
 ## No phone to move?
 
-Make one on the new PC with **Make an iPhone 16**, **Make an iPhone Duo** or **Make an iPad mini** on the first page. That needs WSL2, 150 GB free and about an hour on a PC like the test PC;
+Make one on the new PC with **Make an iPhone 16**, **Make an iPhone Duo** or **Make an iPad mini** on the first page. That needs about 75 GiB free and about 40 minutes on a PC like the test PC, with the downloads;
 see [Make a phone folder](phone-folder.md).

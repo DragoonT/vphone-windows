@@ -4,30 +4,103 @@ title: Make a phone folder
 
 Read [Why there is no ready-made phone](why-no-phone-image.md) before starting.
 
-This is done in WSL2 with
-[vphone-linux](https://github.com/atomsprout/vphone-windows/tree/main/vphone-linux), kept in this project's `vphone-linux` folder, which restores Apple's firmware
-onto a disk image and patches it to boot in the emulator.
+Since 0.6.0 this happens on Windows alone. The app downloads Apple's firmware, installs iOS from it on a disk
+image in the emulator, and changes it so that it runs there. WSL, Ubuntu or developer tools are not needed.
+The way in WSL that 0.5.71 and before used is still there; see [Make it in WSL](#make-it-in-wsl).
 
 ## How long it takes
 
 From an installed app to a usable phone, on the test PC (i9-14900F, NVMe drive, about 13 MB/s from Apple's
-servers), with 0.5.67's tools:
+servers), with 0.6.0:
 
-| | iPhone 16 | iPhone Duo |
-|---|---|---|
-| Make the WSL environment, get the tools | about 3 min | about 3 min |
-| Download the firmware, 13.5 GB | 17 min | 17 min |
-| Prepare it, install iOS and set it up | 19 min | 22 min |
-| Copy the phone to Windows | 4 min | 5 min |
-| First start | 7 min | 8 min |
-| **Together** | **about 50 min** | **about 55 min** |
+| | iPhone 16 | iPhone Duo | iPad mini |
+|---|---|---|---|
+| Download the firmware, about 13.5 GB | 17 min | 17 min | 16 min |
+| Prepare it, install iOS and set it up | 15 minutes | 19 minutes | 15 minutes |
+| First start | 8 minutes | 8 minutes | 8 minutes |
+| **Together** | **about 40 min** | **about 45 min** | **about 40 min** |
 
-Added up from runs of 2026-12-07 (the environment), 2026-12-23 and 2026-12-24; no single run was timed from
-end to end. Installing WSL2 itself, with its restart, is not in it. The download depends on your connection:
-13.5 GB take about 18 minutes at 100 Mbit/s and 36 at 50. A slower processor or drive
-takes longer; no other PC was timed with these tools. The iPad mini was not timed with them either.
+The rows below the download are one run each on 2026-12-24 and 25; the first start counts until the setup assistant is skipped. The download depends on your connection:
+13.5 GB take about 18 minutes at 100 Mbit/s and 36 at 50. A slower processor or drive takes longer; no other
+PC was timed.
 
 ## Use the button
+
+Open the app and click **Make an iPhone 16**, **Make an iPhone Duo** or **Make an iPad mini** (see
+[which phone](#which-phone)). The **Make a phone folder** window opens and starts at once in the
+default folder, unless its check of the PC names a problem; then it waits, and you can choose
+another folder and click **Start**. If you already have a phone, use **Make a phone...** under
+**Phones** in the Start menu: there you choose the phone and an empty folder and click **Start** yourself.
+The default folder is `%LOCALAPPDATA%\vphone-windows\phone`, or `iphone-duo` or `ipad-mini` there. When the phone is
+made, the app selects it and starts it.
+
+What it needs while it works:
+
+- **Free space:** 60 GiB on the drive of the phone's folder and about 14 GiB for the downloads, which go into the folder
+  `vphone-make-files` beside it. On the test PC the folder of an unfinished iPhone Duo held 55 GB. The finished phone uses about 20 GB at first and can grow to 64.
+- **Memory:** 10 GB that Windows can still give out, 8 of them for the phone being made. Shut down a running phone first.
+- **The internet**, for these files, each checked against a known SHA-256:
+
+| File | Size | From |
+|---|---|---|
+| The phone's firmware | 11.8 to 12.7 GB | Apple |
+| cloudOS 26.4, for the graphics driver and the boot files of Apple's virtual phone | 1.2 GB | Apple |
+| vphone-cli 2.17.1 and 2.20.0, for the open boot ROMs and the parts that go inside the phone | 91 MB | GitHub (Lakr233/vphone-cli) |
+| `ssh.tar.gz`, the tools of the helper system that changes iOS | 12 MB | GitHub (verygenericname/sshtars) |
+
+If this PC cannot reach one of them, the maker names the address and where to put the file.
+
+Before a creation starts, the box at the bottom says what this PC is, one line each for the
+processor, memory, graphics card, free space and the Windows system drive, marked **OK**,
+**Note** or **Problem**. The system drive's line asks for 20 GiB free there even when the phone is
+on another drive, because Windows' paging file is there by default; 20 is a
+round figure, not a measurement. It is
+information: the maker has its own rules and stops with a reason where it must.
+
+While it works, the box lists the creation's parts: **Done** with the time each took, **Now** with
+the minutes so far and the test machine's time for that part, and the parts to come with the test
+machine's time. **Show log** puts the maker's log in the box, and **Show steps** brings the list back. The line above says about
+how long is left, for example **Part 6 of 8: Install iOS. 5 min so far. About 15 min left on a PC like the test PC.**
+That is the test machine's time for the parts to come. It is not fitted to your PC; a part that runs a quarter over says
+**This part is taking longer than on the test PC**. The download is not in the estimate.
+
+**Cancel** stops the work; start again with the same folder to go on. The app remembers a creation that did not finish:
+the next time it opens, the first page offers **Continue making it**. Downloads go on where they stopped, and finished
+parts are kept, with one exception: when **Set iOS up** was cut short, iOS is installed again on a blank disk first,
+because that part changes the disk. The unfinished phone is in the folder `.make` inside the one you chose.
+
+**Delete the downloaded firmware afterwards** removes the downloads when the phone is made. Without it they stay for the
+next phone. You can also delete the folder `vphone-make-files` yourself at any time no phone is being made.
+
+The phone folder's path can be at most 110 characters long.
+
+What the maker checked and changed is told in [How it works](../how-it-works.md#phone-folder-creation).
+
+## Which phone
+
+| | iPhone 16 | iPhone Duo | iPad mini |
+|---|---|---|---|
+| Apple's model | iPhone17,3 | iPhone19,4 | iPad16,1 (A17 Pro) |
+| iOS | 27.0.1 (24A446) | 27.1 (24A94425) | iPadOS 27.0.1 (24A446) |
+| Picture | 860 x 1864 (2x) | 1398 x 2034 (3x) | 1488 x 2266 (2x) |
+| Firmware from Apple | 12.3 GB | 12.7 GB | 11.8 GB |
+| State | What this project is tested with | Start, touch, folding and apps tested | 46 of 49 apps drew their screen (2026-12-11, one made with older tools) |
+| Time to make it, without downloads (test machine, 0.6.0) | 15 minutes | 19 minutes | 15 minutes |
+| Speed | See [benchmarks](../benchmarks.md) | Slower, above all in the first five minutes after a start | Not measured |
+
+Using the iPad mini by hand in the window (mouse, the Rotate items, landscape apps) was not checked.
+
+All three run on the same virtual hardware; the choice decides which iOS is installed and the screen. A
+phone cannot be turned into another one later, but you can make all of them. Each further one reuses the
+downloads they share. A second phone of the same model is made faster by
+[copying the first](daily-use.md#a-second-phone-from-one-you-have). The iPhone Duo stays at 3x: at 2x its Home Screen
+mishandles touch.
+
+## Make it in WSL
+
+This is how the app made phones up to 0.5.71. It takes longer and needs more space, and it is kept in case the other way
+does not work on your PC. Tick **Make it in WSL instead** in the **Make a phone folder** window, or use `-Wsl` with
+`vphone-make.ps1`.
 
 Install WSL2 if it is missing. In an administrator PowerShell, run:
 
@@ -35,15 +108,9 @@ Install WSL2 if it is missing. In an administrator PowerShell, run:
 wsl --install --no-distribution
 ```
 
-Restart Windows. Open the app and click **Make an iPhone 16**, **Make an iPhone Duo** or **Make an iPad mini** (see
-[which phone](#which-phone)). The **Make a phone folder** window opens and starts at once in the
-default destination, unless its check of the PC names a problem; then it waits, and you can choose
-another folder and click **Start**. If you already have a phone, use **Make a phone...** under
-**Phones** in the Start menu: there you choose the phone and an empty Windows destination and click
-**Start** yourself. The maker creates its own Ubuntu
+Restart Windows, open the window, tick the box and click **Start**. The maker creates its own Ubuntu
 26.04 environment named `vphone-make`; you do not need to set up Ubuntu yourself.
 It does not install packages into or remove your own Linux distributions.
-The default destination is `%LOCALAPPDATA%\vphone-windows\phone`, or `iphone-duo` there for an iPhone Duo.
 
 The default path uses a prebuilt tools archive for Ubuntu 26.04 x86-64. Nothing
 is compiled when a matching APFS module is included. The archive includes modules
@@ -65,41 +132,16 @@ environment on another drive; each drive then needs its own allowance.
 Firmware downloads total about 13.5 GB, plus Ubuntu and tools. The disk has a
 64 GB logical size; sparse storage uses space for its written blocks.
 
-Before a creation starts, the box at the bottom says what this PC is, one line each for the
-processor, memory, graphics card, free space, the Windows system drive and WSL, marked **OK**,
-**Note** or **Problem**. The system drive's line asks for 20 GiB free there even when the phone is
-on another drive, because Windows' paging file and WSL's swap file are there by default; 20 is a
-round figure, not a measurement. It is
-information: the maker has its own rules and stops with a reason where it must. The same lines go
-into the maker's log (`PROGRESS PC: ...`), so a report has them.
-
-While it works, the box lists the creation's parts: **Done** with the time each took, **Now** with
-the minutes so far and the test machine's time for that part, and the parts to come with the test
-machine's time. A bar above it shows the share of the estimated time that is behind; it does not
-move during the preparing steps and the download, which have no estimate. **Show log** puts the
-maker's log in the box, and **Show steps** brings the list back. The line above the box says where it is and about how long is left, for example
-**Step 5 of 6, part 7 of 9: Install iOS. 5 min so far. About 20 min left on a PC like the test
-PC.** The nine parts are the ones the log names: checking the tools, laying out the folder, the
-firmware download, the graphics driver, unpacking, changing the boot files, installing iOS, setting
-iOS up, and the copy to Windows. The time left is the test machine's time for the parts to come
-(iPhone 16, one creation on 2026-12-23 with the tools of 0.5.66: installing 12 minutes, setting up 5; an
-iPhone Duo on 2026-12-24 with those of 0.5.67: 13 and 8). It is not fitted to your PC, so on a slower PC
-the real time is longer; a part that runs a quarter over says **This part is taking longer than on
-the test PC**. The firmware download is not in the estimate.
-
-**Cancel** stops the work; start again with the same
-destination to resume completed steps. The app remembers a creation that did not finish (stopped,
-failed, or cut short by a restart of Windows): the next time it opens, the first page says so and
-offers **Continue making it**, and the creation window opens with that phone and folder. What was
-downloaded and the steps that finished are kept. Checked on the test machine by ending the maker
-and WSL in the middle of a creation, not by restarting Windows. After copying and checking, the app
-selects and remembers the phone folder. The first boot happens on Windows.
-
 Select **Remove the build environment afterwards (frees about 60 GB)** to remove
 `vphone-make` after a successful copy. The command-line equivalent is
 `-RemoveDistro`. Without it, the environment and its downloads remain for reuse.
 Removal deletes that environment's tools, firmware cache and working phone;
 the Windows phone copy remains. Removal is not performed after a failed run.
+
+### How long it took
+
+With 0.5.67's tools an iPhone 16 took about 50 minutes on the test PC and an iPhone Duo about 55, with the downloads, the
+copy to Windows and the first start.
 
 Without the downloads, the same PC needed for an iPhone 16: 62 minutes with 0.5.11, 56 with 0.5.64, 33 with 0.5.65,
 22 to 23 since 0.5.66. An iPhone Duo: 3 h 58 min with 0.5.3, 1 h 28 min with 0.5.11, 48 minutes with 0.5.66, 28 since
@@ -132,29 +174,7 @@ the maker stops this project's leftover `usbip-autoattach.sh` and
 `usbmuxd-32k` helpers in all running distributions. Other distribution contents
 are left alone by the default path; these shared USB helpers are the exception.
 
-## Which phone
-
-| | iPhone 16 | iPhone Duo | iPad mini |
-|---|---|---|---|
-| Apple's model | iPhone17,3 | iPhone19,4 | iPad16,1 (A17 Pro) |
-| iOS | 27.0.1 (24A446) | 27.1 (24A94425) | iPadOS 27.0.1 (24A446) |
-| Picture | 860 x 1864 (2x) | 1398 x 2034 (3x) | 1488 x 2266 (2x) |
-| Firmware from Apple | 12.3 GB | 12.7 GB | 11.8 GB |
-| State | What this project is tested with | Start, touch, folding and apps tested | 46 of 49 apps drew their screen; not made with the current tools |
-| Time to make it, without downloads (test machine) | 23 min (0.5.67) | 28 min (0.5.67) | Not measured with these tools |
-| Speed | See [benchmarks](../benchmarks.md) | Slower, above all in the first five minutes after a start | Not measured |
-
-The iPad mini was last made on 2026-12-11, with older tools: 18 minutes to install and 29 minutes to set up, without
-the downloads, and its first try stopped making progress in the setting-up part and was started again. From 0.5.22 it has a button on the first page like the other two. Using it by hand in the window (mouse, the Rotate items, landscape apps) was
-not checked.
-
-All three run on the same virtual hardware; the choice decides which iOS is installed and the screen. A
-phone cannot be turned into another one later, but you can make all of them. Each further one reuses the
-build environment, the tools and the cloudOS download, and needs 60 GiB more in the environment and
-70 GiB at its destination while it is made. The iPhone Duo stays at 3x: at 2x its Home Screen
-mishandles touch.
-
-## A phone that was made before
+### A phone that was made before
 
 The build environment keeps each phone it has made. If you start the maker again for the same model
 and the environment still has a finished one, it does not make a new phone: it copies the one it has,
@@ -162,19 +182,19 @@ which takes a few minutes. From 0.5.12 the window says so when it is done, with 
 was made: **A phone of this model was made here on DATE; it is copied, not made again.** To get a new
 one instead, choose a new empty folder and tick **Install iOS again**.
 
-## Install iOS again
+### Install iOS again
 
 **Install iOS again** repeats only the part after the firmware was prepared, on a blank disk. Use it when
 a phone made here [stops in recovery mode](troubleshooting.md#recovery-mode). It needs the build
 environment of the first run and a new empty folder. The command-line equivalent is `-Reinstall`.
 With 0.5.3 this took about 1 h 40 min for an iPhone 16 on the test machine; it was not timed since.
 
-## Manual steps
+### Manual steps
 
 This alternative builds tools in a distribution you manage. There are three stages: install WSL2, run `setup.sh` (builds the tools), run `create-vm.sh`
 (downloads the firmware and builds the phone).
 
-### 1. Install WSL2 with Ubuntu
+#### 1. Install WSL2 with Ubuntu
 
 In an administrator PowerShell, install Ubuntu 25.04 or later (24.04 is too old), then restart:
 
@@ -199,7 +219,7 @@ df -h ~
 You need about 100 GiB free. Keep everything in the Linux home directory (`~`), not under
 `/mnt/c`: building on a Windows drive from WSL is many times slower.
 
-### 2. Build the tools: `setup.sh`
+#### 2. Build the tools: `setup.sh`
 
 ```bash
 git clone --depth 1 https://github.com/atomsprout/vphone-windows.git ~/vphone-windows-src
@@ -237,7 +257,7 @@ This happens with the original vphone-linux on recent WSL kernels, at
 [Troubleshooting](troubleshooting.md#setupsh-stops-with-no-targets-specified-and-no-makefile-found).
 :::
 
-### 3. Build the phone: `create-vm.sh`
+#### 3. Build the phone: `create-vm.sh`
 
 ```bash
 ./setup/create-vm.sh --device iPhone17,3 --ios 27.0.1 --scale 2 --name ios27 --no-first-boot
@@ -265,7 +285,7 @@ see exactly what is downloaded:
 There is no ready-made phone folder to download: it would contain Apple's iOS, which this
 project may not redistribute.
 
-## Copy the phone folder to Windows
+### Copy the phone folder to Windows
 
 With `--no-first-boot`, creation leaves the phone stopped. If you started it manually in
 WSL2, stop it before copying (see the vphone-linux README). Copy to a Windows drive, for example:
@@ -288,4 +308,4 @@ The manual copy above does not run this check.
 
 ## Open the phone
 
-Open **vphone-windows** and choose the Windows folder with `Disk.img` directly inside. The button selects it automatically when finished. See [First start](first-start.md) and [Daily use](daily-use.md).
+Open **vphone-windows** and choose the Windows folder with `Disk.img` directly inside. The maker selects it by itself when it is done. See [First start](first-start.md) and [Daily use](daily-use.md).

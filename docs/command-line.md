@@ -358,19 +358,22 @@ python tools\crash-report.py qemu.err.log
 
 ## vphone-make.ps1
 
-From a source checkout:
+In the install folder (`%LOCALAPPDATA%\Programs\vphone-windows`), which has the programs it needs:
 
 ```powershell
-.\app\vphone-make.ps1 -Destination FOLDER -RemoveDistro
+.\vphone-make.ps1 -Destination FOLDER
 ```
 
 | Option | Purpose |
 |---|---|
 | `-Destination FOLDER` | Empty Windows phone folder; default `%LOCALAPPDATA%\vphone-windows\phone` |
 | `-Device MODEL` | `iPhone17,3` (iPhone 16, the default), `iPhone19,4` (iPhone Duo) or `iPad16,1` (iPad mini) |
+| `-Files FOLDER` | Where the downloads are kept (from 0.6.0); default `vphone-make-files` beside the destination |
+| `-RemoveFiles` | Delete the downloads when the phone is made (from 0.6.0) |
+| `-Wsl` | Make it [in WSL](guide/phone-folder.md#make-it-in-wsl), the way before 0.6.0. The options below that only mean something there, from `-Reinstall` on except `-Smp` and `-Log`, imply it |
 | `-Reinstall` | Install iOS again on a blank disk from firmware that is already prepared; needs an empty destination |
 | `-Smp N` | CPUs of the phone while it is made, 2 to 8. Without it: eight, or fewer when the PC has fewer performance cores or WSL fewer processors (from 0.5.14) |
-| `-QuietMinutes N` | Minutes without a new log line after which the status says the step is quiet; default 45 |
+| `-QuietMinutes N` | In WSL: minutes without a new log line after which the status says the step is quiet; default 45 |
 | `-Log FILE` | Progress log; default `%LOCALAPPDATA%\vphone-windows\make.log` |
 | `-WslFolder FOLDER` | Location of the new `vphone-make` environment; default `vphone-make-wsl` beside the destination |
 | `-Tools FILE` | Local prebuilt tools archive; logs its SHA256 without enforcing published metadata |
@@ -378,12 +381,11 @@ From a source checkout:
 | `-Distro NAME` | Explicitly use an existing Ubuntu 25.04+ WSL2 distribution; otherwise create/reuse `vphone-make` |
 | `-RemoveDistro` | Remove only the maker's own environment after successful copying; ignored with `-Distro` |
 
-`VPHONE_RESTORE_TIMEOUT_SCALE=N` in the environment (a whole number from 1 to 100; from 0.5.51) makes the part that gets the graphics driver wait N times as long as a real
+`VPHONE_RESTORE_TIMEOUT_SCALE=N` in the environment (a whole number from 1 to 100; from 0.5.51) makes the restore tools wait N times as long as a real
 device needs for the phone to come back at each boot stage, instead of 10 times. It is for slow
-PCs where that part stops with "Device did not reconnect in DFU or recovery mode". From 0.5.52,
-with its WSL tools archive, every other restore in the creation waits as long too.
+PCs where making a phone stops with "Device did not reconnect in DFU or recovery mode".
 
-The prebuilt path requires Ubuntu 26.04 x86-64. Other supported environments
+In WSL, the prebuilt path requires Ubuntu 26.04 x86-64. Other supported environments
 compile tools. See [Make a phone folder](guide/phone-folder.md) for disk space,
 kernel modules and shared USB helpers.
 

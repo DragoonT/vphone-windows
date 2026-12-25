@@ -13,8 +13,9 @@ builds `qemu-system-aarch64.exe`. `app/` holds the PowerShell launcher and windo
 which need no build. `installer/build.ps1` collects the executable, its DLLs,
 firmware files and scripts and makes the installer.
 
-Building does not give you a phone image. Make that once in WSL2 using the
-[phone-folder guide](guide/phone-folder.md).
+Building the emulator does not give you a phone. The installed app makes one
+([phone-folder guide](guide/phone-folder.md)); the programs it uses for that are built on their own, see
+[Step 5](#step-5-make-the-installer).
 
 ## Requirements
 
@@ -185,10 +186,18 @@ build or custom output, select the executable explicitly, for example:
 .\app\vphone.cmd -VM "C:\vphone\ios27" -Qemu ".\_work\out\qemu-debug\qemu-system-aarch64.exe"
 ```
 
-If you do not have a phone folder yet, follow the
-[WSL2 phone-folder guide](guide/phone-folder.md) first.
+If you do not have a phone folder yet, make one with the installed app
+([phone-folder guide](guide/phone-folder.md)).
 
 ## Step 5: Make the installer
+
+The installer holds the programs that make a phone, so build those first, in MSYS2 CLANG64. They need more tools (Swift for
+Windows among them) and the sources of a release's `vphone-maker-<version>-source.tar.gz`;
+[maker/README.md](https://github.com/atomsprout/vphone-windows/blob/main/maker/README.md) says which and where.
+
+```bash
+bash maker/build.sh
+```
 
 In **Windows PowerShell** at the repository root:
 

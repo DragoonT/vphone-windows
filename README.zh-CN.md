@@ -17,7 +17,7 @@
   <sub>上:iPhone 16;下:iPhone Duo,折叠和展开。<a href="https://atomsprout.com/vphone-windows/">网站上有更多截图</a>。</sub>
 </p>
 
-> **状态:0.5.71 (2026-12-24)。** iPhone 16、iPhone Duo 和 iPad mini 都能在窗口里启动和使用;滚动流畅,打开应用要几秒。模拟器有安装包,手机要自己做:在测试机上连下载约 50 分钟。只在一台装 NVIDIA 显卡的电脑上开发和测试。使用前请先看[能做什么](#能做什么)和[已知限制](#已知限制)。
+> **状态:0.6.0 (2026-12-25)。** iPhone 16、iPhone Duo 和 iPad mini 都能在窗口里启动和使用;滚动流畅,打开应用要几秒。模拟器有安装包,手机要自己做,点一下按钮即可:在测试机上连下载约 40 分钟。从 0.6.0 起不需要安装别的东西,也不需要 WSL。只在一台装 NVIDIA 显卡的电脑上开发和测试。使用前请先看[能做什么](#能做什么)和[已知限制](#已知限制)。
 
 ## 这是什么
 
@@ -28,7 +28,7 @@ vphone-windows 是 [vphone-linux](https://github.com/YahiaAngelo/vphone-linux) �
 | CPU | QEMU 的 TCG 把 arm64 指令翻译成 x86-64 执行(`qemu-vphone` 分叉) | 用 MSYS2/Clang 原生构建;客户机内存改成可共享的内存段;在大小核 CPU 上自动选性能核 |
 | 显卡 | `apple-gfx` 设备 → reims-vgpu → metal2vulkan → Windows 的 Vulkan 驱动 | 给两个库加 Windows 支持(内存视图、Win32 窗口表面、线程、时钟) |
 | 窗口和输入 | 图形库打开的 SDL3 窗口;USB 触摸和键盘 | 启动器、QMP 辅助脚本 |
-| 虚拟机镜像 | vphone-linux 的 `create-vm.sh`(固件恢复和修补) | 仍在 WSL2 里制作,做好后拷到 Windows |
+| 虚拟机镜像 | `maker/`(固件恢复和修补),步骤来自 vphone-linux 的 `create-vm.sh` | 在 Windows 上编译的 vphone-cli 和 idevicerestore,自己写的 USB 主机端和 APFS 写入程序 |
 
 本项目与 vphone-cli、vphone-linux 没有隶属关系,名字相近是因为目标相同。
 
@@ -84,7 +84,7 @@ Metal 应用在已测试的范围内可以工作,包括通过 MoltenVK 使用 Me
 - **相机能打开,但没有画面。** 还没有给它送图像。
 - **开机后头几分钟偏慢。** iOS 的后台服务会占用好几个核,这段时间帧率大约低三分之一。
 - **新镜像里定位服务是关的。** 手机没有 GPS。**Phone > Set location...**(设置位置)会打开定位服务并设一个位置;**Phone > Use this PC's location** 会设成 Windows 给这台电脑的位置。之后天气会弹一次授权。
-- **安装包里没有手机镜像。** 里面是模拟器,不含 iOS。做手机需要 WSL2、150 GiB 空间,在测试机上约 50 分钟,电脑或网络慢会更久([时间花在哪里](docs/guide/phone-folder.md#how-long-it-takes),英文)。
+- **安装包里没有手机镜像。** 里面是模拟器,不含 iOS。做手机要下载 13.5 GB、需要约 75 GiB 空间,在测试机上约 40 分钟,电脑或网络慢会更久([时间花在哪里](docs/guide/phone-folder.md#how-long-it-takes),英文)。
 - **我们只在一台装 NVIDIA 显卡的电脑上测过。** AMD 和 Intel 显卡的情况只来自用户报告,见 [FAQ](docs/guide/faq.md#does-it-work-on-amd-or-intel-gpus)(英文)。没有 AVX 的处理器(2011 年以前)从 0.5.70 起可用,但这里只做过模拟测试([issue 58](https://github.com/atomsprout/vphone-windows/issues/58))。
 - **有一位用户的 Microsoft Defender 把安装包当成 `Trojan:Win32/Wacatac.B!ml` 删掉了**([issue 64](https://github.com/atomsprout/vphone-windows/issues/64)),见[排错](docs/guide/troubleshooting.md#defender-removes-the-installer)(英文)。
 - **窗口由一个辅助进程绘制。** 如果这个辅助进程被强行关掉,画面会消失,但 iOS 还在运行。这时 `vphone.cmd -Stop` 仍然可以正常关机。
@@ -106,42 +106,25 @@ Metal 应用在已测试的范围内可以工作,包括通过 MoltenVK 使用 Me
 
 分两部分:程序本身,是一个普通安装包;还有一个装着 iOS 的**手机目录**,需要你自己做一次。程序不会让你选固件文件,你也不用手动挑固件:制作手机目录的脚本会自己从 Apple 下载对应的固件。
 
-**需要:** Windows 10/11 x64;支持 Vulkan 和 `VK_EXT_external_memory_host` 的显卡(只在 NVIDIA 上测过);内存至少 16 GB;WSL2。使用制作手机目录按钮时，同一磁盘需预留 150 GiB 空间（WSL 环境 80 GiB，Windows 手机目录 70 GiB）。Windows 10 尚未验证。
+**需要:** Windows 10/11 x64;支持 Vulkan 和 `VK_EXT_external_memory_host` 的显卡(只在 NVIDIA 上测过);内存至少 16 GB;制作手机时约需 75 GiB 空间（手机 60 GiB，下载 14 GiB）。Windows 10 尚未验证。
 
 **1. 安装程序。** 从[发布页](https://github.com/atomsprout/vphone-windows/releases/latest)下载 `vphone-windows-<版本>-setup.exe` 并运行。安装包没有代码签名,SmartScreen 会警告:点"更多信息",再点"仍要运行"。它只为当前用户安装,不需要管理员权限,装到 `%LOCALAPPDATA%\Programs\vphone-windows`,并在开始菜单里加快捷方式("vphone-windows"、"Phones"、README、Uninstall)。
 
 没有现成的手机目录可下载：里面会包含苹果的 iOS，本项目无权分发，原因见[为什么没有现成的手机](https://atomsprout.com/vphone-windows/docs/guide/why-no-phone-image)（英文）。
 
-**2. 制作手机目录。** 如果尚未安装 WSL2，在管理员 PowerShell 中运行以下命令，然后重启 Windows。
+**2. 制作手机目录。** 打开程序，点击 **Make an iPhone 16**、**Make an iPhone Duo** 或 **Make an iPad mini**。不需要安装别的东西。
+只要电脑检查没有报告问题，制作就在默认目录 `%LOCALAPPDATA%\vphone-windows\phone` 里开始；窗口里的列表显示各个部分和大约还要多久。
+程序从 Apple 下载固件（约 13.5 GB），在模拟器里把 iOS 安装到磁盘镜像上，再修改它，让它能在模拟器里运行。
+在测试机上，下载用 17 分钟，其余部分 iPhone 16 用 15 分钟；第一次启动另需 8 分钟。
 
-```powershell
-wsl --install --no-distribution
-```
+**Cancel** 停止制作；再次选择相同目录可接着做。下载的文件留在手机目录旁边的 `vphone-make-files` 里，供下一部手机使用；
+勾选 **Delete the downloaded firmware afterwards** 则在做好后删除。
 
-打开程序，点击 **Make an iPhone 16**、**Make an iPhone Duo** 或 **Make an iPad mini**。只要电脑检查没有报告问题，制作就在默认目录里开始；窗口里的列表显示各个部分和大约还要多久。在测试机上,iPhone 16 约 40 分钟,iPhone Duo 约 45 分钟,其中下载 17 分钟;第一次启动另需 7 到 8 分钟。
-制作工具创建独立的 Ubuntu 26.04 WSL2 环境 `vphone-make`；你自己的 Linux 发行版无需设置，
-也不会被移除。默认目标目录是 `%LOCALAPPDATA%\vphone-windows\phone`。
-由于所有 WSL 发行版共享内核和网络，制作工具会停止各运行中发行版内本项目残留的 USB 辅助进程。
+**3. 打开手机。** 程序自动选中并启动新手机。请将 `Disk.img`（逻辑大小 64 GB，开始时约占 17 to 20 GB）、`nvram.bin`、`ecid`、
+`config.plist`、`SEPStorage` 和启动 ROM 放在一起。
 
-默认下载适用于 Ubuntu 26.04 x86-64 的预编译工具包；有匹配的 APFS 模块时不编译任何工具。
-模块覆盖 WSL 内核 6.18.58.1、6.18.54.1、6.18.33.2、6.6.114.1 和 6.6.87.2；
-其他内核会现场构建模块。工具包不含 Apple 软件，由 `vphone-linux` 文件夹中的 `setup/prebuilt.sh` 构建。
-`-Build` 改为从源码编译。固件下载合计约 13.5 GB，此外还要下载 Ubuntu 和工具。
-固件在你自己的机器上恢复和修补。
-
-日志显示进度。**Cancel** 停止制作；再次选择相同目标目录可接着已完成的步骤继续。
-勾选 **Remove the build environment afterwards (frees about 60 GB)**，或使用
-`-RemoveDistro`，会在成功复制后移除 `vphone-make`，保留 Windows 手机目录。
-不勾选则保留环境以便复用。
-
-**3. 打开手机。** 制作工具复制并检查手机，然后自动选择目录。请将 `Disk.img`（逻辑大小
-64 GB）、`nvram.bin`、`ecid`、`config.plist`、`SEPStorage` 和启动 ROM 放在一起。
-磁盘使用稀疏存储；小文件完整比较，磁盘检查大小并抽样比较 256 处、每处 1 MB，不比较整个磁盘。
-
-手动 WSL 制作、将环境放到另一磁盘、`-Distro`、`-Tools` 及其他选项见
-[手机目录指南](docs/guide/phone-folder.md)和[命令行](docs/command-line.md)（英文）。
-0.4.0 的验证记录见[更新日志](CHANGELOG.md)。第二台电脑、AMD/Intel 显卡、其他 CPU
-和 Windows 10 仍未验证；四个非当前内核模块已构建，但未加载。
+0.6.0 之前必需的 WSL2 制作方式仍然保留；其他选项见[手机目录指南](docs/guide/phone-folder.md)和[命令行](docs/command-line.md)（英文）。
+第二台电脑、AMD/Intel 显卡、其他 CPU 和 Windows 10 我们仍未验证。
 
 **4. 启动。** 从开始菜单打开 "vphone-windows"。第一次会弹出对话框让你选手机目录:选择直接包含 `Disk.img` 的那一层目录。选过之后会记住。首次在 Windows 启动时，窗口等待 iOS 准备数据，然后跳过设置助理并解锁。新手机一分钟无操作会锁屏：按 Ctrl+H 解锁，或在 **Phone > Auto-lock** 选一次 Never。测试机（i9-14900F、NVIDIA、2026-12-24）上，新 iPhone 16 首次启动用了 7 分钟，iPhone Duo 用了 8 分钟。已测试手机的后续启动约需一分钟。
 
@@ -161,7 +144,7 @@ wsl --install --no-distribution
 | 现象 | 处理 |
 |---|---|
 | 提示 "VM folder ... has no Disk.img"(或 `nvram.bin`、`ecid`、`config.plist`) | 选错了目录,或者拷贝不完整。运行开始菜单里的 "Phones",点 "Add a phone folder...",选包含这些文件的那一层目录。 |
-| 提示 "Stopped in recovery mode: this phone cannot start iOS" | 手机磁盘里没有能启动的 iOS。勾选 **Install iOS again** 重新制作手机;见[恢复模式](docs/guide/troubleshooting.md#recovery-mode)(英文)。 |
+| 提示 "Stopped in recovery mode: this phone cannot start iOS" | 手机磁盘里没有能启动的 iOS。重新制作手机;见[恢复模式](docs/guide/troubleshooting.md#recovery-mode)(英文)。 |
 | 提示 "already running" | 上一台手机还在运行。用 Phone > Shut down,或 `vphone.cmd -Stop`。 |
 | 手机画面在,但没有窗口(没有边框、菜单和底栏) | 手机还在运行时窗口进程被关掉了。再启动一次 vphone-windows:从 0.5.42 起它会给运行中的手机打开一个新窗口。 |
 | 窗口黑屏超过几分钟 | 看手机目录里的 `qemu.err.log` 和 `serial.log`。最常见的原因是显卡或驱动不支持 `VK_EXT_external_memory_host`。 |
@@ -232,8 +215,8 @@ bash build/build.sh
 .\app\vphone.cmd -VM "C:\vphone\ios27"
 ```
 
-这会使用刚构建的 release 可执行文件。构建不会生成手机镜像；
-仍需按[手机目录指南](#安装和第一次启动)，在 WSL2 中制作一次。
+这会使用刚构建的 release 可执行文件。构建不会生成手机；
+用安装好的程序制作，或者把制作程序也构建出来（[maker/README.md](maker/README.md)，英文）。
 
 **5. 制作安装包。** 安装 NSIS 后，在 **Windows PowerShell** 中的仓库根目录运行
 （如果 MSYS2 不在 `D:\msys64`，先将 `MSYS2_ROOT` 设为实际安装目录）：
@@ -242,7 +225,7 @@ bash build/build.sh
 powershell -NoProfile -ExecutionPolicy Bypass -File installer\build.ps1
 ```
 
-便携目录、安装包和三个源码归档生成在 `dist/` 下，版本号取自 `app/VERSION`。
+要先构建制作程序（`bash maker/build.sh`，[说明](maker/README.md)，英文）。便携目录、安装包和源码归档生成在 `dist/` 下，版本号取自 `app/VERSION`。
 使用自定义输出或 debug 可执行文件时，要向启动器和安装包脚本传入 `-Qemu`，
 用法见[完整指南](docs/build.md)。
 
@@ -254,7 +237,8 @@ powershell -NoProfile -ExecutionPolicy Bypass -File installer\build.ps1
 | `installer/` | NSIS 安装包脚本和构建脚本 |
 | `build/` | 统一构建脚本和构建说明 |
 | `external/` | 固定版本的 atomsprout 分叉：QEMU、reims-vgpu、metal2vulkan |
-| `vphone-linux/` | vphone-linux 的副本，在 WSL2 里制作手机（MIT） |
+| `maker/` | 在 Windows 上制作手机，不用 WSL |
+| `vphone-linux/` | vphone-linux 的副本（MIT）：在 WSL2 里制作的另一条路，以及 `maker/` 共用的脚本 |
 | `experiments/E-graphics-port` | 图形移植笔记 |
 | `experiments/F-native-build` | QEMU 原生构建和音频笔记 |
 | `experiments/G-vk-hostptr-probe` | 探针:把共享内存段导入 Vulkan |
@@ -279,8 +263,9 @@ powershell -NoProfile -ExecutionPolicy Bypass -File installer\build.ps1
 | 0.5.50 到 0.5.63 | iPhone 16 外框,Flutter 颜色,稳定性,模拟器稍快 |
 | 0.5.64 到 0.5.67 | 做手机:不含下载从 56 分钟降到 23 分钟(iPhone 16),首次启动从 10 分钟降到 7 分钟 |
 | 0.5.68 到 0.5.71 | 每次启动都能连上 iOS;同时运行多部手机;支持没有 AVX 的处理器;复制出第二部手机 |
+| 0.6.0 | 只用 Windows 就能做手机,不需要 WSL,连下载约 40 分钟 |
 
-**接下来:** 试验不用 WSL 做手机,以及处理用户电脑上的问题(杀毒软件误报)。
+**接下来:** 处理用户电脑上的问题(现在做手机只需要这个程序),以及让 Windows 信任安装包。
 
 不在计划内:登录 Apple ID、App Store、iMessage。虚拟手机过不了苹果的设备验证,目前没有可行的办法。
 

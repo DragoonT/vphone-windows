@@ -414,16 +414,16 @@ function Format-PcCheck($Check) {
 }
 
 # The parts of making a phone without WSL, as vphone_make.py names them in the log, with the seconds each
-# took on the test machine (firmware already downloaded).
+# took on the test machine on 2026-12-24 and 25 (firmware already downloaded).
 $MakePartsWindows = @(
     [pscustomobject]@{ Key = 'firmware'; Title = 'Download the firmware (as fast as the connection)'; ShortTitle = 'Download the firmware'; Seconds = 0 }
     [pscustomobject]@{ Key = 'gpu-driver'; Title = 'Get the graphics driver'; ShortTitle = 'Get the graphics driver'; Seconds = 0 }
     [pscustomobject]@{ Key = 'bundle'; Title = 'Lay out the phone folder'; ShortTitle = 'Lay out the phone folder'; Seconds = 0 }
     [pscustomobject]@{ Key = 'prepare'; Title = 'Unpack the firmware'; ShortTitle = 'Unpack the firmware'; Seconds = 15 }
     [pscustomobject]@{ Key = 'patch'; Title = 'Change the boot files for the emulator'; ShortTitle = 'Change the boot files for the emulator'; Seconds = 40 }
-    [pscustomobject]@{ Key = 'restore'; Title = 'Install iOS'; ShortTitle = 'Install iOS'; Seconds = 560 }
-    [pscustomobject]@{ Key = 'cfw'; Title = 'Set iOS up'; ShortTitle = 'Set iOS up'; Seconds = 290 }
-    [pscustomobject]@{ Key = 'finish'; Title = 'Finish the phone'; ShortTitle = 'Finish the phone'; Seconds = 20 }
+    [pscustomobject]@{ Key = 'restore'; Title = 'Install iOS'; ShortTitle = 'Install iOS'; Seconds = 550; Duo = 580 }
+    [pscustomobject]@{ Key = 'cfw'; Title = 'Set iOS up'; ShortTitle = 'Set iOS up'; Seconds = 285; Duo = 490 }
+    [pscustomobject]@{ Key = 'finish'; Title = 'Finish the phone'; ShortTitle = 'Finish the phone'; Seconds = 15 }
 )
 
 # The parts of making a phone in WSL, in order, with how long each took on the test machine (seconds,
@@ -465,7 +465,7 @@ function Update-MakeState([hashtable]$State, [string[]]$Lines, [datetime]$Now) {
         $line = if ($raw.IndexOf($esc) -ge 0) { $raw -replace "$([char]27)\[[0-9;]*m", '' } else { $raw }
         if ($line.StartsWith('==>', $ord)) {
             if ($line -match "^==> $start (\S+)\s*$") { $State.Part = $Matches[1]; $State.Since = $Now }
-            elseif ($line -match '^==>\s+(\S+) took (\d+) min (\d+) s\s*$') { $State.Took[$Matches[1]] = [int]$Matches[2] * 60 + [int]$Matches[3] }
+            elseif ($line -match '^==>\s+(\S+) took (\d+) min (\d+) s\s*$') { $State.Took[$Matches[1]] = [Math]::Max(1, [int]$Matches[2] * 60 + [int]$Matches[3]) }
             elseif ($line -match "^==>\s+$skipped (\S+)\s+\(already done\)") { $State.Took[$Matches[1]] = 0 }
         }
         elseif ($line.StartsWith('STEP ', $ord) -and $line -cmatch '^STEP (\d+)/(\d+) (.+)$') {

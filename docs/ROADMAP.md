@@ -5,22 +5,22 @@ title: Roadmap
 
 Three goals:
 
-1. **Easy to get.** Making a phone is still the hardest part for a new user. It needs WSL2, 150 GiB and patience,
-   though far less of it than before: about 50 minutes on the test PC, downloads and first start included.
+1. **Easy to get.** Making a phone was the hardest part for a new user. Since 0.6.0 it is one click, without WSL:
+   about 40 minutes on the test PC, downloads and first start included. Whether it is as easy on other PCs is not known yet.
 2. **Good to use.** iOS apps and games on a Windows PC, without faults and as fast as translation allows.
 3. **On more PCs.** Everything is tested on one PC with an NVIDIA card; the rest is known from users' reports.
 
 Each milestone below is a version with a goal, a way to tell it is done, and a list of open
 tasks. Dates are not promised. Tick marks show what is done.
 
-## Where it stands (0.5.71, 2026-12-24)
+## Where it stands (0.6.0, 2026-12-25)
 
 What there is now:
 
 - **Phones:** iPhone 16 (iOS 27.0.1), iPhone Duo (iOS 27.1) with folding and iPad mini (iPadOS 27.0.1), made with one click
   each. Several run at once since 0.5.69.
-- **Making one:** 23 minutes for an iPhone 16 and 28 for an iPhone Duo without the downloads
-  ([where the time goes](guide/phone-folder.md#how-long-it-takes)). The iPad mini was not made with the current tools.
+- **Making one:** on Windows alone, 15 minutes for an iPhone 16, 19 minutes for an iPhone Duo and 15 minutes for an iPad mini without the
+  downloads ([where the time goes](guide/phone-folder.md#how-long-it-takes)).
 - **Apps and games:** Metal and, since 0.5.32, OpenGL ES. Seven free games were played for ten minutes each; ETPad
   is black and Phira misses letters ([compatibility](compatibility.md)). On the iPad mini 46 of 49 apps drew their screen.
 - **Stability:** two hours of scripted play without a crash (0.5.59). Two causes of starts that failed or could not be
@@ -31,7 +31,7 @@ What there is now:
 - **Graphics cards:** only NVIDIA is tested here. Radeon RX 9000, RX 7700 XT and RX 5600 XT, and an Intel Arc A770 reached the
   Home Screen for users, some with faults in the picture; each family has its own defaults since.
 
-Open issues on 2026-12-24:
+Open issues on 2026-12-25:
 
 | Issue | What | State |
 |---|---|---|
@@ -41,16 +41,16 @@ Open issues on 2026-12-24:
 | [52](https://github.com/atomsprout/vphone-windows/issues/52) | Purple blocks in a Flutter app on an Intel Arc | Probably fixed by 0.5.53; waiting for the reporter |
 | [43](https://github.com/atomsprout/vphone-windows/issues/43) | Wish: a device frame | In for the iPhone 16; the iPhone Duo has none yet |
 
-## Next versions (planned 2026-12-24)
+## Next versions (planned 2026-12-25)
 
 In this order. Each ships when its "done when" holds on the test PC or, for hardware we do not have, when a reporter has
-tried it. 0.5.x only: 0.6.0 waits for the owner's word.
+tried it.
 
 | | Theme | Done when |
 |---|---|---|
 | 1 | A download that Windows trusts | The installer is reported to Microsoft as wrongly detected, and it is decided whether releases are code-signed (free for open source at SignPath, or bought) |
-| 2 | Making a phone without WSL | Trials on 2026-12-24 made two iPhone 16 from the firmware files on Windows alone, the second in 15 minutes ([results](research-no-wsl.md#third-trial-a-whole-phone-without-wsl)). Next: the maker does it that way, with the programs in the installer, WSL kept as the other way at first. Done when a PC without WSL or developer tools makes an iPhone 16 and an iPhone Duo |
-| 3 | iPad mini with the current tools | Made from nothing and timed |
+| 2 | The new maker on other PCs | Several users have made a phone with 0.6.0, and what stops others is found and fixed. Then the way in WSL can go |
+| 3 | A smaller first download | Only if it is possible to fetch parts of Apple's firmware: a phone uses about 9 of the 12 GB. Looked into and decided |
 
 After these, with a new lead or the hardware: ETPad and Phira's letters
 ([what was found](compatibility.md#etpad-and-phira-what-was-found)), a game controller tried with a real one, the iPhone Duo's frame.
@@ -78,7 +78,7 @@ different method: from a tap, early after boot, default services and no pinning.
 | Scrolling in an app that is already open | about 70 frames per second |
 | Guest CPU use while an app opens (separate profile) | 2.4 of 8 guest CPUs |
 | Host CPU used while idle on the home screen | 0.4–0.6 cores with trimmed services (0.58–0.69 before) |
-| Making a phone, without downloads | 23 minutes (iPhone 16), 28 (iPhone Duo); [conditions](guide/phone-folder.md#how-long-it-takes) |
+| Making a phone, without downloads | 15 minutes (iPhone 16), 19 minutes (iPhone Duo), 15 minutes (iPad mini); [conditions](guide/phone-folder.md#how-long-it-takes) |
 | Apps | All ten tested unencrypted `.ipa` files installed; results and limits in [compatibility.md](compatibility.md) |
 
 The phone is slow compared with a real phone, and slower in the first minutes after boot.
@@ -107,7 +107,7 @@ What is known about speed, from this machine and from vphone-linux's own measure
 Host settings can help idle and scrolling. Launches remain limited by the guest's serial work;
 the new timings and the earlier figures were measured differently and are not a speedup ratio.
 
-## Released from 0.5.41 to 0.5.71, with what was asked of each
+## Released from 0.5.41 to 0.6.0, with what was asked of each
 
 | Version | Theme | Done when |
 |---|---|---|
@@ -136,6 +136,7 @@ the new timings and the earlier figures were measured differently and are not a 
 | 0.5.69 | Several phones at once (released 2026-12-24) | A contributor's pull request 63, with a choice that gives two phones half of the fast cores each. An iPhone 16 and an iPhone Duo ran side by side on the 32 GB test PC |
 | 0.5.70 | Processors without AVX (released 2026-12-24) | Issue 58: an instruction that a Xeon E5645 does not have ended the emulator while a phone was made. A phone was made and started with AVX left out |
 | 0.5.71 | A second phone by copying (released 2026-12-24) | Planned with a phone kept unstarted; a trial showed that a phone in use can be copied and given a new ECID. 14 seconds for 20 GB on the test PC |
+| 0.6.0 | Making a phone without WSL (released 2026-12-25) | Done when a PC without WSL or developer tools makes an iPhone 16 and an iPhone Duo. Done on the test PC with only Windows' own programs on the path, and an iPad mini too; no other PC was tried |
 
 ## The order of work
 
@@ -214,7 +215,7 @@ speed and games.
 | 0.5.69 | Several phones at once (released) | Pull request 63; two phones share the fast cores when asked |
 | 0.5.70 | Processors without AVX (released) | Phones can be made and run on them; a crash of the emulator is named at once |
 | 0.5.71 | A second phone by copying (released) | No second installation of iOS and no first start |
-| Next | See [Next versions](#next-versions-planned-2026-12-24) | |
+| Next | See [Next versions](#next-versions-planned-2026-12-25) | |
 | Later | Apple TV | Experiments first; see below |
 
 On 2026-12-08, 0.5.7 was put before faster creation: most recent reports are about phones that
@@ -1098,7 +1099,7 @@ If it is taken up again:
 
 ### Open after 0.5.35, in the order they will be done
 
-(2026-12-13: what is left of this list is in [Next versions](#next-versions-planned-2026-12-24)
+(2026-12-13: what is left of this list is in [Next versions](#next-versions-planned-2026-12-25)
 near the top. The first item is done: 0.5.36 fixed making a phone, and issues 38 and 39 were
 confirmed by their reporter.)
 
@@ -1150,9 +1151,10 @@ Launch speed has its own version, 0.5.20, and between versions gains are expecte
 translation engine; we merge it regularly. Needed from people with other
 hardware: AMD graphics, Windows 10, a second PC, a real game controller, and osu! played by hand.
 
-Version 0.6.0 waits until several other people's PCs have made a phone from nothing and use it.
+The plan was that version 0.6.0 waits until several other people's PCs have made a phone from nothing and use it.
 By 2026-12-13 two had said so in issues (41: i7-12700K and RTX 2060; 48: Core Ultra 9 275HX and
-RTX 5070 Laptop), both NVIDIA. The owner decides when that is enough.
+RTX 5070 Laptop), both NVIDIA. The owner decided on 2026-12-24 that making a phone
+without WSL is 0.6.0.
 
 ## Not scheduled
 

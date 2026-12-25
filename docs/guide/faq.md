@@ -8,7 +8,7 @@ No. The installer contains the emulator and tools. Your machine downloads Apple'
 
 ## How long does it take to make a phone?
 
-About 50 minutes on the test PC for an iPhone 16 and 55 for an iPhone Duo, from the click to a phone that is ready, 17
+About 40 minutes on the test PC for an iPhone 16 and 45 for an iPhone Duo, from the click to a phone that is ready, 17
 of them the download from Apple. A slower PC or connection takes longer. See [How long it takes](phone-folder.md#how-long-it-takes).
 
 ## Can I run several phones at once?
@@ -68,14 +68,13 @@ This project does not provide legal advice or a blanket conclusion about your us
 
 ## How do I build it myself?
 
-Follow [Build from source](../build.md). Pinned Windows forks are built by `build/build.sh`. Building the emulator does not create an iOS phone folder; that is a separate [WSL2 workflow](phone-folder.md).
+Follow [Build from source](../build.md). Pinned Windows forks are built by `build/build.sh`. Building the emulator does not create an iOS phone folder; the [maker](https://github.com/atomsprout/vphone-windows/blob/main/maker/README.md) has a build script of its own.
 
-## Do I need to set up Ubuntu myself?
+## Do I need WSL or Ubuntu?
 
-The maker creates a separate Ubuntu 26.04 WSL2 environment named `vphone-make`.
-Your own distributions need no setup. Prebuilt tools avoid compilation when
-a matching APFS module is present. The removal checkbox or `-RemoveDistro`
-removes this environment after a successful copy. See [Make a phone folder](phone-folder.md).
+Not since 0.6.0. The app makes the phone on Windows alone. If you made one before, you can remove the old build
+environment and get about 60 GB back: `wsl --unregister vphone-make` in PowerShell. The phone on Windows is not touched.
+The way in WSL is [still there](phone-folder.md#make-it-in-wsl) in case the new one does not work on your PC.
 
 ## Can I move my phone to another PC?
 

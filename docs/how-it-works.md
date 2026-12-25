@@ -2,7 +2,7 @@
 title: How it works
 ---
 
-This reference describes the native Windows runtime and the separate WSL2 phone-creation workflow. A **guest** is the operating system inside the emulated phone; the **host** is the Windows machine running it. The tested guest is iOS 27.0.1, made for iPhone17,3 at 2x display scale. See [Requirements](guide/requirements.md) for hardware and verification limits.
+This reference describes the emulator at run time and how a phone is made. A **guest** is the operating system inside the emulated phone; the **host** is the Windows machine running it. The tested guest is iOS 27.0.1, made for iPhone17,3 at 2x display scale. See [Requirements](guide/requirements.md) for hardware and verification limits.
 
 ## Runtime stack
 
@@ -110,35 +110,38 @@ See [Install apps](guide/install-apps.md) and [Command line](command-line.md) fo
 
 ## Phone-folder creation
 
-The Windows installer contains no Apple software. A **phone folder** groups the guest disk, configuration, identity, persistent state and boot files. You make it separately with vphone-linux in Windows Subsystem for Linux 2 (WSL2), then open the copied result with the native Windows app.
+The Windows installer contains no Apple software. A **phone folder** groups the guest disk, configuration, identity, persistent state and boot files. The app makes one on your PC (since 0.6.0 on
+Windows alone; before, and as another way still, [in WSL2](guide/phone-folder.md#make-it-in-wsl) with vphone-linux).
 
 ```mermaid
 flowchart TD
-    W["WSL2 and vphone-linux"] --> S["Prebuilt tools or setup.sh build"]
-    S --> C["create-vm.sh"]
-    C --> A[Apple firmware download]
-    A --> R[Restore and patch]
-    R --> P[Phone folder]
-    P --> X[Copy to Windows]
-    X --> O[Open in Windows app]
+    A["Firmware from Apple: the phone's and cloudOS"] --> P["Prepare and patch it (vphone-cli)"]
+    P --> R["Install iOS: the emulated phone in restore mode (restore.exe)"]
+    R --> S["Start a helper system from the firmware's own ramdisk, with SSH"]
+    S --> C["Copy iOS's system images in, change the installed system (vphone-cli)"]
+    C --> F[Phone folder]
 ```
 
-The default maker creates its own Ubuntu 26.04 WSL2 environment, `vphone-make`.
-It downloads prebuilt tools instead of compiling on Ubuntu 26.04 x86-64 with a
-matching APFS module. Setup builds a module for other kernels; `-Build` compiles
-tools instead. The archive contains no Apple software and is built by
-`setup/prebuilt.sh` in this project's `vphone-linux` folder.
+`maker/vphone_make.py` runs these parts in order, with the emulator that later runs the phone, but without a window:
 
-`create-vm.sh` downloads Apple firmware, restores and patches the disk, then
-leaves first boot to Windows. The maker stops the phone and copies it to Windows.
+- **The firmware** is Apple's restore image for the phone plus cloudOS, which has the boot files of Apple's virtual research
+  phone and the driver of its paravirtual graphics card. vphone-cli puts one tree together from both and changes the boot
+  files. It is built for Windows from the Swift sources, with a layer that gives the Unix file calls their meaning.
+- **Installing iOS** is a real restore. The emulated phone is in DFU mode and speaks USB to a program on the PC over a local
+  socket; `maker/usbhost.py` is the USB host, so no driver is needed. `restore.exe`, which is idevicerestore, sends the boot
+  stages and then the system, about 10 GB, as iTunes would.
+- **The restore ramdisk** gets files added before it is sent: one option, and for the helper system an SSH server and tools.
+  It is an APFS volume, which Windows cannot mount; `maker/apfsw.py` changes it by rewriting its trees.
+- **Setting iOS up** happens inside the phone. The helper system mounts the installed iOS; the two large system images go
+  in over a virtual disk, and vphone-cli changes system files over SFTP, 4 GB of the system cache too on an iPhone Duo.
+
+A creation that stops leaves its state in `.make` in the phone's folder and goes on from the last finished part. Everything
+it started ends with it. The trials that led here are in the
+[no-WSL research](research-no-wsl.md), the building in
+[maker/README.md](https://github.com/atomsprout/vphone-windows/blob/main/maker/README.md).
+
 Keep `Disk.img`, `nvram.bin`, `ecid`, `config.plist`, `SEPStorage` and boot ROMs
 together. The launcher checks the first four before booting.
-
-The maker can remove its environment after a successful copy. Your own Linux
-distributions need no setup, though shared USB helper processes are stopped
-across running distributions. See [Make a phone folder](guide/phone-folder.md)
-for space, options and verification limits, and the
-[source-only no-WSL research](research-no-wsl.md) for possible native creation.
 
 **Phone > Export phone...** shuts down and packs a private phone into a ZIP;
 **Open an exported phone...** imports it into an empty folder. Exports contain
@@ -147,6 +150,6 @@ Second-PC use remains unverified.
 
 ## Source boundaries
 
-The main repository contains the launcher, shell, packaging and build orchestration. Four submodules pin the vphone-linux, QEMU, reims-vgpu and metal2vulkan forks to exact commits. The smaller vphone-cli, linux-apfs-rw and usbmuxd dependencies are pinned by the WSL tools, rather than being additional Windows runtime submodules.
+The main repository contains the launcher, shell, packaging and build orchestration. Four submodules pin the vphone-linux, QEMU, reims-vgpu and metal2vulkan forks to exact commits. The smaller vphone-cli, linux-apfs-rw and usbmuxd dependencies are pinned by the WSL tools. The sources of the maker's programs come with each release as `vphone-maker-<version>-source.tar.gz`.
 
 The unified Windows build is `build/build.sh`; it keeps output outside the submodules. Packaging uses the pinned commits for source archives. See [Forks and upstreams](forks.md), [Build from source](build.md) and [Licensing](LICENSING.md) for maintenance and distribution details.

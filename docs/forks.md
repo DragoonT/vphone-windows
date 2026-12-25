@@ -30,6 +30,10 @@ here on their own: they are no longer merged with upstream, and a fix from upstr
 hand where it applies. The QEMU fork's upstreams have nothing newer than our pin. Checked on
 2026-12-12.
 
+For 0.6.0 (2026-12-25), qemu-vphone is pinned at `9184d26`, one commit on top of `fe89cfb`:
+"Windows: file names as UTF-8", a manifest that makes UTF-8 the program's code page. metal2vulkan and reims-vgpu are
+unchanged. The WSL tools archive is still 0.5.70's: nothing in it changed.
+
 For 0.5.70 (2026-12-24), qemu-vphone is pinned at `fe89cfb`, one commit on top of `ddbc466`:
 "tcg/i386: no vector operations without AVX". `VPHONE_TEST_NO_AVX=1` generates code as for a processor
 without AVX, for tests. The WSL tools archive has the same commit. metal2vulkan and reims-vgpu are unchanged.

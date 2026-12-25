@@ -8,7 +8,7 @@ is in [README.md](README.md) and on the [site](https://atomsprout.com/vphone-win
 vphone-windows runs iOS 27 in a window on x86-64 Windows: a QEMU fork (TCG) emulates Apple's
 virtual research phone, and the guest's paravirtual GPU is served by reims-vgpu and
 metal2vulkan on the host's Vulkan driver. A PowerShell shell app wraps the window. The phone
-image is made separately in WSL2 with our copy of vphone-linux in `vphone-linux/`. Read
+image is made on Windows by `maker/`, or in WSL2 with our copy of vphone-linux in `vphone-linux/`. Read
 [docs/how-it-works.md](docs/how-it-works.md) before changing anything non-trivial.
 
 Current release: see `app/VERSION` and [CHANGELOG.md](CHANGELOG.md).
@@ -19,6 +19,7 @@ Current release: see `app/VERSION` and [CHANGELOG.md](CHANGELOG.md).
 |---|---|
 | `app/` | Launcher (`vphone.cmd`, `vphone.ps1`), window shell and menus (`vphone-ctl.ps1`), phone-folder maker (`vphone-make.ps1`), control client (`vphoned.py`), `VERSION` |
 | `build/build.sh` | The one build script for QEMU and the graphics library (MSYS2 CLANG64) |
+| `maker/` | Makes a phone without WSL: `vphone_make.py`, the USB host, APFS code, `restore.exe` and the Windows port of vphone-cli. Shares scripts of `vphone-linux/tools` |
 | `installer/` | NSIS script and `build.ps1`, which makes the installer and source archives |
 | `external/` | Three git submodules pinned to the `vphone-windows` branch of our forks: qemu-vphone, reims-vgpu, metal2vulkan |
 | `vphone-linux/` | Copy of vphone-linux (MIT): the WSL scripts that make the phone and the WSL tools archive. Its `qemu`, `reims-vgpu` and `metal2vulkan` are links to `external/`, made by its setup |
@@ -65,7 +66,7 @@ There is no automated test suite. Verification means running the thing: boot the
 - Menu names, status-bar messages and file names used in the app are quoted in the docs. If you
   change one, change the docs in the same commit.
 - Do not add anything that leaves the machine except the existing once-per-start check of the
-  public GitHub release list.
+  public GitHub release list and the downloads of the maker.
 
 ## Rules for documentation
 
@@ -101,13 +102,15 @@ There is no automated test suite. Verification means running the thing: boot the
 1. Set `app/VERSION`; move "Unreleased" in `CHANGELOG.md` under the new version and date.
 2. Update the status line and version mentions in both READMEs, `docs/ROADMAP.md` and
    `docs/guide/overview.md`.
-3. Build the WSL tools archive with `vphone-linux/setup/prebuilt.sh`; include matching
+3. If `maker/` changed, `maker/build.sh`; its library sources are in `_work/maker-src` (from the last release's
+   `vphone-maker-*-source.tar.gz`). `installer/build.ps1` makes that archive again.
+   If `vphone-linux/` changed, build the WSL tools archive with `vphone-linux/setup/prebuilt.sh`; include matching
    APFS modules, inspect for excluded Apple material, preserve `PREBUILT` source revisions,
    and fill the release URL, SHA256 and source commit in `app/wsl-tools.txt`.
 4. Clean build with `build/build.sh`, then `installer\build.ps1`. Install the result and boot
    the phone before publishing.
 5. Tag `vX.Y.Z`, publish the GitHub release with the installer, WSL tools archive, its SHA256
-   and corresponding source, and the three Windows source archives.
+   and corresponding source, and the four Windows source archives.
 6. Push to `main`; the site deploys from `.github/workflows/site.yml`.
 
 ## Git

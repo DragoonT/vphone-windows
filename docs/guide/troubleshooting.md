@@ -9,6 +9,9 @@ title: Troubleshooting
 | "The path of the phone folder has [ or ] in it" | Move or rename the phone folder so that its path has no square brackets. Windows PowerShell cannot write the emulator's log files to such a folder. |
 | "Stopped in recovery mode: this phone cannot start iOS" | The phone's disk has no iOS that can start. See [recovery mode](#recovery-mode). |
 | "The emulator stopped because of an error", or the window closes at once | See [the section below](#the-emulator-stopped-because-of-an-error). |
+| The maker says "A part of vphone-windows is missing" | Antivirus software removed or holds one of its programs. Look at its history, and install vphone-windows again. |
+| The maker says "Could not download ..." | The message names the address and where the file goes. Get it another way, with a browser on another network for example, put it there and click **Start** again. Its size and SHA-256 are checked. |
+| The maker says "Installing iOS failed three times", or that the helper system did not answer | See [below](#making-a-phone-stops). |
 | "WSL did not create the Ubuntu environment vphone-make", or the maker's log says `WSL_E_DISTRO_NOT_FOUND` | Windows is usually waiting for a restart, or WSL is not completely installed. See [WSL did not create the environment](#wsl-did-not-create-the-environment). |
 | The maker stops at once with "Failed to attach disk ... ext4.vhdx" and `ERROR_PATH_NOT_FOUND` | The folder of the build environment `vphone-make` was deleted or moved, but WSL still has it registered. From 0.5.50 the maker makes the environment again by itself. Until then, run `wsl --unregister vphone-make` in PowerShell, then click **Start** again. This removes nothing that still exists: the disk is already gone. |
 | Microsoft Defender removes the installer, or calls it `Trojan:Win32/Wacatac.B!ml` | See [Defender removes the installer](#defender-removes-the-installer). |
@@ -22,7 +25,7 @@ title: Troubleshooting
 | usbip is missing or does not work | Update this project's sources and rerun setup. See [usbip](#usbip-is-missing-or-does-not-work). |
 | The first start, or any start, stays on the Apple logo far longer than it should, and `serial.log` has many lines like `tx_flush:1185: disk1 tx xid 3394 took 7539486 us to flush` | Up to 0.5.11: the phone had eight CPUs on a PC with fewer than eight performance cores (or fewer than eight cores, on a CPU without efficiency cores), for example the six of an i9-13900H. iOS then spends its time waiting; the drive is not the cause, although 0.5.11's status bar says it is. Fixed in 0.5.12, which gives the phone no more CPUs than such cores. In 0.5.11 and earlier, start with `-Smp 6` (your number of performance cores) from PowerShell: `& "$env:LOCALAPPDATA\Programs\vphone-windows\vphone.cmd" -Smp 6`. Measured on 2026-12-10 on the test machine held to six performance cores; see [Command line](../command-line.md#guest-cpus-and-cores). If it is still slow in 0.5.12, send the ZIP from **Help > Save logs for a report...**. |
 | The window closes at once and `qemu.err.log` in the phone folder says "Insufficient system resources" | Windows has too little free memory for the phone (8 GB plus the emulator). Close other programs; `wsl --shutdown` gives back memory that WSL holds, and stops every running distribution. Since 0.5.31 the emulator uses more memory on PCs with 22 GB or more. Set `VPHONE_TB_SIZE=2048` before starting for the old buffer size; see [Command line](../command-line.md#translated-code-buffer-vphone_tb_size-and-vphone_tb_arena). |
-| Restore hangs or says "Unable to send data to ASR" | Check for leftover USB helpers in other WSL distributions. See [restore failures](#restore-hangs-or-says-unable-to-send-data-to-asr). |
+| In WSL: restore hangs or says "Unable to send data to ASR" | Check for leftover USB helpers in other WSL distributions. See [restore failures](#restore-hangs-or-says-unable-to-send-data-to-asr). |
 | Something about **Phone > Jailbreak**, Irisin, SSH or packages: a source shows as Unavailable, Settings stops opening, the ssh window closes at once | See [When something goes wrong](jailbreak.md#when-something-goes-wrong) on the Jailbreak page. The way back from almost anything is **Phone > Jailbreak > Remove...** |
 | Anything else | Ask on [Discord](https://discord.gg/eGzEaP6TzR) or open an [issue](https://github.com/atomsprout/vphone-windows/issues), with those two log files. |
 
@@ -49,7 +52,7 @@ What you can do:
   [release page](https://github.com/atomsprout/vphone-windows/releases/latest). In PowerShell:
 
 ```powershell
-Get-FileHash .\vphone-windows-0.5.71-setup.exe
+Get-FileHash .\vphone-windows-0.6.0-setup.exe
 ```
 
 - If they match and Defender still removes it, report it to Microsoft as wrongly detected at
@@ -87,7 +90,23 @@ and not without it, say so in the report. Details: [Safe mode](../command-line.m
 | `the Vulkan device was lost` | The graphics driver stopped answering; reported on the same AMD cards about 13 minutes into the first start ([issue 12](https://github.com/atomsprout/vphone-windows/issues/12)). With 0.5.10 one of them reported it one to two minutes after the start, in both `fallback` and `copy` modes, with a driver timeout shown by AMD's software. The cause is not known and there is no fix. Do not turn off Windows' GPU timeout (TDR): one PC froze. With 0.5.13 and [`VPHONE_PIXEL_INTERLOCK=0`](../command-line.md#pixel-interlock-vphone_pixel_interlock) a reporter's RX 9070 XT reached the Home Screen (2026-12-10); from 0.5.14 the launcher sets it by itself on a PC with AMD graphics only. The picture then still has blocks of red and cyan noise, which is open. A report that helps: start with [`REIMS_VGPU_TRACE`](../command-line.md#graphics-trace-reims_vgpu_trace) set, then attach the ZIP from **Help > Save logs for a report...** to the issue. |
 | `Insufficient system resources` | Windows has too little free memory. See the table above. |
 
+## Making a phone stops
+
+Click **Start** again with the same folder first: what is finished is kept, and each try of installing iOS begins on a
+blank disk. The maker itself tries it three times, the last time in the slower way a real device is restored.
+
+- **On a slow or old processor** the phone may need longer to come back at a boot stage than the restore tools wait. Close
+  vphone-windows, set a longer wait in PowerShell and start it from that window; see
+  ["Device did not reconnect in DFU or recovery mode"](#the-maker-stops-with-device-did-not-reconnect-in-dfu-or-recovery-mode).
+- **Little memory:** the phone being made takes 8 GB, like a finished one. Close other programs.
+- **Antivirus software** can stop a program the maker starts. Its history says so.
+- If it stops at the same place again, tick **Make it in WSL instead** to try the older way, and please
+  [open an issue](https://github.com/atomsprout/vphone-windows/issues) with the report file the window names. It holds the
+  ends of the maker's logs; your user name and the phone's number are replaced in it.
+
 ## WSL did not create the environment
+
+This is about [making a phone in WSL](phone-folder.md#make-it-in-wsl), which is not needed since 0.6.0.
 
 The first step installs a separate Ubuntu named `vphone-make`. If a Windows feature that WSL needs was
 missing, `wsl.exe` can switch it on, report success and install nothing until Windows is restarted.
@@ -118,15 +137,13 @@ An empty disk gives exactly this message, so the likely reason is that installin
 WSL did not finish. One user [reported](https://github.com/atomsprout/vphone-windows/issues/5) it after
 a build that stopped part way and was resumed. The cause on that PC is not confirmed.
 
-If the phone was made by the app (the **Make a phone folder** window) and its build environment is still there, iOS can
-be installed again without downloading or preparing the firmware again:
+Make the phone again: start **Phones** from the Start menu, choose **Make a phone...**, the same phone and a new empty
+folder. The firmware is not downloaded again if `vphone-make-files` beside the old folder is still there and the new folder is beside it too.
 
-1. Start **Phones** from the Start menu and choose **Make a phone...**.
-2. Choose the same phone, and a new empty folder.
-3. Tick **Install iOS again** and click **Start**.
+If the phone was made in WSL and its build environment is still there, you can also tick **Make it in WSL instead** and
+**Install iOS again**.
 
-The old folder is left alone; delete it when the new phone works. Nothing is carried over from it. If
-the build environment was removed, make the phone again without the tick.
+The old folder is left alone; delete it when the new phone works. Nothing is carried over from it.
 
 Since 0.5.3 the maker does this by itself when the step that changes iOS was interrupted, and it
 checks before copying that the phone is set to start iOS by itself.
@@ -318,10 +335,11 @@ Then start vphone-windows from the same window, so that the maker inherits the s
 
 Continue the creation into the same folder. 40 makes the wait 400 seconds. The setting lasts
 only for that window; see also [Command line](../command-line.md#vphone-makeps1). If it still stops
-there, report it with the file the creation window names and, from the build environment,
-`runs/gpu-recovery-*/restore.log` and `serial.log`.
+there, report it with the file the creation window names.
 
 ## The maker cannot download ssh.tar.gz
+
+The maker says where the file goes when it cannot get it. This is about [making a phone in WSL](phone-folder.md#make-it-in-wsl).
 
 The setting-up part needs one file from GitHub, 11.7 MB:
 

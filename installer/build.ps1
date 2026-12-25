@@ -84,7 +84,7 @@ $apple = @(Get-ChildItem -LiteralPath (Join-Path $makerSource 'src'), (Join-Path
     Where-Object { $_.Name -match '\.(ipsw|dmg|im4p|im4m|aea|img4|dylib)$|^(OpenAVB|OpenSEP)\.bin$|AppleParavirtGPU' })
 if ($apple.Count) { throw "Not for a source archive: $($apple[0].FullName)" }
 "Source vphone-maker: $makerSource"
-& (Join-Path ([Environment]::SystemDirectory) 'tar.exe') -czf $tar --exclude .git --exclude .build -C $makerSource src swift.orig pkgs -C (Join-Path $makerSource 'swift\.build') checkouts -C $repo maker
+& (Join-Path ([Environment]::SystemDirectory) 'tar.exe') -czf $tar --no-fflags --exclude .git --exclude .build -C $makerSource src swift.orig pkgs -C (Join-Path $makerSource 'swift\.build') checkouts -C $repo maker
 if ($LASTEXITCODE -ne 0) { throw 'The archive of the maker''s sources failed.' }
 $sources += $tar
 

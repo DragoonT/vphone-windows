@@ -2,6 +2,50 @@
 
 ## Unreleased
 
+## 0.6.0 — 2026-12-25
+
+### Changed
+
+- **Making a phone no longer needs WSL.** The **Make** buttons now do everything on Windows: download the firmware from
+  Apple, install iOS on a disk image in the emulator, and change it so that it runs there. Nothing else has to be
+  installed: no WSL, no Ubuntu, no Python, no restart of Windows, no administrator rights.
+  - It needs 60 GiB free and about 14 more for the downloads, instead of 150 GiB, and is faster: 15 minutes for an iPhone 16 on
+    the test PC without the download, 23 minutes before.
+  - The downloads stay in the folder `vphone-make-files` beside the phone, for the next one, or go when
+    **Delete the downloaded firmware afterwards** is ticked.
+  - A creation that was stopped goes on where it was, downloads included.
+  - The finished phone no longer carries the 13 GB of firmware that it was made from: a new one takes about 17 to 20 GB.
+- The way in WSL is still there: tick **Make it in WSL instead** in the **Make a phone folder** window, or use `-Wsl`
+  with `vphone-make.ps1`. It is not changed. A creation in WSL that an earlier version left unfinished goes on only that way.
+
+### Fixed
+
+- The check of the PC in the **Make a phone folder** window showed its marks (OK, Note, Problem) in one block and the texts in
+  another. Each line has its own mark again.
+- A phone in a folder whose name has letters outside Windows' own code page (Chinese on an English Windows, for example)
+  could not be started or made: the emulator did not find its files. Needs Windows 10 1903 or later.
+
+### Added
+
+- `-Files`, `-RemoveFiles` and `-Wsl` for `vphone-make.ps1`. See
+  [Command line](docs/command-line.md#vphone-makeps1).
+- The installer is larger, 110 MB instead of 82: it holds the programs that make a phone, with Python and the Swift runtime they need. Their
+  sources are in `vphone-maker-0.6.0-source.tar.gz`.
+
+Checked on 2026-12-25 on the test PC (i9-14900F, RTX 4080 SUPER, phones on an NVMe drive):
+- An iPhone 16, an iPhone Duo and an iPad mini were made with nothing but Windows' own folders on the program path: 15, 19 and
+  15 minutes without the downloads. The iPhone 16 was in a folder with Chinese letters in its name. Their first starts took 8 minutes
+  each. They have 258, 260 and 251 apps; 16 of iOS's own were opened on each, and none crashed.
+- One more iPhone 16 was made with the installed app by a click on **Make an iPhone 16**: 33 minutes to the start of the
+  phone, 17 of them the download.
+- Of 11 first starts, of these four phones and of seven copies of a fifth that had not been started, one stopped part way (the
+  phone made with the click): iOS's data preparation did not move any more, with the emulator idle. After a shutdown and a new
+  start it finished in 4 and a half minutes. The cause is not known. What to do is in
+  [First start](docs/guide/first-start.md#wait-for-ios).
+- A download that was cancelled went on where it was. A creation that was cancelled while iOS was being set up installed iOS again and
+  finished. When the emulator was ended by force while iOS was being installed, the second try succeeded.
+Not tried: another PC, a slow one, Windows 10, a processor without AVX with the new way.
+
 ## 0.5.71 — 2026-12-24
 
 ### Added

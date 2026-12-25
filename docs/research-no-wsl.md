@@ -263,3 +263,10 @@ Windows: first starts of 424 and 444 seconds, all 258 apps there, 16 of 16 opene
 
 Not done: downloads and checks of the firmware and the other parts, going on after a stop, the maker's window, an installer with the Swift
 runtime and the other libraries. Not tried: an iPhone Duo or an iPad mini, another PC, a slow one, a PC without the development tools.
+
+### 0.6.0: the maker does it this way
+
+Added on 2026-12-25. The app's **Make** buttons now make a phone like this, with the programs in the installer; the code is in
+[maker/](https://github.com/atomsprout/vphone-windows/tree/main/maker). Since the third trial: the downloads with their checks, going on
+after a stop, new tries when a restore fails, a small SSH client in place of Windows' own, which is an optional part, and
+ports that do not collide with iTunes. What was checked is in the [changelog](https://github.com/atomsprout/vphone-windows/blob/main/CHANGELOG.md).

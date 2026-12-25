@@ -4,16 +4,16 @@ title: Overview
 
 vphone-windows runs a full iOS 27 virtual iPhone in a normal window on x86-64 Windows, with graphics rendered by your GPU. You need to make your own phone folder and to work within the [tested limits](../compatibility.md). It is developed and tested on one PC with an NVIDIA card.
 
-You get an installer for the emulator, a window with phone controls, and tools for installing unencrypted apps. iOS is not included. WSL2 is needed to make the phone folder; the phone then runs natively on Windows.
+You get an installer for the emulator, a window with phone controls, and tools for installing unencrypted apps. iOS is not included. The app makes the phone folder on your PC, and nothing else has to be installed for it.
 
 ## Where it stands
 
-Release 0.5.71 (2026-12-24) is the current version.
+Release 0.6.0 (2026-12-25) is the current version.
 
 | | |
 |---|---|
 | Phones | iPhone 16 (iOS 27.0.1), iPhone Duo (iOS 27.1) with folding, iPad mini (iPadOS 27.0.1) |
-| Making one | About 50 minutes on the test PC with the downloads; see [How long it takes](phone-folder.md#how-long-it-takes) |
+| Making one | One click; about 40 minutes on the test PC with the downloads; see [How long it takes](phone-folder.md#how-long-it-takes) |
 | Starting one | About 70 seconds on the test PC; 7 to 8 minutes the first time |
 | Speed | Scrolling is smooth, an app opens in about 3.5 to 5 seconds; see [Benchmarks](../benchmarks.md) |
 | Apps and games | Unencrypted `.ipa` files, Metal and OpenGL ES; see [Compatibility](../compatibility.md) |
@@ -22,7 +22,7 @@ Release 0.5.71 (2026-12-24) is the current version.
 | Not possible | Apple ID, App Store, iMessage, encrypted apps, camera picture |
 | Graphics cards | NVIDIA tested. AMD and Intel by users' reports only; see the [FAQ](faq.md#does-it-work-on-amd-or-intel-gpus) |
 
-The last releases: 0.5.71 copies a phone to make a second one. 0.5.70 works on processors without AVX. 0.5.69 runs several phones at once. 0.5.68 fixed starts at which the window could not reach iOS. 0.5.64 to 0.5.67
+The last releases: 0.6.0 makes a phone without WSL. 0.5.71 copies a phone to make a second one. 0.5.70 works on processors without AVX. 0.5.69 runs several phones at once. 0.5.68 fixed starts at which the window could not reach iOS. 0.5.64 to 0.5.67
 made making a phone much shorter. Everything else is in the
 [changelog](https://github.com/atomsprout/vphone-windows/blob/main/CHANGELOG.md), and what is planned in the [Roadmap](../ROADMAP.md).
 

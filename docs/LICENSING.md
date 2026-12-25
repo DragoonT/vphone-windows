@@ -30,6 +30,15 @@ changes. QEMU also links lzfse, built from its pinned upstream revision; its
 licence notices are in the dependency source. MSYS2 DLL notices and
 package metadata are collected by `app/package.ps1`.
 
+## The programs that make a phone
+
+Since 0.6.0 the installer holds them, in `bin/` and `maker/`: vphone-cli (MIT) with its Swift packages, idevicerestore,
+libirecovery, libimobiledevice and libtatsu (LGPL 2.1 or later) in `restore.exe`, Python (PSF licence), and the runtimes of Swift
+(Apache 2.0) and Visual C++. The list with every part is
+[maker/LICENSES.md](https://github.com/atomsprout/vphone-windows/blob/main/maker/LICENSES.md), installed with the licence texts as
+`licenses/maker/`. Their corresponding source is attached to each release as
+`vphone-maker-<version>-source.tar.gz`. They contain no Apple software.
+
 ## Prebuilt WSL tools archive
 
 The archive contains no Apple software. Its components retain their licences:

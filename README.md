@@ -18,9 +18,10 @@ rendered by the host GPU.
   <sub>iPhone 16 (top) and iPhone Duo, folded and unfolded (bottom). <a href="https://atomsprout.com/vphone-windows/">More on the site</a>.</sub>
 </p>
 
-> **Status: 0.5.71 (2026-12-24).** An iPhone 16, an iPhone Duo and an iPad mini start and can be used in a
+> **Status: 0.6.0 (2026-12-25).** An iPhone 16, an iPhone Duo and an iPad mini start and can be used in a
 > window; scrolling is smooth, opening an app takes a few seconds. There is an installer for the emulator, and
-> you make the phone yourself, in about 50 minutes with the downloads on the test PC. It is developed and
+> you make the phone yourself with one click, in about 40 minutes with the downloads on the test PC. Since 0.6.0
+> that needs nothing else, no WSL either. It is developed and
 > tested on one PC with an NVIDIA card. See [What works](#what-works) and [Known limits](#known-limits)
 > before expecting anything.
 
@@ -34,7 +35,7 @@ stack. Nothing runs inside WSL or a Linux VM at run time.
 | CPU | QEMU's TCG JIT translates arm64 to x86-64 (the `qemu-vphone` fork) | Native MSYS2/Clang build; guest RAM as a shareable section; automatic P-core placement on hybrid CPUs |
 | GPU | `apple-gfx` device → reims-vgpu → metal2vulkan → the Windows Vulkan driver | Windows host support for both libraries (memory views, Win32 surface, threads, clocks) |
 | Window and input | SDL3 window opened by the graphics library; USB touch and keyboard | Launcher, QMP helper scripts |
-| VM image | vphone-linux's `create-vm.sh` (firmware restore and patching) | Still made in WSL2, then copied to Windows |
+| VM image | `maker/` (firmware restore and patching), after vphone-linux's `create-vm.sh` | vphone-cli and idevicerestore built for Windows, a USB host and an APFS writer of our own |
 
 This project is not affiliated with vphone-cli or vphone-linux. The name is similar because the
 goal is the same.
@@ -127,8 +128,8 @@ places on the screen ([game controls](docs/guide/game-controls.md)); no controll
 - **Location Services are off in a fresh image.** The phone has no GPS. **Phone > Set location...**
   turns them on and sets a position, or **Phone > Use this PC's location** sets the position Windows
   has for this PC; Weather then asks for its permission once.
-- **The installer has no phone image.** It contains the emulator, not iOS. Making the phone needs WSL2,
-  150 GiB free and about 50 minutes on the test PC, longer on a slower PC or connection
+- **The installer has no phone image.** It contains the emulator, not iOS. Making the phone downloads 13.5 GB,
+  needs about 75 GiB free and takes about 40 minutes on the test PC, longer on a slower PC or connection
   ([where the time goes](docs/guide/phone-folder.md#how-long-it-takes)).
 - **Tested by us on one PC, with an NVIDIA card.** AMD and Intel cards are known only from users' reports; see
   the [FAQ](docs/guide/faq.md#does-it-work-on-amd-or-intel-gpus). Processors without AVX (before 2011) work
@@ -168,9 +169,8 @@ this project may not redistribute; see
 [Why there is no ready-made phone](https://atomsprout.com/vphone-windows/docs/guide/why-no-phone-image).
 
 **What you need:** Windows 10/11 x64; a Vulkan graphics card with
-`VK_EXT_external_memory_host` (tested on NVIDIA only); 16 GB RAM or more; WSL2.
-For the phone-folder button, allow 150 GiB free on one drive during creation
-(80 GiB for its WSL environment and 70 GiB for the Windows phone destination). Windows 10 is unverified.
+`VK_EXT_external_memory_host` (tested on NVIDIA only); 16 GB RAM or more; about
+75 GiB free while the phone is made (60 for the phone, 14 for the downloads). Windows 10 is unverified.
 
 **1. Install the app.** Download `vphone-windows-<version>-setup.exe` from the
 [releases page](https://github.com/atomsprout/vphone-windows/releases/latest) and run it. It is
@@ -178,45 +178,21 @@ not code-signed, so SmartScreen warns: choose "More info", then "Run anyway". It
 the current user, without administrator rights, to `%LOCALAPPDATA%\Programs\vphone-windows`,
 and adds Start-menu shortcuts ("vphone-windows", "Phones", README, Uninstall).
 
-**2. Make the phone folder.** Install WSL2 if it is missing: in administrator
-PowerShell, run the following, then restart Windows.
+**2. Make the phone folder.** Open the app and click **Make an iPhone 16**, **Make an iPhone Duo** or **Make an iPad mini**.
+Nothing else has to be installed. The creation starts in the default folder, `%LOCALAPPDATA%\vphone-windows\phone`, unless
+the check of the PC names a problem; a list shows its parts and about how long is left. The app downloads the firmware
+from Apple (about 13.5 GB), installs iOS from it on a disk image in the emulator, and changes it so that it runs there.
+On the test PC that takes 17 minutes for the download and 15 minutes for the rest (iPhone 16); the first start adds 8 minutes.
 
-```powershell
-wsl --install --no-distribution
-```
+**Cancel** stops the work; start again with the same folder to go on. The downloads stay in `vphone-make-files` beside
+the phone's folder for the next phone, unless **Delete the downloaded firmware afterwards** is ticked.
 
-Open the app and click **Make an iPhone 16**, **Make an iPhone Duo** or **Make an iPad mini**. The creation starts in the
-default destination unless the check of the PC names a problem; a list shows its parts and about
-how long is left. On the test PC it takes about 40 minutes for an iPhone 16 and 45 for an iPhone Duo, 17 of them
-the download, and the first start adds 7 to 8. The maker creates its own Ubuntu 26.04 WSL2
-environment, `vphone-make`; your own Linux distributions need no setup and are
-not removed. The default destination is `%LOCALAPPDATA%\vphone-windows\phone`.
-The maker stops this project's leftover USB helpers across running WSL
-distributions because they share a kernel and network.
+**3. Open the phone.** The app selects the new phone and starts it. Keep `Disk.img` (64 GB logical size, 17 to 20 GB
+used at first), `nvram.bin`, `ecid`, `config.plist`, `SEPStorage` and the boot ROMs together.
 
-The default path downloads a prebuilt tools archive for Ubuntu 26.04 x86-64;
-nothing is compiled with a matching APFS module. Modules cover WSL kernels
-6.18.58.1, 6.18.54.1, 6.18.33.2, 6.6.114.1 and 6.6.87.2; otherwise setup builds
-one. The archive contains no Apple software and is built by `setup/prebuilt.sh`
-in the `vphone-linux` folder. `-Build` compiles instead. Firmware downloads total about 13.5 GB,
-plus Ubuntu and tools. Firmware is restored and patched on your machine.
-
-The log shows progress. **Cancel** stops work; start again with the same
-destination to resume. Select **Remove the build environment afterwards (frees about 60 GB)**,
-or use `-RemoveDistro`, to remove `vphone-make` after a successful
-copy. The Windows phone remains. Without removal, the environment stays for reuse.
-
-**3. Open the phone.** The maker copies and checks the phone, then selects it
-automatically. Keep `Disk.img` (64 GB logical size), `nvram.bin`, `ecid`,
-`config.plist`, `SEPStorage` and the boot ROMs together. The maker keeps the disk
-sparse, compares small files completely, and checks disk size and 256 sampled
-1 MB places. It does not compare the whole disk.
-
-For manual WSL creation, disk space on separate drives, `-Distro`, `-Tools` and
-other options, see [Make a phone folder](docs/guide/phone-folder.md) and
-[Command line](docs/command-line.md). The [changelog](CHANGELOG.md) holds the
-0.4.0 verification record. Second-PC use, AMD/Intel GPUs, other CPUs and Windows
-10 remain unverified; the four non-current modules were built but not loaded.
+The way in WSL2 that was needed before 0.6.0 is still there, as are the other options: see
+[Make a phone folder](docs/guide/phone-folder.md) and [Command line](docs/command-line.md). A second PC, AMD/Intel GPUs,
+other CPUs and Windows 10 remain unverified by us.
 
 **4. Start.** Open "vphone-windows" from the Start menu. The first time, a dialog asks for the
 phone folder: choose the folder that has
@@ -260,7 +236,7 @@ dialog are still untested by hand.
 | What you see | What to do |
 |---|---|
 | "VM folder ... has no Disk.img" (or `nvram.bin`, `ecid`, `config.plist`) | The wrong folder was chosen, or the copy was incomplete. Run "Phones" from the Start menu, choose "Add a phone folder..." and pick the folder that contains those files. |
-| "Stopped in recovery mode: this phone cannot start iOS" | The phone's disk has no iOS that can start. Make the phone again with **Install iOS again** ticked; see [recovery mode](docs/guide/troubleshooting.md#recovery-mode). |
+| "Stopped in recovery mode: this phone cannot start iOS" | The phone's disk has no iOS that can start. Make the phone again; see [recovery mode](docs/guide/troubleshooting.md#recovery-mode). |
 | "already running" | An earlier phone is still running. Use Phone > Shut down, or `vphone.cmd -Stop`. |
 | The phone's picture shows without its window (no frame, menus or bar) | The window's process was closed while the phone kept running. Start vphone-windows again: since 0.5.42 it opens a new window around the running phone. |
 | The window stays black for more than a few minutes | Look at `qemu.err.log` and `serial.log` in the phone folder. A graphics card or driver without `VK_EXT_external_memory_host` is the usual cause. |
@@ -335,8 +311,8 @@ root, and replace the example phone folder with yours:
 .\app\vphone.cmd -VM "C:\vphone\ios27"
 ```
 
-This uses the freshly built release executable. Building does not make a phone image;
-make it once in WSL2 using the [phone-folder guide](#install-and-first-start).
+This uses the freshly built release executable. Building it does not make a phone;
+make one with the installed app, or build the maker too ([maker/README.md](maker/README.md)).
 
 **5. Make the installer.** With NSIS installed, in **Windows PowerShell** at the repository
 root (set `MSYS2_ROOT` to your MSYS2 installation if it is not `D:\msys64`):
@@ -345,7 +321,7 @@ root (set `MSYS2_ROOT` to your MSYS2 installation if it is not `D:\msys64`):
 powershell -NoProfile -ExecutionPolicy Bypass -File installer\build.ps1
 ```
 
-The portable folder, installer and three source archives go under `dist/`; the version
+It needs the maker built first (`bash maker/build.sh`, [how](maker/README.md)). The portable folder, installer and source archives go under `dist/`; the version
 comes from `app/VERSION`. For custom or debug executables, pass `-Qemu` to the launcher
 and installer as described in the [full guide](docs/build.md).
 
@@ -357,7 +333,8 @@ and installer as described in the [full guide](docs/build.md).
 | `installer/` | NSIS installer script and build script |
 | `build/` | Unified build script and build instructions |
 | `external/` | Pinned atomsprout forks: QEMU, reims-vgpu and metal2vulkan |
-| `vphone-linux/` | Copy of vphone-linux, which makes the phone in WSL2 (MIT) |
+| `maker/` | Makes a phone on Windows without WSL |
+| `vphone-linux/` | Copy of vphone-linux (MIT): the other way, in WSL2, and scripts that `maker/` shares |
 | `experiments/E-graphics-port` | Graphics port notes |
 | `experiments/F-native-build` | Native QEMU build and audio notes |
 | `experiments/G-vk-hostptr-probe` | Probe: importing shared-section memory into Vulkan |
@@ -383,9 +360,10 @@ The plan, with what is realistic and the open tasks, is in [docs/ROADMAP.md](doc
 | 0.5.50 to 0.5.63 | iPhone 16 device frame, Flutter colours, stability, a slightly faster emulator |
 | 0.5.64 to 0.5.67 | Making a phone: from 56 minutes without the downloads to 23 (iPhone 16), first start from 10 to 7 |
 | 0.5.68 to 0.5.71 | iOS is reachable at every start; several phones at once; processors without AVX; a second phone by copying |
+| 0.6.0 | Making a phone on Windows alone, without WSL, in about 40 minutes with the downloads |
 
-**Next:** a trial of making a phone without WSL, and the reports from users'
-PCs (antivirus).
+**Next:** the reports from users' PCs, now that making a phone needs nothing but the app, and an installer that
+Windows trusts.
 
 Not planned: Apple ID sign-in, the App Store and iMessage. A virtual phone does not pass
 Apple's device check and no workable route is known.

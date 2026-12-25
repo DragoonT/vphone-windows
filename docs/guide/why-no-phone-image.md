@@ -21,14 +21,12 @@ Instead, your own machine downloads the firmware directly from Apple's servers. 
 | or iPad16,1 iPadOS 27.0.1 (24A446), for an iPad mini | 11.8 GB | The same, for the iPad |
 | cloudOS 26.4 firmware | 1.2 GB | Source of the graphics driver |
 
-The [phone-folder guide](phone-folder.md) gives the Apple download links and commands. The script downloads the files itself, restores and patches a disk image, and leaves its first boot to Windows. You then use the resulting folder on Windows.
+The [phone-folder guide](phone-folder.md) gives the Apple download links and commands. The script downloads the files itself, installs iOS on a disk image and changes it so that it runs in the emulator.
 
 ## What this means for you
 
-The button creates its own `vphone-make` WSL2 Ubuntu 26.04 environment and uses
-prebuilt tools containing no Apple software. Allow 150 GiB free on one drive
-during creation, including the Windows copy. Firmware downloads total about
-13.5 GB, plus Ubuntu and tools. See [Requirements](requirements.md).
+The button downloads the firmware from Apple, about 13.5 GB, and makes the phone from it on your PC. Nothing in the
+installer comes from Apple. Allow about 75 GiB free meanwhile. See [Requirements](requirements.md).
 
 **Phone > Export phone...** lets you move your own phone to another PC, where
 **Open an exported phone...** imports it. Exports contain Apple software and

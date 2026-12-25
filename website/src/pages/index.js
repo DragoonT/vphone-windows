@@ -124,7 +124,7 @@ export default function Home() {
 
       <Section title={m.stepsTitle} sub={m.stepsSub} tint>
         <ol className={styles.steps}>
-          {[1, 2, 3, 4, 5].map(n => <li key={n}><span>{n}</span><p>{m[`step${n}`]}</p></li>)}
+          {[1, 2, 3, 4].map(n => <li key={n}><span>{n}</span><p>{m[`step${n}`]}</p></li>)}
         </ol>
         <div className={styles.buttonsCenter}>
           <Link className="button button--primary" to="/docs/guide/install">{m.install}</Link>

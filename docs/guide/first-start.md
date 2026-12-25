@@ -21,13 +21,17 @@ The archive contains Apple software and personal data; do not share or publish i
 
 ## Wait for iOS
 
-A newly made phone has not started in WSL. Its first start happens on Windows.
+A newly made phone has not started yet. Its first start happens on Windows.
 The window waits for iOS to prepare its data and shows
 **First start: iOS is preparing its data (N of about 7 min)**. Let it finish. N counts from the
 start of the emulator; 7 minutes is what the whole first start took on the test machine (a phone made
 with 0.5.64, 2026-12-23), and a PC with fewer performance cores takes longer. A phone made before
 0.5.64 took about 10 minutes that day: iOS also drew the launch images of all its apps ahead.
 It then skips the setup assistant and unlocks. The status is **First start finished**.
+
+If the bar under the Apple logo has not moved for ten minutes and the emulator uses almost no processor time (Task Manager,
+`qemu-system-aarch64.exe`), iOS waits for something that does not come. Choose **Phone > Shut down** and start the phone
+again: it goes on preparing its data. It was seen once in 11 first starts with 0.6.0; the cause is not known.
 
 If the status changes to **First start: iOS is running very slowly on this PC (a disk write waited
 N s). This can take hours** (from the version after 0.5.11; 0.5.11 itself says "the drive of this
