@@ -49,7 +49,7 @@ tried it. 0.5.x only: 0.6.0 waits for the owner's word.
 | | Theme | Done when |
 |---|---|---|
 | 1 | A download that Windows trusts | The installer is reported to Microsoft as wrongly detected, and it is decided whether releases are code-signed (free for open source at SignPath, or bought) |
-| 2 | Making a phone without WSL | The first trial worked on 2026-12-24: a Windows program installed iOS, without WSL or a driver ([results](research-no-wsl.md#trial-of-2026-12-24-the-restore-works-on-windows)). Next is a second trial of the two open parts: vphone-cli built for Windows, and the SSH ramdisk made without the APFS kernel module. It decides whether WSL can go |
+| 2 | Making a phone without WSL | The first trial worked on 2026-12-24: a Windows program installed iOS, without WSL or a driver ([results](research-no-wsl.md#trial-of-2026-12-24-the-restore-works-on-windows)). A second trial made the SSH ramdisk without the APFS kernel module, and it started on Windows. Open: vphone-cli built for Windows, and the step after the restore without SSHFS |
 | 3 | iPad mini with the current tools | Made from nothing and timed |
 
 After these, with a new lead or the hardware: ETPad and Phira's letters

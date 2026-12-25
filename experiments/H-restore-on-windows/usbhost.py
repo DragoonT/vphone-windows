@@ -187,10 +187,19 @@ async def client(host, r, w):
             await w.drain()
     except (asyncio.IncompleteReadError, ConnectionError, OSError): pass
     finally: listeners.pop(w, None); w.close()
+async def forward(host, r, w):
+    """127.0.0.1:2222 is the phone's port 22."""
+    try:
+        if not (host.mux and host.mux.ready): return
+        c = Conn(host.mux, 22); await c.send(SYN)
+        if await c.up: await c.serve(r, w)
+    except (ConnectionError, OSError): pass
+    finally: w.close()
 async def main():
     qp, rp, mp = (list(map(int, sys.argv[1:])) + [3241, 27015])[:3] if len(sys.argv) < 4 else map(int, sys.argv[1:4])
     r, w = await asyncio.open_connection('127.0.0.1', qp, limit=1 << 20); usb = vu.VUSB(r, w); pump = asyncio.create_task(usb.run()); host = Host(usb)
     s1 = await asyncio.start_server(host.rpc, '127.0.0.1', rp, limit=1 << 20); s2 = await asyncio.start_server(lambda a, b: client(host, a, b), '127.0.0.1', mp, limit=1 << 18)
+    s3 = await asyncio.start_server(lambda a, b: forward(host, a, b), '127.0.0.1', 2222, limit=1 << 18)
     for _ in range(60):
         usb.detached.clear()
         try: await host.discover(20); break

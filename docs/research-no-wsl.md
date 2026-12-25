@@ -214,8 +214,22 @@ What still needs Linux, by a look at the sources:
 
 | Part | What ties it to Linux |
 |---|---|
-| Preparing and patching the firmware (`vphone-cli fw prepare`, `fw patch`) | Part of the 99,000 lines of Swift of vphone-cli, which mostly compute. It has not been built on Windows. One patch rewrites a file inside the restore ramdisk's APFS image through a kernel module |
-| The SSH ramdisk | Files are added to an APFS image through the same module. This is the hard part: there is no APFS writer for Windows here |
+| Preparing and patching the firmware (`vphone-cli fw prepare`, `fw patch`) | Part of the 99,000 lines of Swift of vphone-cli, which mostly compute. It has not been built on Windows. One patch rewrites a file inside the restore ramdisk's APFS image; the second trial's code can do that |
+| The SSH ramdisk | Nothing any more, see the second trial below. Its trust cache and the patch of the restore TXM still come from vphone-cli and Python scripts |
 | Changing the installed system (`cfw install`) | Reaches the phone through SSHFS mounts; SFTP could take their place. The cryptex images are read through the APFS module |
 
 Not tried: an iPhone Duo or an iPad mini, a slower PC, a restore that breaks off part way.
+
+### Second trial: the ramdisks without the APFS kernel module
+
+The same day, the images that the kernel module was needed for were changed on Windows. A Python program reads all
+records of the volume, changes them in memory and writes the volume's trees and block counts anew, without mounting it.
+
+- The SSH ramdisk: 548 files, 108 folders and 48 links were added to Apple's restore ramdisk in under a second. Read back, all 2,645 entries
+  have the same contents, modes and owners as in the image that the Linux module made.
+- The emulated phone started from that image on Windows and answered over SSH as root about 24 seconds later. 141 of the
+  added files, read inside it, were byte for byte the same.
+- The restore ramdisk, made from Apple's original in the same way with the option that the maker adds, installed iOS 27.0.1 in 8 min 33 s.
+  The start log shows that iOS read the option. This phone was not taken through the step after the restore.
+
+Only volumes that are not sealed, not encrypted and not in use can be changed this way, and only this ramdisk was tried.
