@@ -8,7 +8,7 @@ Makes a phone on Windows alone, without WSL. This is what the window's **Start**
 |---|---|
 | `vphone_make.py` | The maker: downloads, the parts in order, what a stop leaves, the log the window reads |
 | `usbhost.py` | The USB host of the phone in DFU, recovery and restore mode; no USB driver |
-| `apfs.py`, `apfsw.py` | Reading an APFS image that nothing has mounted, and changing the small ones |
+| `apfs.py`, `apfsw.py`, `apfsfile.py` | Reading an APFS image that nothing has mounted, and changing the small ones |
 | `restore/` | `restore.exe` (idevicerestore on a USB library that talks to `usbhost.py`), `vssh.exe`, `zbm.dll` |
 | `cli/` | What turns vphone-linux's Swift package into a Windows one: `vphone-cli.exe` |
 | `build.sh` | Builds the programs and lays out `_work/out/maker`, which `app/package.ps1` packs |

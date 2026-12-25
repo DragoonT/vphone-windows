@@ -12,7 +12,7 @@ cd "$(dirname "$0")/.."; repo=$PWD
 SOURCES=$(realpath "${SOURCES:-_work/maker-src}"); OUT=${OUT:-$repo/_work/out/maker}
 local_=$(cygpath -u "$LOCALAPPDATA"); PYTHON=${PYTHON:-$local_/Programs/Python/Python313}
 SWIFT_RUNTIME=${SWIFT_RUNTIME:-$(ls -d "$local_"/Programs/Swift/Runtimes/*/usr/bin | sort -V | tail -1)}
-mkdir -p "$OUT/bin" "$OUT/licenses"; obj=$repo/_work/maker-obj; rm -rf "$obj"; mkdir -p "$obj"
+rm -rf "$OUT/licenses"; mkdir -p "$OUT/bin" "$OUT/licenses"; obj=$repo/_work/maker-obj; rm -rf "$obj"; mkdir -p "$obj"
 R=$repo/maker/restore; src=$SOURCES/src
 cc() { local o=$1; shift; clang "$@" -o "$obj/$o" 2> "$obj/err.txt" || { grep -E 'error|undefined' "$obj/err.txt" | head -20; echo "failed: $o"; exit 1; }; }
 
@@ -79,7 +79,7 @@ cp "$PYTHON/LICENSE.txt" "$OUT/licenses/Python-LICENSE.txt"
 
 echo "== scripts"
 rm -rf "$OUT/tools" "$OUT/setup"; mkdir -p "$OUT/tools" "$OUT/setup/lib" "$OUT/setup/data"
-cp maker/{vphone_make,usbhost,apfs,apfsw}.py "$OUT/"
+cp maker/{vphone_make,usbhost,apfs,apfsw,apfsfile}.py "$OUT/"
 cp vphone-linux/tools/{vusb-usbip,nvram-autoboot,ssh-ramdisk-trustcache,display-scale,skip-launch-images}.py vphone-linux/tools/cryptex-disk.sh "$OUT/tools/"
 cp vphone-linux/setup/lib/make-bundle.py "$OUT/setup/lib/"; cp vphone-linux/setup/data/compatibility.json "$OUT/setup/data/"
 echo "== licences"

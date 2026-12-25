@@ -1,5 +1,18 @@
 # pre: before names are changed. edits: plain text, after. subs: regular expressions, after.
 pre = {
+ # The one file it changes in the restore ramdisk (iPhone Duo's iOS 27.1): taken out and put back, where it would mount the image.
+ 'RestoreRamDiskSealPatcher.swift': [('    private static func attach(image: URL, at mount: URL) throws -> (device: String, mount: URL) {\n', '''    private static func apfsFile(_ what: String, _ image: String, _ mount: String) throws {
+        let env = ProcessInfo.processInfo.environment
+        guard let python = env["VPHONE_PYTHON"], let script = env["VPHONE_APFS_FILE"] else { throw PatcherError.invalidFormat("VPHONE_PYTHON and VPHONE_APFS_FILE are not set") }
+        _ = try run(python, ["-B", script, what, image, "/" + sealVolumePath, mount + "/" + sealVolumePath])
+    }
+
+    private static func attach(image: URL, at mount: URL) throws -> (device: String, mount: URL) {
+        if true { try apfsFile("get", image.path, mount.path); return (image.path + "|" + mount.path, mount) }
+'''), ('    private static func detach(_ device: String) throws {\n', '''    private static func detach(_ device: String) throws {
+        let part = device.split(separator: "|").map(String.init)
+        if true { return try apfsFile("put", part[0], part[1]) }
+''')],
  'VPhoneSigner.swift': [('    public init(\n        identifier: String? = nil,', '''    /// The Info.plist and CodeResources of the bundle whose executable this is.
     public var bundleInformation: Data?
     public var bundleResources: Data?

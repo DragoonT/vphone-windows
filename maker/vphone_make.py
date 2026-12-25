@@ -55,6 +55,7 @@ k32.SetEndOfFile.argtypes = k32.CloseHandle.argtypes = [wintypes.HANDLE]
 k32.SetInformationJobObject.argtypes = k32.SetProcessInformation.argtypes = [wintypes.HANDLE, ctypes.c_int, ctypes.c_void_p, wintypes.DWORD]
 k32.AssignProcessToJobObject.argtypes = [wintypes.HANDLE, wintypes.HANDLE]
 k32.TerminateJobObject.argtypes = [wintypes.HANDLE, wintypes.UINT]
+k32.SetThreadExecutionState.argtypes = [wintypes.DWORD]
 k32.SetProcessAffinityMask.argtypes = [wintypes.HANDLE, ctypes.c_size_t]
 def new_job(process):
     """A job object with this process in it: it and everything it starts end when the job does, at the latest with this program."""
@@ -129,7 +130,21 @@ def good(item, path):
             if hashlib.file_digest(f, 'sha256').hexdigest() != item['sha']: return False
     with open(path + '.ok', 'w') as f: f.write(mark)
     return True
+@contextlib.contextmanager
+def alone(name):
+    """Two makers must not write the same thing in the downloads' folder. The lock goes with the program."""
+    with open(M.files + '/.lock-' + name, 'w') as f:
+        said = False
+        while True:
+            try: msvcrt.locking(f.fileno(), msvcrt.LK_NBLCK, 1); break
+            except OSError:
+                if not said: progress('Another phone is being made that needs %s too; waiting for it to have it.' % name); said = True
+                time.sleep(3)
+        try: yield
+        finally: f.seek(0); msvcrt.locking(f.fileno(), msvcrt.LK_UNLCK, 1)
 def fetch(item):
+    with alone(item['name']): get(item)
+def get(item):
     path = M.files + '/' + item['name']; part = path + '.part'; size = item['size']; name = item['name']
     if good(item, path): return
     if os.path.exists(path): progress('%s is not the expected file; it is downloaded again.' % name); remove(path)
@@ -279,6 +294,8 @@ phone = Phone()
 def firmware(done):
     if 'prepare' not in done: fetch(CLOUDOS); fetch(IOS[M.device])
     for item in (ROMS, PARTS, SSHTAR): fetch(item)
+    with alone('parts'): resources()
+def resources():
     res = M.files + '/resources'; want = (ROMS['sha'] + PARTS['sha']).encode()
     with contextlib.suppress(OSError):
         if read(res + '/.whole') == want: return
@@ -308,8 +325,10 @@ class Mapped:
     def __init__(s, p): s.f = open(p, 'rb'); s.n = os.path.getsize(p)
     def __getitem__(s, k): a, b, _ = k.indices(s.n); s.f.seek(a); return bytearray(s.f.read(b - a))
 def gpu_driver(done):
-    """The paravirtual GPU's driver, out of the system image in the cloudOS firmware. One for all phones."""
     if 'prepare' in done: return
+    with alone('parts'): driver()
+def driver():
+    """The paravirtual GPU's driver, out of the system image in the cloudOS firmware. One for all phones."""
     whole = lambda d: all(os.path.exists(d + '/' + f) and os.path.getsize(d + '/' + f) for f in ('AppleParavirtGPUMetalIOGPUFamily', 'Info.plist', '_CodeSignature/CodeResources'))
     out = M.files + '/' + DRIVER; new = out + '.new'; path = '/System/Library/Extensions/' + DRIVER; a, d = M.run + '/image.aea', M.run + '/image.dmg'
     if whole(out): return
@@ -495,9 +514,11 @@ def main():
     a = argparse.ArgumentParser(); a.add_argument('--dest', required=True); a.add_argument('--files'); a.add_argument('--device', default='iPhone17,3', choices=list(IOS)); a.add_argument('--scale', type=int, default=2)
     a.add_argument('--qemu', required=True); a.add_argument('--share', required=True); a.add_argument('--smp', type=int, default=8); a.add_argument('--affinity', type=int, default=0); a.add_argument('--log')
     a.add_argument('--remove-files', action='store_true', help='delete the downloads when the phone is made'); a.add_argument('--stop-after', help='for tests: end after this part'); o = a.parse_args()
+    sys.stdout.reconfigure(encoding='utf-8', errors='replace', newline='\n')
     if o.log: sys.stdout = sys.stderr = open(o.log, 'a', encoding='utf-8', errors='replace', newline='\n')
     if o.log: threading.Thread(target=watch_cancel, args=(o.log + '.cancel',), daemon=True).start()
     slash = lambda p: os.path.abspath(p).replace('\\', '/').rstrip('/')
+    k32.SetThreadExecutionState(0x80000001)   # the PC does not go to sleep meanwhile; the screen may
     M.job = new_job(k32.GetCurrentProcess()); M.dest = slash(o.dest); M.files = slash(o.files) if o.files else os.path.dirname(M.dest) + '/vphone-make-files'
     M.device, M.scale, M.smp, M.affinity, M.qemu, M.share = o.device, o.scale, o.smp, o.affinity, slash(o.qemu), slash(o.share)
     M.lib = M.dest + '/.make'; M.name = 'phone'; M.vm = M.lib + '/phone'; M.run = M.lib + '/run'; M.bin = os.path.dirname(H) + '/bin'; M.cli = M.bin + '/vphone-cli.exe'; M.vssh = M.bin + '/vssh.exe'
@@ -505,7 +526,7 @@ def main():
     for d in (M.run, M.files): os.makedirs(d, exist_ok=True)
     M.env = {k: v for k, v in os.environ.items() if not k.upper().startswith(('VPHONE_', 'PYTHON'))}
     M.env['PYTHONDONTWRITEBYTECODE'] = '1'
-    M.env.update(PATH=M.bin.replace('/', '\\') + ';' + os.environ.get('PATH', ''), VPHONE_ROOT=M.run + '/root', VPHONE_RESOURCES=M.files + '/resources', VPHONE_RESTORE_EXE=M.bin + '/restore.exe', VPHONE_SSH=M.vssh, VPHONE_SSH_ARGS=str(M.ssh),
+    M.env.update(PATH=M.bin.replace('/', '\\') + ';' + os.environ.get('PATH', ''), VPHONE_ROOT=M.run + '/root', VPHONE_RESOURCES=M.files + '/resources', VPHONE_RESTORE_EXE=M.bin + '/restore.exe', VPHONE_PYTHON=sys.executable, VPHONE_APFS_FILE=H + '/apfsfile.py', VPHONE_SSH=M.vssh, VPHONE_SSH_ARGS=str(M.ssh),
         VPHONE_SFTP='"%s" %d /usr/libexec/sftp-server' % (M.vssh.replace('/', '\\'), M.ssh), USBMUXD_SOCKET_ADDRESS='127.0.0.1:%d' % M.mux, VUSB_RPC_PORT=str(M.rpc), PYTHONUTF8='1',
         VPHONE_RESTORE_TIMEOUT_SCALE=scale if re.fullmatch(r'[1-9]\d?|100', scale) else '10',   # issue 58: a slow PC needs more than ten times a real device's time
         VPHONE_TARGET_PAGE_BITS='14', VPHONE_TLB_RANGE_PAGES='1', VPHONE_XPAGE_LINKS='1', VPHONE_RET_PREFETCH='2', VPHONE_LONG_TB='3', QEMU_TLB_UNSYNCED='2', VPHONE_XHCI_NONREMOVABLE='0x1fe')
@@ -517,31 +538,20 @@ def main():
     if 'patch' not in s['done']: s['done'] = [d for d in s['done'] if d != 'prepare']
     if s['changing']:
         progress('Setting iOS up stopped part way in an earlier run: installing iOS again on a blank disk.'); s['done'] = [d for d in s['done'] if d != 'restore']; s['changing'] = False
-    save(); lock = open(M.files + '/.lock', 'w')   # two makers must not write the same download
-    def hold(on):
-        said = False
-        while True:
-            try: lock.seek(0); msvcrt.locking(lock.fileno(), msvcrt.LK_NBLCK if on else msvcrt.LK_UNLCK, 1); return
-            except OSError:
-                if not on: return
-                if not said: progress('Another phone is being made with the same downloads; waiting for it to have them.'); said = True
-                time.sleep(5)
+    save()
     for key, part in PIPE:
         if key in s['done'] and key not in SHARED: line('==>   • %s  (already done)' % key); continue
         t = time.time()
         if key != 'move': line('==> ▶ ' + key)   # a moment, and no part of its own in the window
-        if key == SHARED[0]: hold(True)
         if key == 'cfw': s['changing'] = True; save()
         part(s['done'])
-        if key == SHARED[-1]: hold(False)
         if key == 'cfw': s['changing'] = False
         if key not in SHARED: s['done'].append(key)
         save(); t = time.time() - t
         if key != 'move': line('==>   %s took %d min %d s' % (key, t // 60, t % 60))
         if key == o.stop_after: return 0
     if o.remove_files:
-        lock.close()
-        for n in [x['name'] + e for x in (CLOUDOS, *IOS.values(), ROMS, PARTS, SSHTAR) for e in ('', '.ok', '.part')] + ['resources', DRIVER, '.lock']:
+        for n in [b + x['name'] + e for x in (CLOUDOS, *IOS.values(), ROMS, PARTS, SSHTAR) for b, e in (('', ''), ('', '.ok'), ('', '.part'), ('.lock-', ''))] + ['resources', DRIVER, '.lock-parts']:
             with contextlib.suppress(OSError): remove(M.files + '/' + n)
         with contextlib.suppress(OSError): os.rmdir(M.files)
     try: remove(M.lib)
