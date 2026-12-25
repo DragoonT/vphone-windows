@@ -1,5 +1,23 @@
 # pre: before names are changed. edits: plain text, after. subs: regular expressions, after.
 pre = {
+ # One part of a cache file at a time, 200,000 times over: the file stays open between them.
+ 'DyldSharedCacheChunkSet.swift': [("""        let handle = try FileHandle(forUpdating: chunkURL)
+        defer { try? handle.close() }
+        try handle.seek(toOffset: UInt64(range.lowerBound))
+        try handle.write(contentsOf: data)
+""", """        let done = [UInt8](data).withUnsafeBytes { wp_part(chunkURL.path, UInt64(range.lowerBound), UnsafeMutableRawPointer(mutating: $0.baseAddress!), data.count, 1) }
+        guard done == Int64(data.count) else { throw CocoaError(.fileWriteUnknown, userInfo: [NSFilePathErrorKey: chunkURL.path]) }
+"""), ("""        return try autoreleasepool {
+            let handle = try FileHandle(forReadingFrom: url)
+            defer { try? handle.close() }
+            try handle.seek(toOffset: offset)
+            return try handle.read(upToCount: length) ?? Data()
+        }
+""", """        var data = Data(count: length)
+        let done = data.withUnsafeMutableBytes { wp_part(url.path, offset, $0.baseAddress!, length, 0) }
+        guard done >= 0 else { throw CocoaError(.fileReadUnknown, userInfo: [NSFilePathErrorKey: url.path]) }
+        return done == Int64(length) ? data : data.prefix(Int(done))
+""")],
  # The one file it changes in the restore ramdisk (iPhone Duo's iOS 27.1): taken out and put back, where it would mount the image.
  'RestoreRamDiskSealPatcher.swift': [('    private static func attach(image: URL, at mount: URL) throws -> (device: String, mount: URL) {\n', '''    private static func apfsFile(_ what: String, _ image: String, _ mount: String) throws {
         let env = ProcessInfo.processInfo.environment

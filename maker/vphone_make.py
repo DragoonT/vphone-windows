@@ -22,7 +22,7 @@ IOS = {
         url=CDN + '2026FallFCS/38dca0ee-bb5d-4132-ad13-62d57bcd6d32/iPhone17,3_27.0.1_24A446_Restore.ipsw'),
     'iPhone19,4': dict(name='iPhone19,4_27.1_24A94425_Restore.ipsw', size=12724731538, sha='58fbfda85615e90221136d55288f64c9f41386510f8cd77feb8c9d20cc0a782e',
         url=CDN + '2026FallFCS/3f41a447-d8a6-48ae-83ae-056a64f57fd4/iPhone19,4_27.1_24A94425_Restore.ipsw'),
-    'iPad16,1': dict(name='iPad16,1,iPad16,2_27.0.1_24A446_Restore.ipsw', size=11759417454, sha='',
+    'iPad16,1': dict(name='iPad16,1,iPad16,2_27.0.1_24A446_Restore.ipsw', size=11759417454, sha='8279171abaa2627899cc25d120cbb5d52a985c81a00396a4d202703c45fca8c9',
         url=CDN + '2026FallFCS/46399de6-53d0-47ec-baea-c203630bcee9/iPad16,1,iPad16,2_27.0.1_24A446_Restore.ipsw'),
 }
 # The boot ROMs come from one release of vphone-cli and the parts put inside the phone from a later one, as in WSL.

@@ -223,6 +223,8 @@ int wp_openat(int dir, const char *p, int f, wp_mode m) {
     wchar_t *w = wide(q);
     free(q);
     HANDLE h = CreateFileW(w, acc, 7, NULL, how, FILE_ATTRIBUTE_NORMAL, NULL);
+    // Who has it open may not share deleting: the emulator does not for its disks.
+    if (h == INVALID_HANDLE_VALUE && GetLastError() == ERROR_SHARING_VIOLATION && acc & DELETE) h = CreateFileW(w, acc & ~DELETE, 7, NULL, how, FILE_ATTRIBUTE_NORMAL, NULL);
     free(w);
     if (h == INVALID_HANDLE_VALUE) return werr();
     if (!there && (f & _O_CREAT) && hstat(h, &s) == 0) setmode_(s.st_ino, m);
@@ -554,4 +556,34 @@ int wp_exepath(char *b, size_t n) {
     if (ok) strcpy(b, o);
     free(o);
     return ok ? 0 : -1;
+}
+
+int64_t wp_part(const char *path, uint64_t offset, void *bytes, size_t length, int write) {
+    static __declspec(thread) HANDLE h;
+    static __declspec(thread) char *name;
+    FILE_STANDARD_INFO i;
+    if (h && (strcmp(name, path) || !GetFileInformationByHandleEx(h, FileStandardInfo, &i, sizeof i) || i.DeletePending || !i.NumberOfLinks)) {
+        CloseHandle(h); free(name); h = NULL; name = NULL;
+    }
+    if (!h) {
+        wchar_t *w = wide(path);
+        HANDLE n = CreateFileW(w, GENERIC_READ | GENERIC_WRITE, 7, NULL, OPEN_EXISTING, FILE_ATTRIBUTE_NORMAL, NULL);
+        if (n == INVALID_HANDLE_VALUE && !write) n = CreateFileW(w, GENERIC_READ, 7, NULL, OPEN_EXISTING, FILE_ATTRIBUTE_NORMAL, NULL);
+        free(w);
+        if (n == INVALID_HANDLE_VALUE) return werr();
+        h = n; name = _strdup(path);
+    }
+    size_t done = 0;
+    while (done < length) {
+        OVERLAPPED o = {0};
+        DWORD n = 0, want = length - done > 1 << 30 ? 1 << 30 : (DWORD)(length - done);
+        o.Offset = (DWORD)(offset + done); o.OffsetHigh = (DWORD)((offset + done) >> 32);
+        if (!(write ? WriteFile(h, (char *)bytes + done, want, &n, &o) : ReadFile(h, (char *)bytes + done, want, &n, &o))) {
+            if (!write && GetLastError() == ERROR_HANDLE_EOF) break;
+            return werr();
+        }
+        if (!n) break;
+        done += n;
+    }
+    return (int64_t)done;
 }

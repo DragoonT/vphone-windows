@@ -53,3 +53,6 @@ int wp_exepath(char *b, size_t n);
 // From now on the folder `local` is `guest` in the phone. VPHONE_SFTP: the command that connects to its sftp-server.
 int wp_mount(const char *local, const char *guest);
 int wp_unmount(const char *local);
+// Reads (write 0) or writes a part of a file on this PC, and keeps the file open for the thread's next one: opening it
+// for each of the 200,000 pages that an iPhone Duo's cache changes in takes 15 minutes. The bytes moved, or -1.
+int64_t wp_part(const char *path, uint64_t offset, void *bytes, size_t length, int write);
