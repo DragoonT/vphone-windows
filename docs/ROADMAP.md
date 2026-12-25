@@ -13,7 +13,7 @@ Three goals:
 Each milestone below is a version with a goal, a way to tell it is done, and a list of open
 tasks. Dates are not promised. Tick marks show what is done.
 
-## Where it stands (0.5.70, 2026-12-24)
+## Where it stands (0.5.71, 2026-12-24)
 
 What there is now:
 
@@ -37,10 +37,9 @@ Open issues on 2026-12-24:
 |---|---|---|
 | [64](https://github.com/atomsprout/vphone-windows/issues/64) | Microsoft Defender removed the 0.5.66 installer | Looks like a false alarm ([what was checked](guide/troubleshooting.md#defender-removes-the-installer)); to be reported to Microsoft |
 | [58](https://github.com/atomsprout/vphone-windows/issues/58) | Making a phone stops on a Xeon E5645 of 2010 | Fixed in 0.5.70: the emulator used an AVX instruction. Waiting for the reporter |
-| [56](https://github.com/atomsprout/vphone-windows/issues/56) | Sending the ramdisk to an iPhone Duo fails | Logs asked for; 0.5.67 fixed a USB fault that may be this one, not confirmed |
-| [61](https://github.com/atomsprout/vphone-windows/issues/61) | A step that writes nothing for a long time | The reporter says that the new version works |
+| [56](https://github.com/atomsprout/vphone-windows/issues/56) | Sending the ramdisk to an iPhone Duo fails | Asked to try 0.5.70; 0.5.67 and 0.5.70 fixed two faults that may be this one, not confirmed |
 | [52](https://github.com/atomsprout/vphone-windows/issues/52) | Purple blocks in a Flutter app on an Intel Arc | Probably fixed by 0.5.53; waiting for the reporter |
-| [43](https://github.com/atomsprout/vphone-windows/issues/43), [57](https://github.com/atomsprout/vphone-windows/issues/57) | Wishes: device frame, location from Windows | Both are in; the iPhone Duo has no frame yet |
+| [43](https://github.com/atomsprout/vphone-windows/issues/43) | Wish: a device frame | In for the iPhone 16; the iPhone Duo has none yet |
 
 ## Next versions (planned 2026-12-24)
 
@@ -50,9 +49,8 @@ tried it. 0.5.x only: 0.6.0 waits for the owner's word.
 | | Theme | Done when |
 |---|---|---|
 | 1 | A download that Windows trusts | The installer is reported to Microsoft as wrongly detected, and it is decided whether releases are code-signed (free for open source at SignPath, or bought) |
-| 2 | A second phone in minutes | A phone that was never started is kept, and further phones of the same model on the same PC are made from it. Done when two such phones run and differ where they must |
-| 3 | Making a phone without WSL (a trial first) | The restore run by a Windows program. A trial decides whether it is worth the work; [notes](research-no-wsl.md) |
-| 4 | iPad mini with the current tools | Made from nothing and timed |
+| 2 | Making a phone without WSL (a trial first) | The restore run by a Windows program. A trial decides whether it is worth the work; [notes](research-no-wsl.md) |
+| 3 | iPad mini with the current tools | Made from nothing and timed |
 
 After these, with a new lead or the hardware: ETPad and Phira's letters
 ([what was found](compatibility.md#etpad-and-phira-what-was-found)), a game controller tried with a real one, the iPhone Duo's frame.
@@ -109,7 +107,7 @@ What is known about speed, from this machine and from vphone-linux's own measure
 Host settings can help idle and scrolling. Launches remain limited by the guest's serial work;
 the new timings and the earlier figures were measured differently and are not a speedup ratio.
 
-## Released from 0.5.41 to 0.5.70, with what was asked of each
+## Released from 0.5.41 to 0.5.71, with what was asked of each
 
 | Version | Theme | Done when |
 |---|---|---|
@@ -137,6 +135,7 @@ the new timings and the earlier figures were measured differently and are not a 
 | 0.5.68 | iOS always reachable (released 2026-12-24) | At some starts the window could not reach iOS's control service until the next start: a connection that arrived while vphoned opened its port made iOS drop the port. The emulator now waits until the port has been open for three seconds |
 | 0.5.69 | Several phones at once (released 2026-12-24) | A contributor's pull request 63, with a choice that gives two phones half of the fast cores each. An iPhone 16 and an iPhone Duo ran side by side on the 32 GB test PC |
 | 0.5.70 | Processors without AVX (released 2026-12-24) | Issue 58: an instruction that a Xeon E5645 does not have ended the emulator while a phone was made. A phone was made and started with AVX left out |
+| 0.5.71 | A second phone by copying (released 2026-12-24) | Planned with a phone kept unstarted; a trial showed that a phone in use can be copied and given a new ECID. 14 seconds for 20 GB on the test PC |
 
 ## The order of work
 
@@ -214,6 +213,7 @@ speed and games.
 | 0.5.68 | iOS always reachable (released) | The window no longer loses iOS's control service at some starts |
 | 0.5.69 | Several phones at once (released) | Pull request 63; two phones share the fast cores when asked |
 | 0.5.70 | Processors without AVX (released) | Phones can be made and run on them; a crash of the emulator is named at once |
+| 0.5.71 | A second phone by copying (released) | No second installation of iOS and no first start |
 | Next | See [Next versions](#next-versions-planned-2026-12-24) | |
 | Later | Apple TV | Experiments first; see below |
 

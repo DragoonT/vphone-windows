@@ -68,6 +68,52 @@ try {
     $r = Run-Transfer @('-Import', '-VM', $fo, '-File', $foreign) (Join-Path $work 'l5.log')
     Check 'foreign zip imports' ($r.Code -eq 0) $r.Last
     Check 'backslash entry becomes a folder' (Test-Path -LiteralPath (Join-Path $fo 'SEPStorage2\empty') -PathType Container)
+
+    # 5. A copy is a phone of its own: same files, another ECID in both places, a sparse disk; the source is untouched.
+    $src = Join-Path $work 'src'; New-Phone $src
+    [IO.File]::WriteAllText((Join-Path $src 'ecid'), "0x21c3da2a821152b4`n")
+    [IO.File]::WriteAllText((Join-Path $src 'config.plist'), "<?xml version=""1.0""?><plist version=""1.0""><dict><key>machineIdentifier</key>`n<data>`nYnBsaXN0MDDRAQJURUNJRBMhw9oqghFStAgLEAAAAAAAAAEBAAAAAAAAAAMAAAAAAAAA`nAAAAAAAAAAAZ`n</data></dict></plist>")
+    [IO.File]::WriteAllText((Join-Path $src 'serial.log'), 'log')
+    [void][IO.Directory]::CreateDirectory((Join-Path $src 'iPhone17,3_27.0.1_24A446_Restore'))
+    $big = [IO.File]::Open((Join-Path $src 'Disk.img'), 'Create', 'ReadWrite')
+    & fsutil.exe sparse setflag (Join-Path $src 'Disk.img') 2>$null | Out-Null
+    $big.Dispose(); & fsutil.exe sparse setflag (Join-Path $src 'Disk.img') | Out-Null
+    $big = [IO.File]::Open((Join-Path $src 'Disk.img'), 'Open', 'ReadWrite'); $big.SetLength(1GB)
+    $mark = New-Object byte[] 70000; (New-Object Random 9).NextBytes($mark)
+    foreach ($at in 0, 300MB, (1GB - 70000)) { $big.Position = $at; $big.Write($mark, 0, $mark.Length) }
+    $big.Dispose()
+    $before = (Get-FileHash -LiteralPath (Join-Path $src 'Disk.img')).Hash
+    # An export of a disk that was written a moment ago has its data too (on a busy drive it could be missing).
+    $r = Run-Transfer @('-Export', '-VM', $src, '-File', (Join-Path $work 'fresh.zip')) (Join-Path $work 'l5b.log')
+    $z = [IO.Compression.ZipFile]::OpenRead((Join-Path $work 'fresh.zip')); $es = $z.GetEntry('Disk.img').Open(); $sha = [Security.Cryptography.SHA256]::Create()
+    $exported = [BitConverter]::ToString($sha.ComputeHash($es)).Replace('-', ''); $es.Dispose(); $z.Dispose()
+    Check 'exported disk is the same' ($exported -eq $before) $exported
+    $copy = Join-Path $work 'new\copy, two'
+    $r = Run-Transfer @('-Copy', '-VM', $src, '-File', $copy) (Join-Path $work 'l6.log')
+    Check 'copy succeeds' ($r.Code -eq 0) $r.Last
+    $after = (Get-FileHash -LiteralPath (Join-Path $copy 'Disk.img')).Hash
+    Check 'copied disk is the same' ($after -eq $before) "$after, not $before; source now $((Get-FileHash -LiteralPath (Join-Path $src 'Disk.img')).Hash) $(& fsutil.exe sparse queryrange (Join-Path $src 'Disk.img'))"
+    $ranges = & fsutil.exe sparse queryrange (Join-Path $copy 'Disk.img') | Out-String
+    Check 'copied disk is sparse' (([regex]::Matches($ranges, '0x')).Count -eq 6) $ranges
+    Check 'nvram and SEPStorage are the same' (([IO.File]::ReadAllText((Join-Path $copy 'nvram.bin')) -eq 'data of nvram.bin') -and ([IO.File]::ReadAllText((Join-Path $copy 'SEPStorage\a')) -eq 'sep'))
+    $new = [IO.File]::ReadAllText((Join-Path $copy 'ecid')).Trim()
+    [xml]$x = [IO.File]::ReadAllText((Join-Path $copy 'config.plist'))
+    $id = [Convert]::FromBase64String($x.plist.dict.data)
+    Check 'another ECID' (($new -match '^0x[1-7][0-9a-f]{15}$') -and ($new -ne '0x21c3da2a821152b4')) $new
+    Check 'the same ECID in config.plist' (('0x' + [BitConverter]::ToString($id, 17, 8).Replace('-', '').ToLower() -eq $new) -and $id.Length -eq 60) "$($id.Length)"
+    Check 'the source keeps its ECID' ([IO.File]::ReadAllText((Join-Path $src 'ecid')).Trim() -eq '0x21c3da2a821152b4')
+    Check 'no logs, but the iOS version' (-not (Test-Path -LiteralPath (Join-Path $copy 'serial.log')) -and (Test-Path -LiteralPath (Join-Path $copy 'iPhone17,3_27.0.1_24A446_Restore')))
+    $r = Run-Transfer @('-Copy', '-VM', $src, '-File', $copy) (Join-Path $work 'l7.log')
+    Check 'a folder in use is refused' (($r.Code -eq 1) -and ($r.Last -match 'new or empty folder') -and (Test-Path -LiteralPath (Join-Path $copy 'Disk.img'))) $r.Last
+    $r = Run-Transfer @('-Copy', '-VM', $src, '-File', (Join-Path $src 'inside')) (Join-Path $work 'l8.log')
+    Check 'a folder inside the phone is refused' (($r.Code -eq 1) -and ($r.Last -match 'outside the phone folder')) $r.Last
+    $held = [IO.File]::Open((Join-Path $src 'Disk.img'), 'Open', 'ReadWrite', 'ReadWrite')
+    $r = Run-Transfer @('-Copy', '-VM', $src, '-File', (Join-Path $work 'c3')) (Join-Path $work 'l9.log')
+    $held.Dispose()
+    Check 'a running phone is refused' (($r.Code -eq 1) -and ($r.Last -match 'Shut it down first') -and -not (Test-Path -LiteralPath (Join-Path $work 'c3'))) $r.Last
+    [IO.File]::WriteAllText((Join-Path $work 'l10.log.cancel'), 'cancel')
+    $r = Run-Transfer @('-Copy', '-VM', $src, '-File', (Join-Path $work 'c4')) (Join-Path $work 'l10.log')
+    Check 'a cancelled copy leaves nothing' (($r.Code -eq 1) -and -not (Test-Path -LiteralPath (Join-Path $work 'c4'))) $r.Last
 } finally {
     Remove-Item -LiteralPath $work -Recurse -Force -ErrorAction SilentlyContinue
 }

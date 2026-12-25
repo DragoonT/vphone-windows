@@ -10,6 +10,7 @@
 # (or VPHONE_PHONES=2 in the environment) says from the first one on that the PC is shared by two, so
 # that each gets half of the fast cores. -ListRunning shows the phones that run; -Stop -VM <folder>
 # stops one of them, -StopAll all of them.
+# -CopyTo <new folder> copies the phone of -VM, shut down, into a second phone with an identity of its own.
 param(
     [string]$VM   = (Join-Path $PSScriptRoot '..\_work\vm-ios27'),
     [string]$Qemu = (Join-Path $PSScriptRoot '..\_work\out\qemu-release\qemu-system-aarch64.exe'),
@@ -19,7 +20,7 @@ param(
     [int]$Vsock = 4456, [switch]$Stop, [switch]$NoBar, [string[]]$Extra = @(),
     # -Gui: started from a shortcut, so report through dialogs instead of a console.
     # -ChooseVM: show the list of phones even when there is only one (installed copy only).
-    [switch]$Gui, [switch]$ChooseVM, [switch]$AllCores, [string]$Export, [switch]$Safe,
+    [switch]$Gui, [switch]$ChooseVM, [switch]$AllCores, [string]$Export, [string]$CopyTo, [switch]$Safe,
     # Names of their own: PowerShell takes $List and $list for one variable, and a [switch] stays one.
     [int]$Phones = 0, [switch]$ListRunning, [switch]$StopAll
 )
@@ -84,6 +85,48 @@ $phonesFile = Join-Path $env:APPDATA 'vphone-windows\phones.txt'
 $savedFile = Join-Path $env:APPDATA 'vphone-windows\vm-folder.txt'
 # Exists while "Two phones at once" in the list of phones is ticked.
 $twoFile = Join-Path $env:APPDATA 'vphone-windows\two-phones.txt'
+# Ask where a copy of this phone goes, and make it. Returns its folder, or nothing.
+function Copy-Phone($Owner, [string]$Folder) {
+    if (Test-PhoneDiskOpen $Folder) {
+        [void][Windows.Forms.MessageBox]::Show($Owner, "This phone is running, or another program uses its disk. Shut it down first, then copy it.`n`n$Folder", 'vphone-windows', 'OK', 'Information')
+        return
+    }
+    # Beside the phone, under the first free name.
+    # A copy of "phone-2" becomes "phone-3", not "phone-2-2".
+    $base = $Folder -replace '-\d{1,2}$', ''
+    if (-not (Test-Path -LiteralPath $base)) { $base = $Folder }
+    $target = ''
+    for ($i = 2; $i -lt 100; $i++) { $target = "$base-$i"; if (-not (Test-Path -LiteralPath $target)) { break } }
+    $f = New-Object Windows.Forms.Form
+    $f.Text = 'Copy this phone'; $f.StartPosition = 'CenterParent'; $f.FormBorderStyle = 'FixedDialog'
+    $f.MinimizeBox = $false; $f.MaximizeBox = $false; $f.ShowInTaskbar = $false
+    $f.Font = New-Object Drawing.Font('Segoe UI', 10); $f.AutoScaleMode = 'Dpi'
+    $f.ClientSize = New-Object Drawing.Size(600, 236)
+    $text = New-Object Windows.Forms.Label; $text.SetBounds(14, 12, 572, 118)
+    $text.Text = "Makes a second phone from $Folder. iOS is not installed again.`n`nThe copy has the same apps, data and signed-in accounts, and a device identity of its own (ECID). It takes the space this phone uses now, about 20 GB for a new one. This phone stays as it is and cannot run while it is copied."
+    $label = New-Object Windows.Forms.Label; $label.SetBounds(14, 134, 572, 22); $label.Text = 'New folder for the copy'
+    $path = New-Object Windows.Forms.TextBox; $path.SetBounds(14, 158, 466, 26); $path.Text = $target; $path.AccessibleName = $label.Text
+    $browse = New-Object Windows.Forms.Button; $browse.SetBounds(486, 156, 100, 30); $browse.Text = 'Browse...'
+    $go = New-Object Windows.Forms.Button; $go.SetBounds(380, 196, 100, 30); $go.Text = 'Copy'; $go.DialogResult = 'OK'
+    $cancel = New-Object Windows.Forms.Button; $cancel.SetBounds(486, 196, 100, 30); $cancel.Text = 'Cancel'; $cancel.DialogResult = 'Cancel'
+    $browse.Add_Click({
+        $dlg = New-Object Windows.Forms.FolderBrowserDialog; $dlg.Description = 'Choose a new empty folder for the copy.'
+        try { if ($dlg.ShowDialog($f) -eq 'OK') { $path.Text = $dlg.SelectedPath } } finally { $dlg.Dispose() }
+    })
+    $f.Controls.AddRange(@($text, $label, $path, $browse, $go, $cancel)); $f.AcceptButton = $go; $f.CancelButton = $cancel
+    $font = $f.Font
+    try {
+        if ($f.ShowDialog($Owner) -ne 'OK') { return }
+        $target = $path.Text.Trim().Trim('"')
+    } finally { $f.Dispose(); $font.Dispose() }
+    if ($target.Length -gt 3) { $target = $target.TrimEnd('\') }
+    $full = $false; try { $full = [IO.Path]::IsPathRooted($target) -and [IO.Path]::GetFullPath($target) -eq $target } catch { }
+    if (-not $full) {
+        [void][Windows.Forms.MessageBox]::Show($Owner, 'Give the full path of a new folder, such as C:\vphone\second.', 'vphone-windows', 'OK', 'Warning')
+        return
+    }
+    if (Show-PhoneTransfer $Owner 'Copy' $Folder $target) { return $target }
+}
 function Get-LastPhone {
     if (Test-Path -LiteralPath $savedFile) { return ([string](Get-Content -LiteralPath $savedFile -Raw -Encoding UTF8)).Trim() }
     return ''
@@ -161,7 +204,7 @@ function Show-Phones {
     $f = New-Object Windows.Forms.Form
     $f.Text = 'vphone-windows: phones'; $f.StartPosition = 'CenterScreen'; $f.MinimizeBox = $false; $f.MaximizeBox = $false
     $f.Font = New-Object Drawing.Font('Segoe UI', 10); $f.AutoScaleMode = 'Dpi'
-    $f.ClientSize = New-Object Drawing.Size(720, 320); $f.MinimumSize = New-Object Drawing.Size(560, 260)
+    $f.ClientSize = New-Object Drawing.Size(840, 320); $f.MinimumSize = New-Object Drawing.Size(560, 260)
     $f.Padding = New-Object Windows.Forms.Padding(12)
     $ico = Join-Path $PSScriptRoot 'vphone.ico'
     if (Test-Path -LiteralPath $ico) { $f.Icon = New-Object Drawing.Icon($ico) }
@@ -169,17 +212,17 @@ function Show-Phones {
     $list.Dock = 'Fill'; $list.View = 'Details'; $list.FullRowSelect = $true; $list.MultiSelect = $false; $list.HideSelection = $false
     $list.AccessibleName = 'Phones'
     $g = $f.CreateGraphics(); $k = $g.DpiX / 96.0; $g.Dispose()
-    foreach ($c in @(@('Phone', 180), @('iOS', 80), @('Folder', 460))) { [void]$list.Columns.Add($c[0], [int]($c[1] * $k)) }
+    foreach ($c in @(@('Phone', 180), @('iOS', 80), @('Folder', 540))) { [void]$list.Columns.Add($c[0], [int]($c[1] * $k)) }
     $bar = New-Object Windows.Forms.FlowLayoutPanel
     $bar.Dock = 'Bottom'; $bar.AutoSize = $true; $bar.Padding = New-Object Windows.Forms.Padding(0, 8, 0, 0)
     $state = @{ folder = $null }
     $button = { param($text) $b = New-Object Windows.Forms.Button; $b.Text = $text; $b.AutoSize = $true; $b }
     $start = & $button 'Start'; $make = & $button 'Make a phone...'; $add = & $button 'Add a phone folder...'
-    $open = & $button 'Open an exported phone...'; $forget = & $button 'Remove from list'
+    $open = & $button 'Open an exported phone...'; $copy = & $button 'Copy this phone...'; $forget = & $button 'Remove from list'
     $chosen = { if ($list.SelectedItems.Count) { $list.SelectedItems[0] } }
     $buttons = {
         $row = & $chosen
-        $start.Enabled = [bool]($row -and $row.Tag.ok); $forget.Enabled = [bool]$row
+        $start.Enabled = $copy.Enabled = [bool]($row -and $row.Tag.ok); $forget.Enabled = [bool]$row
     }
     $fill = {
         param([string]$select)
@@ -201,7 +244,7 @@ function Show-Phones {
         } finally { $list.EndUpdate() }
         & $buttons
     }
-    $added = { param($folder) if ($folder) { Add-Phone $folder; & $fill $folder; $list.Select() } }
+    $added = { param($folder) if ($folder) { Add-Phone $folder; & $fill $folder; $list.Select(); $list.Refresh() } }
     $go = { $row = & $chosen; if ($row -and $row.Tag.ok) { $state.folder = $row.Tag.folder; $f.Close() } }
     $list.Add_SelectedIndexChanged({ & $buttons })
     $list.Add_ItemActivate({ & $go })
@@ -209,6 +252,7 @@ function Show-Phones {
     $make.Add_Click({ & $added (Show-MakePhone $f) })
     $add.Add_Click({ & $added (Select-PhoneFolder $f) })
     $open.Add_Click({ & $added (Import-Phone $f) })
+    $copy.Add_Click({ $row = & $chosen; if ($row -and $row.Tag.ok) { & $added (Copy-Phone $f $row.Tag.folder) } })
     $forget.Add_Click({
         $row = & $chosen
         if (-not $row) { return }
@@ -216,7 +260,7 @@ function Show-Phones {
         Save-Phones @(@(Get-Phones) | Where-Object { $_ -ne $row.Tag.folder })
         & $fill ''
     })
-    $bar.Controls.AddRange(@($start, $make, $add, $open, $forget))
+    $bar.Controls.AddRange(@($start, $make, $copy, $add, $open, $forget))
     $two = New-Object Windows.Forms.CheckBox
     $two.Text = 'Two phones at once: each gets half of the fast processor cores from its next start'
     $two.Dock = 'Bottom'; $two.AutoSize = $true; $two.Padding = New-Object Windows.Forms.Padding(4, 8, 0, 0)
@@ -638,6 +682,13 @@ if (Test-Path -LiteralPath $packagedQemu -PathType Leaf) {
 if ($Export) {
     if (Show-PhoneTransfer $null 'Export' $VM $Export) { exit 0 }
     exit 1
+}
+if ($CopyTo) {
+    $CopyTo = $ExecutionContext.SessionState.Path.GetUnresolvedProviderPathFromPSPath($CopyTo)
+    if (-not (Show-PhoneTransfer $null 'Copy' (Resolve-Path -LiteralPath $VM).ProviderPath $CopyTo)) { exit 1 }
+    if (Test-Path -LiteralPath $packagedQemu -PathType Leaf) { Add-Phone $CopyTo }
+    "Copied to $CopyTo"
+    exit 0
 }
 Enter-Start
 $others = @(Get-RunningPhones)

@@ -2,6 +2,36 @@
 
 ## Unreleased
 
+## 0.5.71 — 2026-12-24
+
+### Added
+
+- **Copy this phone...** in the list of phones, or `-VM <phone> -CopyTo <new folder>`: a second phone from one that is
+  already made, without installing iOS again. The copy has the same apps, data and signed-in accounts and gets a
+  device identity (ECID) of its own; both can run at once. The phone must be shut down, and the copy takes the space that the phone
+  uses, about 20 GB for a new one. A cancelled or failed copy leaves nothing behind. See
+  [A second phone from one you have](docs/guide/daily-use.md#a-second-phone-from-one-you-have).
+
+### Fixed
+
+- **Phone > Export phone...** could leave out what the phone had written last. The export asks Windows which parts of the
+  disk hold data, and on a busy drive Windows named parts as empty whose data was still in memory; they were exported
+  as zeros. The data is now written out first. It was seen with a test file that was written a moment before, not with a phone:
+  iOS writes its data out when it shuts down. An export that was opened and works is fine; if in doubt, export again.
+- The uninstaller left `vphone-glfix.ps1` behind (since 0.5.59).
+
+Checked on 2026-12-24 on the test PC (i9-14900F, RTX 4080 SUPER, phones on an NVMe drive):
+- An iPhone 16 (iOS 27.0.1, 19 GB) and an iPhone Duo (iOS 27.1, 20 GB), both used before, were copied in 14 seconds each.
+  Making another phone of a model takes about 23 minutes there with the firmware kept, and its first start 7 or 8 more.
+- The copies started like the originals (25 and 30 seconds until iOS answered), with all 258 and 260 apps. 16 of iOS's own
+  apps were opened on a copy of each, and nothing crashed. An iPhone 16 ran beside its copy, made with the trial
+  version of the same steps.
+- The start log of each copy names the new ECID. The UDID, which iOS computes from it, was not read. The serial number and the network
+  card's address are the same on every phone this project makes.
+- On a busy drive, with a test disk written a moment before, exports or copies lacked data in 4 of 6 runs without the fix
+  and in none of 14 with it.
+- Not tried: an Apple Account signed in on both phones, an iPad mini, a drive that is not NTFS (a copy to one is refused).
+
 ## 0.5.70 — 2026-12-24
 
 ### Fixed

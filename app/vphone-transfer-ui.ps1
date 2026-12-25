@@ -1,4 +1,4 @@
-# Shared modal log viewer for import and export. Returns true only after DONE and exit 0.
+# Shared modal log viewer for import, export and copy. Returns true only after DONE and exit 0.
 function Show-PhoneTransfer($Owner, [string]$Mode, [string]$VM, [string]$File) {
     Add-Type -AssemblyName System.Windows.Forms, System.Drawing
     $f = New-Object Windows.Forms.Form

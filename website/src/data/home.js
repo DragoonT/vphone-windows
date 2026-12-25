@@ -32,7 +32,7 @@ export const messages = {
   "worksTitle": "What works",
   "works1": "Home screen, Settings, Safari with real pages, Weather, widgets and video.",
   "works2": "Mouse touch input, key mapping for games, keyboard, sound, battery state and clock sync.",
-  "works3": "iPhone 16, iPhone Duo or iPad mini, and since 0.5.69 several of them at once, each in its own window. Fold, Rotate, Home, Lock, volume, screenshots, window zoom and clean shutdown from the menus.",
+  "works3": "iPhone 16, iPhone Duo or iPad mini, and since 0.5.69 several of them at once, each in its own window. A second one can be copied from the first (0.5.71). Fold, Rotate, Home, Lock, volume, screenshots, window zoom and clean shutdown from the menus.",
   "works4": "Unencrypted .ipa files, with Metal and OpenGL ES. A menu installs a package manager, SSH and tweaks. Scripts can control the phone.",
   "limitsTitle": "Know before you try",
   "limits1": "The installer contains the emulator only. You make your own phone with WSL2: about 50 minutes for an iPhone 16 on the test machine and 55 for an iPhone Duo, downloads and first start included. Slower PCs and connections take longer.",

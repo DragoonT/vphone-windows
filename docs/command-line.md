@@ -27,6 +27,7 @@ Run launcher commands from the installed app folder, or prefix them with `app\` 
 | `-Stop` | Shut the phone down cleanly. With several running, `-Stop -VM <folder>` says which one |
 | `-StopAll` | Shut every running phone down cleanly, one after the other |
 | `-ListRunning` | List the phones that run, with their guest CPUs and ports |
+| `-CopyTo <folder>` | Copy the phone of `-VM`, shut down, to a new folder as a [second phone](guide/daily-use.md#a-second-phone-from-one-you-have) |
 | `-Phones 2` | Share the PC between this many phones; see [Several phones at once](#several-phones-at-once) |
 
 ### Several phones at once

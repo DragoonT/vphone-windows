@@ -13,7 +13,7 @@ of them the download from Apple. A slower PC or connection takes longer. See [Ho
 
 ## Can I run several phones at once?
 
-Yes, from 0.5.69: **Phone > Start another phone...**. Each needs its own folder and about 10 GB of memory. Tick **Two phones at
+Yes, from 0.5.69: **Phone > Start another phone...**. Each needs its own folder and about 10 GB of memory. **Copy this phone...** in the list of phones makes the second one from the first in minutes (from 0.5.71). Tick **Two phones at
 once** in the list of phones so that they share the fast processor cores. See [Several phones at once](../command-line.md#several-phones-at-once).
 
 ## Windows says the installer is a virus. Is it?

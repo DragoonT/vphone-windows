@@ -1,8 +1,10 @@
-# Stream a stopped phone to/from a standard ZIP64 archive. No Apple files are bundled.
+# Stream a stopped phone to/from a standard ZIP64 archive, or copy it to a new folder (-Copy, with the
+# folder as -File) as a phone with an identity of its own. No Apple files are bundled.
 [CmdletBinding(DefaultParameterSetName='Export')]
 param(
     [Parameter(Mandatory=$true, ParameterSetName='Export')][switch]$Export,
     [Parameter(Mandatory=$true, ParameterSetName='Import')][switch]$Import,
+    [Parameter(Mandatory=$true, ParameterSetName='Copy')][switch]$Copy,
     [Parameter(Mandatory=$true)][string]$VM,
     [Parameter(Mandatory=$true)][string]$File,
     [string]$Log = (Join-Path $env:TEMP 'vphone-transfer.log')
@@ -11,7 +13,7 @@ $ErrorActionPreference = 'Stop'
 try {
     $Log = [IO.Path]::GetFullPath($Log)
     [void][IO.Directory]::CreateDirectory((Split-Path $Log -Parent))
-    Set-Content -LiteralPath $Log -Value 'STEP 1/3 Check phone and archive' -Encoding UTF8
+    Set-Content -LiteralPath $Log -Value $(if ($Copy) { 'STEP 1/3 Check phone and folder' } else { 'STEP 1/3 Check phone and archive' }) -Encoding UTF8
     Add-Type -AssemblyName System.IO.Compression, System.IO.Compression.FileSystem
     if (-not ('VPhoneTransfer' -as [type])) { Add-Type -ReferencedAssemblies System.IO.Compression, System.IO.Compression.FileSystem, System.Xml @'
 using System;
@@ -41,6 +43,7 @@ public sealed class VPhoneTransfer {
     readonly System.Diagnostics.Stopwatch cancelClock = System.Diagnostics.Stopwatch.StartNew();
     long done, total, nextCancelMs;
     int percent = -1;
+    bool wholeDisk;
     public VPhoneTransfer(string logFile) {
         log = logFile; cancelPath = logFile + ".cancel";
         for (uint i=0; i<256; i++) { uint c=i; for(int j=0;j<8;j++) c=(c&1)!=0 ? 0xedb88320U^(c>>1) : c>>1; t0[i]=c; }
@@ -141,14 +144,8 @@ public sealed class VPhoneTransfer {
         foreach(string name in required) if(!System.IO.File.Exists(SafePath(root,name))) throw new IOException("Missing phone file: " + name);
         // Keep this handle throughout export so QEMU cannot start while the disk is copied.
         NoLinks(root,SafePath(root,"Disk.img"));
-        using(var disk=new FileStream(SafePath(root,"Disk.img"),FileMode.Open,FileAccess.Read,FileShare.None,buffer.Length,FileOptions.SequentialScan)) {
-            var files=new Dictionary<string,string>(StringComparer.OrdinalIgnoreCase);
-            foreach(string path in Directory.GetFiles(root)) AddFile(files,root,path);
-            // Runtime reads the two ROM paths in config.plist; firmware/restore trees are unused.
-            using(var config=System.IO.File.OpenRead(SafePath(root,"config.plist"))) foreach(string rom in Roms(config)) AddFile(files,root,SafePath(root,rom));
-            string sep=SafePath(root,"SEPStorage"); if(Directory.Exists(sep)) AddFile(files,root,sep);
-            // Game-control profiles (Phone > Game controls > Edit) are small user data in the phone folder.
-            string controls=SafePath(root,"controls"); if(Directory.Exists(controls)) AddFile(files,root,controls);
+        using(var disk=OpenDisk(SafePath(root,"Disk.img"))) {
+            var files=PhoneFiles(root);
             foreach(string path in files.Values) total=checked(total+new FileInfo(path).Length);
             CancelNow(); Line("STEP 2/3 Export phone");
             bool created=false;
@@ -171,6 +168,115 @@ public sealed class VPhoneTransfer {
         }
         Line("DONE " + file);
     }
+    // What a running phone needs, by its path inside the phone folder.
+    static Dictionary<string,string> PhoneFiles(string root) {
+        var files=new Dictionary<string,string>(StringComparer.OrdinalIgnoreCase);
+        foreach(string path in Directory.GetFiles(root)) AddFile(files,root,path);
+        // Runtime reads the two ROM paths in config.plist; firmware/restore trees are unused.
+        using(var config=System.IO.File.OpenRead(SafePath(root,"config.plist"))) foreach(string rom in Roms(config)) AddFile(files,root,SafePath(root,rom));
+        string sep=SafePath(root,"SEPStorage"); if(Directory.Exists(sep)) AddFile(files,root,sep);
+        // Game-control profiles (Phone > Game controls > Edit) are small user data in the phone folder.
+        string controls=SafePath(root,"controls"); if(Directory.Exists(controls)) AddFile(files,root,controls);
+        return files;
+    }
+    // Opens the disk for this program alone, so that the emulator cannot start on it. Data that Windows still
+    // holds in memory is written out first: until then the file system may report its place as unused
+    // (seen on a busy drive), and it would come out as zeros.
+    FileStream OpenDisk(string path) {
+        try { using(var disk=new FileStream(path,FileMode.Open,FileAccess.ReadWrite,FileShare.None)) disk.Flush(true); }
+        catch(UnauthorizedAccessException) { wholeDisk=true; }
+        return new FileStream(path,FileMode.Open,FileAccess.Read,FileShare.None,buffer.Length,FileOptions.SequentialScan);
+    }
+    // The parts of the disk that hold data. The whole disk where the file system cannot say.
+    List<Range> UsedRanges(FileStream disk) {
+        var all=new List<Range>(); var part=new Range[256]; long pos=0, len=disk.Length;
+        if(wholeDisk) return new List<Range> { new Range { Offset=0, Length=len } };
+        while(pos<len) {
+            var query=new Range { Offset=pos, Length=len-pos }; int returned;
+            bool ok=QueryRanges(disk.SafeFileHandle,0x940cf,ref query,16,part,part.Length*16,out returned,IntPtr.Zero);
+            if(!ok && Marshal.GetLastWin32Error()!=234) return new List<Range> { new Range { Offset=0, Length=len } };
+            int count=returned/16; if(count==0) break;
+            for(int i=0;i<count;i++) {
+                long start=Math.Max(pos,part[i].Offset), end=Math.Min(len,part[i].Offset+part[i].Length);
+                if(end>start) { all.Add(new Range { Offset=start, Length=end-start }); pos=end; }
+            }
+            if(ok) break;
+        }
+        return all;
+    }
+    // iOS takes every identifier of the device from the ECID. nvram.bin, SEPStorage and the disk belong
+    // together and must stay as they are: with another SEPStorage iOS panics.
+    static void NewIdentity(string root) {
+        var id=new byte[8]; string old=System.IO.File.ReadAllText(root+"ecid").Trim(), ecid;
+        do {
+            using(var random=System.Security.Cryptography.RandomNumberGenerator.Create()) random.GetBytes(id);
+            id[0]=(byte)((id[0]&0x7f)|0x10);
+            ecid="0x"+BitConverter.ToString(id).Replace("-","").ToLowerInvariant();
+        } while(ecid.Equals(old,StringComparison.OrdinalIgnoreCase));
+        // machineIdentifier is a binary property list: {ECID = <8 bytes>}.
+        var plist=new List<byte>(Encoding.ASCII.GetBytes("bplist00")); plist.AddRange(new byte[] { 0xd1,1,2,0x54,0x45,0x43,0x49,0x44,0x13 }); plist.AddRange(id);
+        plist.AddRange(new byte[] { 8,11,16, 0,0,0,0,0,0,1,1, 0,0,0,0,0,0,0,3, 0,0,0,0,0,0,0,0, 0,0,0,0,0,0,0,25 });
+        string config=System.IO.File.ReadAllText(root+"config.plist");
+        config=System.Text.RegularExpressions.Regex.Replace(config,@"(<key>machineIdentifier</key>\s*<data>)[^<]*(</data>)","${1}"+Convert.ToBase64String(plist.ToArray())+"${2}");
+        System.IO.File.WriteAllText(root+"config.plist",config,new UTF8Encoding(false));
+        System.IO.File.WriteAllText(root+"ecid",ecid+"\n",new UTF8Encoding(false));
+    }
+    public void CopyPhone(string vm, string folder) {
+        string from=Root(vm), root=Root(folder);
+        if(root.StartsWith(from,StringComparison.OrdinalIgnoreCase) || from.StartsWith(root,StringComparison.OrdinalIgnoreCase)) throw new IOException("Choose a folder outside the phone folder.");
+        if(root.IndexOfAny(new[] {'[',']'})>=0) throw new IOException("Choose a folder whose path has no [ ].");
+        if(System.IO.File.Exists(root.TrimEnd('\\')) || (Directory.Exists(root) && Directory.GetFileSystemEntries(root).Length!=0)) throw new IOException("The copy needs a new or empty folder.");
+        foreach(string name in required) if(!System.IO.File.Exists(SafePath(from,name))) throw new IOException("Missing phone file: " + name);
+        NoLinks(root,root.TrimEnd('\\')); NoLinks(from,SafePath(from,"Disk.img"));
+        var created=new List<string>(); var dirs=new List<string>();
+        // Held to the end, so that the emulator cannot start on this disk while it is copied.
+        FileStream disk;
+        try { disk=OpenDisk(SafePath(from,"Disk.img")); }
+        catch(IOException e) { if((e.HResult&0xffff)==32) throw new IOException("This phone is running, or another program uses its disk. Shut it down first."); throw; }
+        using(disk) {
+            var files=PhoneFiles(from); var used=UsedRanges(disk);
+            foreach(var pair in files) if(!pair.Key.Equals("Disk.img",StringComparison.OrdinalIgnoreCase)) total+=new FileInfo(pair.Value).Length;
+            foreach(var range in used) total+=range.Length;
+            string probe=root; while(probe!=null && !Directory.Exists(probe)) probe=Path.GetDirectoryName(probe.TrimEnd('\\'));
+            ulong available, unused1, unused2;
+            if(probe!=null && GetDiskFreeSpaceEx(probe,out available,out unused1,out unused2) && available<(ulong)total+(1UL<<30))
+                throw new IOException(string.Format("Not enough free space: the copy needs {0:0.0} GB, and {1:0.0} GB are free.",(total+(1L<<30))/1073741824.0,available/1073741824.0));
+            CancelNow(); Line(string.Format("STEP 2/3 Copy phone ({0:0.0} GB)",total/1073741824.0));
+            try {
+                MakeDirectory(root.TrimEnd('\\'),dirs);
+                foreach(var pair in files) {
+                    CancelNow(); string path=SafePath(root,pair.Key); MakeDirectory(Path.GetDirectoryName(path),dirs);
+                    using(var target=new FileStream(path,FileMode.CreateNew,FileAccess.ReadWrite,FileShare.None,buffer.Length)) {
+                        created.Add(path);
+                        if(!pair.Key.Equals("Disk.img",StringComparison.OrdinalIgnoreCase)) {
+                            using(var source=new FileStream(pair.Value,FileMode.Open,FileAccess.Read,FileShare.Read,buffer.Length,FileOptions.SequentialScan)) Copy(source,target,source.Length,false,null);
+                            continue;
+                        }
+                        int returned; if(!DeviceIoControl(target.SafeFileHandle,0x900c4,IntPtr.Zero,0,IntPtr.Zero,0,out returned,IntPtr.Zero)) throw new IOException("Could not create a sparse Disk.img. Choose a folder on an NTFS drive.");
+                        target.SetLength(disk.Length);
+                        foreach(var range in used) {
+                            disk.Position=range.Offset; target.Position=range.Offset; long left=range.Length;
+                            while(left>0) {
+                                Cancel(); int n=disk.Read(buffer,0,(int)Math.Min(buffer.Length,left));
+                                if(n==0) throw new IOException("Disk length changed during the copy.");
+                                target.Write(buffer,0,n); left-=n; Progress(n);
+                            }
+                        }
+                    }
+                }
+                CancelNow(); Line("STEP 3/3 Give the copy an identity of its own");
+                NewIdentity(root);
+                // The list of phones reads the iOS version from this folder's name; its contents are not needed.
+                foreach(string restore in Directory.GetDirectories(from,"*_Restore")) MakeDirectory(root+Path.GetFileName(restore),dirs);
+                CancelNow();
+            } catch {
+                for(int i=created.Count-1;i>=0;i--) System.IO.File.Delete(created[i]);
+                for(int i=dirs.Count-1;i>=0;i--) if(Directory.Exists(dirs[i]) && Directory.GetFileSystemEntries(dirs[i]).Length==0) Directory.Delete(dirs[i]);
+                throw;
+            }
+        }
+        Line("DONE " + root.TrimEnd('\\'));
+    }
     void WriteZeros(Stream target, ref long pos, long until) {
         if (pos >= until) return;
         Array.Clear(buffer, 0, (int)Math.Min(buffer.Length, until - pos));
@@ -182,6 +288,7 @@ public sealed class VPhoneTransfer {
     void CopyDisk(FileStream source, Stream target) {
         var ranges = new Range[256];
         long pos = source.Position, len = source.Length;
+        if (wholeDisk) { Copy(source, target, len, false, null); return; }
         while (pos < len) {
             Cancel();
             var query = new Range { Offset = pos, Length = len - pos }; int returned;
@@ -309,6 +416,7 @@ public sealed class VPhoneTransfer {
 '@ }
     $worker = New-Object VPhoneTransfer($Log)
     if ($Export) { $worker.Export([IO.Path]::GetFullPath($VM), [IO.Path]::GetFullPath($File)) }
+    elseif ($Copy) { $worker.CopyPhone([IO.Path]::GetFullPath($VM), [IO.Path]::GetFullPath($File)) }
     else { $worker.Import([IO.Path]::GetFullPath($File), [IO.Path]::GetFullPath($VM)) }
 } catch {
     $reason = $_.Exception.GetBaseException().Message -replace '[\r\n]+', ' '

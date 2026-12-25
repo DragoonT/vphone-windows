@@ -8,7 +8,7 @@ You get an installer for the emulator, a window with phone controls, and tools f
 
 ## Where it stands
 
-Release 0.5.70 (2026-12-24) is the current version.
+Release 0.5.71 (2026-12-24) is the current version.
 
 | | |
 |---|---|
@@ -17,12 +17,12 @@ Release 0.5.70 (2026-12-24) is the current version.
 | Starting one | About 70 seconds on the test PC; 7 to 8 minutes the first time |
 | Speed | Scrolling is smooth, an app opens in about 3.5 to 5 seconds; see [Benchmarks](../benchmarks.md) |
 | Apps and games | Unencrypted `.ipa` files, Metal and OpenGL ES; see [Compatibility](../compatibility.md) |
-| Several at once | From 0.5.69; two need about 32 GB of memory. See [Several phones at once](../command-line.md#several-phones-at-once) |
+| Several at once | From 0.5.69; a second phone can be [copied](daily-use.md#a-second-phone-from-one-you-have) from the first; two need about 32 GB of memory. See [Several phones at once](../command-line.md#several-phones-at-once) |
 | Jailbreak, SSH, tweaks | From a menu; see [Jailbreak](jailbreak.md) |
 | Not possible | Apple ID, App Store, iMessage, encrypted apps, camera picture |
 | Graphics cards | NVIDIA tested. AMD and Intel by users' reports only; see the [FAQ](faq.md#does-it-work-on-amd-or-intel-gpus) |
 
-The last releases: 0.5.70 works on processors without AVX. 0.5.69 runs several phones at once. 0.5.68 fixed starts at which the window could not reach iOS. 0.5.64 to 0.5.67
+The last releases: 0.5.71 copies a phone to make a second one. 0.5.70 works on processors without AVX. 0.5.69 runs several phones at once. 0.5.68 fixed starts at which the window could not reach iOS. 0.5.64 to 0.5.67
 made making a phone much shorter. Everything else is in the
 [changelog](https://github.com/atomsprout/vphone-windows/blob/main/CHANGELOG.md), and what is planned in the [Roadmap](../ROADMAP.md).
 

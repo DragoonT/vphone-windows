@@ -18,7 +18,7 @@ rendered by the host GPU.
   <sub>iPhone 16 (top) and iPhone Duo, folded and unfolded (bottom). <a href="https://atomsprout.com/vphone-windows/">More on the site</a>.</sub>
 </p>
 
-> **Status: 0.5.70 (2026-12-24).** An iPhone 16, an iPhone Duo and an iPad mini start and can be used in a
+> **Status: 0.5.71 (2026-12-24).** An iPhone 16, an iPhone Duo and an iPad mini start and can be used in a
 > window; scrolling is smooth, opening an app takes a few seconds. There is an installer for the emulator, and
 > you make the phone yourself, in about 50 minutes with the downloads on the test PC. It is developed and
 > tested on one PC with an NVIDIA card. See [What works](#what-works) and [Known limits](#known-limits)
@@ -47,7 +47,8 @@ and folds; it is slower, and the speed figures below are not from it. An iPad mi
 made too; 46 of the 49 apps tried on it drew their screen.
 
 - Boots to the lock screen in about a minute; the launcher then sets the clock and unlocks.
-- Several phones at once, each in its own window (0.5.69). Two need about 32 GB of memory.
+- Several phones at once, each in its own window (0.5.69). Two need about 32 GB of memory. A second phone
+  can be copied from the first without installing iOS again (0.5.71).
 - Home screen, Settings, Safari (real web pages), Weather with live data, home-screen widgets,
   video playback in Safari.
 - Sound: iOS plays through a virtio sound device. Since 0.5.7 it is raised four times on the PC side.
@@ -381,9 +382,9 @@ The plan, with what is realistic and the open tasks, is in [docs/ROADMAP.md](doc
 | 0.5.32 to 0.5.43 | OpenGL ES apps draw, safe mode, SSH and tweaks |
 | 0.5.50 to 0.5.63 | iPhone 16 device frame, Flutter colours, stability, a slightly faster emulator |
 | 0.5.64 to 0.5.67 | Making a phone: from 56 minutes without the downloads to 23 (iPhone 16), first start from 10 to 7 |
-| 0.5.68 to 0.5.70 | iOS is reachable at every start; several phones at once; processors without AVX |
+| 0.5.68 to 0.5.71 | iOS is reachable at every start; several phones at once; processors without AVX; a second phone by copying |
 
-**Next:** a second phone from one already made, a trial of making a phone without WSL, and the reports from users'
+**Next:** a trial of making a phone without WSL, and the reports from users'
 PCs (antivirus).
 
 Not planned: Apple ID sign-in, the App Store and iMessage. A virtual phone does not pass
