@@ -403,8 +403,8 @@ function Get-SystemDriveSpaceLevel($FreeGB) {
 }
 function Get-SystemDriveSpaceText([string]$Drive, $FreeGB) {
     if ($null -eq $FreeGB -or $FreeGB -lt 0) { return 'Windows system drive: free space could not be read.' }
-    if ($FreeGB -lt 20) { return "Windows system drive ${Drive}: $FreeGB GiB free. Free at least 20 GiB before making a phone; Windows paging may need space here even when the phone is on another drive." }
-    "Windows system drive ${Drive}: $FreeGB GiB free (20 GiB recommended for Windows paging)."
+    if ($FreeGB -lt 20) { return "Windows system drive $Drive $FreeGB GiB free. Free at least 20 GiB before making a phone; Windows paging may need space here even when the phone is on another drive." }
+    "Windows system drive $Drive $FreeGB GiB free (20 GiB recommended for Windows paging)."
 }
 
 # The check as text, one line each.

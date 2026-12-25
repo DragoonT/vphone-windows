@@ -352,7 +352,7 @@ function Show-MakePhone($Owner, $Preset = $null) {
                 $kept = Get-Item -Path (Join-Path (Split-Path $destination.Text -Parent) "vphone-make-files\$($PhoneDevices[$device.SelectedIndex].Id)*_Restore.ipsw") -ErrorAction SilentlyContinue
                 if ($kept) { $need = $MakeRoomGB }
             }
-            $result = @(Get-PcCheck (Get-PcFacts $destination.Text) $need $useWsl.Checked)
+            $result = Get-PcCheck (Get-PcFacts $destination.Text) $need $useWsl.Checked
             $job.problem = [bool]@($result | Where-Object { $_.Level -eq 'problem' }).Count
             $tail.Text = "This PC:`r`n" + (Format-PcCheck $result)
         } catch { }
