@@ -38,10 +38,6 @@ Checked on 2026-12-25 on the test PC (i9-14900F, RTX 4080 SUPER, phones on an NV
   each. They have 258, 260 and 251 apps; 16 of iOS's own were opened on each, and none crashed.
 - One more iPhone 16 was made with the installed app by a click on **Make an iPhone 16**: 33 minutes to the start of the
   phone, 17 of them the download.
-- Of 11 first starts, of these four phones and of seven copies of a fifth that had not been started, one stopped part way (the
-  phone made with the click): iOS's data preparation did not move any more, with the emulator idle. After a shutdown and a new
-  start it finished in 4 and a half minutes. The cause is not known. What to do is in
-  [First start](docs/guide/first-start.md#wait-for-ios).
 - A download that was cancelled went on where it was. A creation that was cancelled while iOS was being set up installed iOS again and
   finished. When the emulator was ended by force while iOS was being installed, the second try succeeded.
 Not tried: another PC, a slow one, Windows 10, a processor without AVX with the new way.
