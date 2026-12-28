@@ -30,6 +30,10 @@ here on their own: they are no longer merged with upstream, and a fix from upstr
 hand where it applies. The QEMU fork's upstreams have nothing newer than our pin. Checked on
 2026-12-12.
 
+For 0.6.1 (2026-12-27), reims-vgpu is pinned at `a987c26`, one commit on top of `7364ce6`: "Relay
+setViewportTransformEnabled:NO instead of a death" (issue 65). qemu-vphone and metal2vulkan are unchanged. The WSL tools
+archive is still 0.5.70's.
+
 For 0.6.0 (2026-12-25), qemu-vphone is pinned at `9184d26`, one commit on top of `fe89cfb`:
 "Windows: file names as UTF-8", a manifest that makes UTF-8 the program's code page. metal2vulkan and reims-vgpu are
 unchanged. The WSL tools archive is still 0.5.70's: nothing in it changed.

@@ -2,6 +2,38 @@
 
 ## Unreleased
 
+## 0.6.1 — 2026-12-27
+
+### Fixed
+
+- The emulator no longer stops with "platform call setViewportTransformEnabled:: the Vulkan runtime refused it ...
+  ViewportTransformDisabled" (issue 65). Something in iOS asked Metal, through a private call, to draw without the
+  viewport transform, which the graphics translation has no form for; which app it was is not known. The call is
+  now left out and iOS goes on; the first time, `qemu.err.log` has a line with `inexact-viewport-transform-off`. What
+  is drawn after that call may be in the wrong place. `REIMS_VGPU_STRICT=1` stops the emulator there as before.
+- `tools/smoke.py` waits for and ends only the emulator of the phone it tests. It counted every emulator on the PC,
+  and ended the emulator of a phone being made beside it.
+
+### Checked
+
+On 2026-12-27 on the test PC (i9-14900F, RTX 4080 SUPER), with the firmware already downloaded and the 0.6.0 maker
+(0.6.1 does not change it), on a weaker PC simulated by running the whole maker on a few of the processor's
+efficiency cores:
+
+- On 4 efficiency cores, with 4 processors for the phone and code generated as for a processor without AVX
+  (`VPHONE_TEST_NO_AVX=1`), an iPhone 16 was made in 28 minutes (15 on the whole PC): installing iOS 17 minutes,
+  setting it up 8.
+- On 2 efficiency cores with 2 processors for the phone, an iPhone 16 was made in 41 minutes. Its emulator was
+  ended by mistake while it installed iOS (the fault of `tools/smoke.py` above); the maker started the install
+  again on a blank disk by itself, and the 41 minutes include that.
+- The installed 0.6.1 started the first of these phones: iOS answered after 566 s at its first start and 57 s at
+  the next; Settings and Safari opened; no crash lines.
+- It also started the second: iOS answered after 103 s (its first start had been stopped by hand before); Settings and
+  Safari opened; no crash lines.
+
+Not checked: the fault of issue 65 itself, because the app that caused it is not known. That the new emulator
+holds the change and starts iOS as before was checked.
+
 ## 0.6.0 — 2026-12-25
 
 ### Changed
