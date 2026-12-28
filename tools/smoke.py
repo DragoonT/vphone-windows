@@ -6,7 +6,7 @@
 By default the installed app starts the phone (vphone.ps1 under %LOCALAPPDATA%\\Programs).
 With --qemu, the launcher of this checkout starts it with that emulator instead, which is how a
 build is checked before it is packaged. --safe starts the phone in safe mode. Nothing else may be running a phone: the control port is
-shared.
+shared. A phone being made may run beside it: only this folder's emulator is waited for and ended.
 
 It waits for iOS's control service, unlocks the phone and takes a picture of the Home Screen,
 then opens each app (Settings and Safari unless --apps says otherwise; any installed app's
@@ -46,13 +46,24 @@ QEMU = 'qemu-system-aarch64.exe'
 STATS = re.compile(r'reims-vgpu stats: port 0: guest ([0-9.]+)/s')
 
 
-def emulators():
-    """Process IDs of every running emulator."""
-    if _w is not None:
+def emulators(vm=None):
+    """Process IDs of the running emulators of the phone folder vm (all of them without vm).
+
+    Another phone, or a phone being made, runs its own emulator, whose command line names
+    another folder; it is not this test's to wait for or end."""
+    if vm is None and _w is not None:
         return set(_w.processes())
-    out = subprocess.run(['tasklist', '/FI', 'IMAGENAME eq ' + QEMU, '/FO', 'CSV', '/NH'],
+    script = ("Get-CimInstance Win32_Process -Filter \"Name='%s'\" | "
+              "ForEach-Object { '{0} {1}' -f $_.ProcessId, $_.CommandLine }" % QEMU)
+    out = subprocess.run(['powershell', '-NoProfile', '-Command', script],
                          capture_output=True, text=True).stdout
-    return {int(line.split('","')[1]) for line in out.splitlines() if line.startswith('"' + QEMU)}
+    folder = None if vm is None else vm.replace('\\', '/').rstrip('/').lower() + '/'
+    pids = set()
+    for line in out.splitlines():
+        pid, _, command = line.strip().partition(' ')
+        if pid.isdigit() and (folder is None or folder in command.replace('\\', '/').lower()):
+            pids.add(int(pid))
+    return pids
 
 
 def call(method, params=None, timeout=30):
@@ -109,8 +120,8 @@ def main():
     vm = os.path.abspath(a.vm)
     if not os.path.isdir(vm):
         sys.exit('no such phone folder: ' + vm)
-    if emulators():
-        sys.exit('an emulator is already running; shut that phone down first')
+    if emulators(vm):
+        sys.exit('this phone is already running; shut it down first')
     stamp = datetime.datetime.now().strftime('%Y%m%d-%H%M%S')
     out = os.path.join(os.path.abspath(a.out), stamp)
     os.makedirs(out, exist_ok=True)
@@ -142,7 +153,7 @@ def main():
             up = time.time() - start
             break
         time.sleep(5)
-    ours = emulators()
+    ours = emulators(vm)
     rep['emulator_pids'] = sorted(ours)
     if up is None:
         rep['failures'].append('iOS did not answer within %d s' % a.boot_timeout)
