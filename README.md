@@ -134,6 +134,8 @@ places on the screen ([game controls](docs/guide/game-controls.md)); no controll
 - **Tested by us on one PC, with an NVIDIA card.** AMD and Intel cards are known only from users' reports; see
   the [FAQ](docs/guide/faq.md#does-it-work-on-amd-or-intel-gpus). Processors without AVX (before 2011) work
   from 0.5.70 but were only simulated here ([issue 58](https://github.com/atomsprout/vphone-windows/issues/58)).
+  A slower PC was simulated too: on 4 efficiency cores of the test PC, without AVX, an iPhone 16 was made in 28 minutes
+  without the downloads (0.6.0 maker, 2026-12-27).
 - **Microsoft Defender removed the 0.5.66 installer on one user's PC** as `Trojan:Win32/Wacatac.B!ml`
   ([issue 64](https://github.com/atomsprout/vphone-windows/issues/64)); with 0.5.71 it no longer did. The installer is not
   code-signed, so SmartScreen warns about it; see
@@ -195,9 +197,9 @@ The way in WSL2 that was needed before 0.6.0 is still there, as are the other op
 [Make a phone folder](docs/guide/phone-folder.md) and [Command line](docs/command-line.md). A second PC, AMD/Intel GPUs,
 other CPUs and Windows 10 remain unverified by us.
 
-**4. Start.** Open "vphone-windows" from the Start menu. The first time, a dialog asks for the
-phone folder: choose the folder that has
-`Disk.img` directly inside. The choice is remembered. The first start on Windows waits for iOS
+**4. Start.** Later, open "vphone-windows" from the Start menu; it starts the phone used last, or shows the list when there are several. A phone folder
+made elsewhere is added with "Phones" in the Start menu, **Add a phone folder...**: choose the folder that has
+`Disk.img` directly inside. The first start of a new phone waits for iOS
 data preparation, then skips the setup assistant, and unlocks. A new phone locks itself after a
 minute; press Ctrl+H to unlock, or choose **Phone > Auto-lock > Never** once.
 On the test PC (i9-14900F, NVIDIA, 2026-12-24) the first start of a new iPhone 16 took 7 minutes, of an iPhone Duo 8.
@@ -241,9 +243,7 @@ dialog are still untested by hand.
 | "already running" | An earlier phone is still running. Use Phone > Shut down, or `vphone.cmd -Stop`. |
 | The phone's picture shows without its window (no frame, menus or bar) | The window's process was closed while the phone kept running. Start vphone-windows again: since 0.5.42 it opens a new window around the running phone. |
 | The window stays black for more than a few minutes | Look at `qemu.err.log` and `serial.log` in the phone folder. A graphics card or driver without `VK_EXT_external_memory_host` is the usual cause. |
-| `setup.sh` fails building `linux-apfs-rw` with "No targets specified and no makefile found" | Newer WSL can mount `/lib/modules/<release>/build` with only `include/` and no Makefile. Upstream checked only whether the directory exists; nothing was missing or deleted on the machine. Make a phone folder with [this project's copy of vphone-linux](https://github.com/atomsprout/vphone-windows/tree/main/vphone-linux): it builds against Microsoft's kernel source when that Makefile is absent. |
-| `create-vm.sh` stops at `prepare` with a GPU driver error ("cannot be extracted with a temporary VM yet" or "is incomplete or invalid") | The vphone-linux checkout is too old, or the extracted driver folder is missing a file. Use this project's copy of vphone-linux and update it; see [Troubleshooting](https://atomsprout.com/vphone-windows/docs/guide/troubleshooting). |
-| usbip is missing, or restore hangs with "Unable to send data to ASR" | Update the app and this project's sources. Setup now finds Ubuntu's usbip through the linux-tools symlink. The maker stops leftover USB helpers in all running WSL distributions; they share one network and kernel. See [Troubleshooting](docs/guide/troubleshooting.md). |
+| Making the phone stops | The window names a report file; see [Making a phone stops](docs/guide/troubleshooting.md#making-a-phone-stops). The errors of the way in WSL (`setup.sh`, `create-vm.sh`, usbip) have their own sections in [Troubleshooting](docs/guide/troubleshooting.md). |
 | Anything else | Ask on [Discord](https://discord.gg/eGzEaP6TzR) or open an [issue](https://github.com/atomsprout/vphone-windows/issues), with those two log files. |
 
 Once running, the app contacts GitHub once per start to check for a newer version (see
@@ -330,7 +330,7 @@ and installer as described in the [full guide](docs/build.md).
 
 | Path | Contents |
 |---|---|
-| `app/` | Windows launcher (`vphone.cmd`, `vphone.ps1`), control tools (`vphone-ctl.ps1`, `vphoned.py`), packaging script (`package.ps1`) |
+| `app/` | Windows launcher (`vphone.cmd`, `vphone.ps1`), window and menus (`vphone-ctl.ps1`), phone maker window (`vphone-make.ps1`), control client (`vphoned.py`), packaging script (`package.ps1`) |
 | `installer/` | NSIS installer script and build script |
 | `build/` | Unified build script and build instructions |
 | `external/` | Pinned atomsprout forks: QEMU, reims-vgpu and metal2vulkan |
@@ -339,7 +339,7 @@ and installer as described in the [full guide](docs/build.md).
 | `experiments/E-graphics-port` | Graphics port notes |
 | `experiments/F-native-build` | Native QEMU build and audio notes |
 | `experiments/G-vk-hostptr-probe` | Probe: importing shared-section memory into Vulkan |
-| `tools/` | Benchmark (`bench.py`) and per-thread CPU use (`thread-cpu.ps1`) |
+| `tools/` | Benchmark (`bench.py`), start-and-check test (`smoke.py`), app and game runs (`try-app.py`), crash summaries, per-thread CPU use (`thread-cpu.ps1`) |
 | `docs/experiment-log.md` | The experiment log: methods, measurements and conclusions |
 | `docs/research-*.md` | Research notes and the early plan |
 | `docs/` | Guides, reference, roadmap, licensing notes and images; index in [docs/README.md](docs/README.md) |

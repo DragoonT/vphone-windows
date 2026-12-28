@@ -85,7 +85,7 @@ Metal 应用在已测试的范围内可以工作,包括通过 MoltenVK 使用 Me
 - **开机后头几分钟偏慢。** iOS 的后台服务会占用好几个核,这段时间帧率大约低三分之一。
 - **新镜像里定位服务是关的。** 手机没有 GPS。**Phone > Set location...**(设置位置)会打开定位服务并设一个位置;**Phone > Use this PC's location** 会设成 Windows 给这台电脑的位置。之后天气会弹一次授权。
 - **安装包里没有手机镜像。** 里面是模拟器,不含 iOS。做手机要下载 13.5 GB、需要约 75 GiB 空间,在测试机上约 40 分钟,电脑或网络慢会更久([时间花在哪里](docs/guide/phone-folder.md#how-long-it-takes),英文)。
-- **我们只在一台装 NVIDIA 显卡的电脑上测过。** AMD 和 Intel 显卡的情况只来自用户报告,见 [FAQ](docs/guide/faq.md#does-it-work-on-amd-or-intel-gpus)(英文)。没有 AVX 的处理器(2011 年以前)从 0.5.70 起可用,但这里只做过模拟测试([issue 58](https://github.com/atomsprout/vphone-windows/issues/58))。
+- **我们只在一台装 NVIDIA 显卡的电脑上测过。** AMD 和 Intel 显卡的情况只来自用户报告,见 [FAQ](docs/guide/faq.md#does-it-work-on-amd-or-intel-gpus)(英文)。没有 AVX 的处理器(2011 年以前)从 0.5.70 起可用,但这里只做过模拟测试([issue 58](https://github.com/atomsprout/vphone-windows/issues/58))。慢电脑也模拟过:在测试机的 4 个能效核上、不用 AVX,做一部 iPhone 16 用了 28 分钟，不含下载(0.6.0 的制作工具,2026-12-27)。
 - **有一位用户的 Microsoft Defender 把 0.5.66 安装包当成 `Trojan:Win32/Wacatac.B!ml` 删掉了**([issue 64](https://github.com/atomsprout/vphone-windows/issues/64)),0.5.71 已不再报毒。安装包没有代码签名，所以 SmartScreen 会提示;见[排错](docs/guide/troubleshooting.md#defender-removes-the-installer)(英文)。
 - **窗口由一个辅助进程绘制。** 如果这个辅助进程被强行关掉,画面会消失,但 iOS 还在运行。这时 `vphone.cmd -Stop` 仍然可以正常关机。
 - **长时间测试很少。** 两个游戏由脚本连续玩两小时没有崩溃(0.5.59,2026-12-21);更长的没有试过。
@@ -126,7 +126,7 @@ Metal 应用在已测试的范围内可以工作,包括通过 MoltenVK 使用 Me
 0.6.0 之前必需的 WSL2 制作方式仍然保留；其他选项见[手机目录指南](docs/guide/phone-folder.md)和[命令行](docs/command-line.md)（英文）。
 第二台电脑、AMD/Intel 显卡、其他 CPU 和 Windows 10 我们仍未验证。
 
-**4. 启动。** 从开始菜单打开 "vphone-windows"。第一次会弹出对话框让你选手机目录:选择直接包含 `Disk.img` 的那一层目录。选过之后会记住。首次在 Windows 启动时，窗口等待 iOS 准备数据，然后跳过设置助理并解锁。新手机一分钟无操作会锁屏：按 Ctrl+H 解锁，或在 **Phone > Auto-lock** 选一次 Never。测试机（i9-14900F、NVIDIA、2026-12-24）上，新 iPhone 16 首次启动用了 7 分钟，iPhone Duo 用了 8 分钟。已测试手机的后续启动约需一分钟。
+**4. 启动。** 以后从开始菜单打开 "vphone-windows",它会启动上次用的手机，有多部手机时先显示列表。在别处做好的手机目录,用开始菜单里的 "Phones" > **Add a phone folder...** 添加:选择直接包含 `Disk.img` 的那一层目录。新手机首次启动时,窗口等待 iOS 准备数据，然后跳过设置助理并解锁。新手机一分钟无操作会锁屏：按 Ctrl+H 解锁，或在 **Phone > Auto-lock** 选一次 Never。测试机（i9-14900F、NVIDIA、2026-12-24）上，新 iPhone 16 首次启动用了 7 分钟，iPhone Duo 用了 8 分钟。已测试手机的后续启动约需一分钟。
 
 **日常使用。** 从开始菜单启动。鼠标点击和拖动相当于手指,键盘可以直接打字。**Phone** 菜单里有 Home、Lock / Wake、音量、Screenshot 和 Shut down;**Phone > Auto-lock** 可选 Never(从不)、2 分钟、5 分钟,约 20 秒内生效。**Phone > Background services > Fewer (no Siri, Wallet, Find My, App Store...)** 应用精简服务配置，保留 Weather 和 `com.apple.generativeexperiencesd`；**All** 恢复已禁用的服务。两者从下次启动起生效。**Phone > Jailbreak > Install Irisin...** 在询问之后给手机装上 Irisin 包管理器;已验证和未验证的内容见[日常使用](docs/guide/daily-use.md#jailbreak)(英文)。**View** 菜单调窗口大小。关窗口时会先询问,然后让 iOS 正常关机。要换另一台手机,选 **Phone > Switch phone...**,或运行开始菜单里的 "Phones";有多台手机时,程序启动会先显示列表。**Phone > Start another phone...** 让这台继续运行,再启动一台([说明](docs/command-line.md#several-phones-at-once),英文)。在 iPhone Duo 上,**Phone > Fold / Unfold**(Ctrl+F)展开或合上手机。命令行用法:在安装目录里运行 `vphone.cmd -VM <目录>` 和 `vphone.cmd -Stop`。
 
@@ -148,9 +148,7 @@ Metal 应用在已测试的范围内可以工作,包括通过 MoltenVK 使用 Me
 | 提示 "already running" | 上一台手机还在运行。用 Phone > Shut down,或 `vphone.cmd -Stop`。 |
 | 手机画面在,但没有窗口(没有边框、菜单和底栏) | 手机还在运行时窗口进程被关掉了。再启动一次 vphone-windows:从 0.5.42 起它会给运行中的手机打开一个新窗口。 |
 | 窗口黑屏超过几分钟 | 看手机目录里的 `qemu.err.log` 和 `serial.log`。最常见的原因是显卡或驱动不支持 `VK_EXT_external_memory_host`。 |
-| `setup.sh` 构建 `linux-apfs-rw` 失败，提示 "No targets specified and no makefile found" | 新版 WSL 可能把 `/lib/modules/<release>/build` 挂载为只有 `include/`、没有 Makefile 的目录。上游只检查目录是否存在；机器上没有丢失或删除文件。用[本项目里的 vphone-linux](https://github.com/atomsprout/vphone-windows/tree/main/vphone-linux)制作手机目录可避免此问题：没有该 Makefile 时，它会改用 Microsoft 的内核源码构建。 |
-| `create-vm.sh` 在 `prepare` 步骤因 GPU 驱动报错（"cannot be extracted with a temporary VM yet" 或 "is incomplete or invalid"） | vphone-linux 的检出太旧，或提取出的驱动文件夹缺文件。改用本项目里的 vphone-linux 并更新到最新，见[排错页](https://atomsprout.com/vphone-windows/docs/guide/troubleshooting)（英文）。 |
-| 找不到 usbip，或恢复卡住并提示 "Unable to send data to ASR" | 更新程序和本项目的源码。设置脚本现在会沿 linux-tools 符号链接找到 Ubuntu 的 usbip。制作工具会停止所有运行中的 WSL 发行版内残留的 USB 辅助进程；它们共享网络和内核。见[排错页](docs/guide/troubleshooting.md)（英文）。 |
+| 制作手机中途停下 | 窗口会给出一个报告文件;见[制作手机中途停下](docs/guide/troubleshooting.md#making-a-phone-stops)(英文)。在 WSL 里制作时的错误(`setup.sh`、`create-vm.sh`、usbip)在[排错页](docs/guide/troubleshooting.md)(英文)里各有一节。 |
 | 其他情况 | 带上这两个日志,到 [Discord](https://discord.gg/eGzEaP6TzR) 问,或者开一个 [issue](https://github.com/atomsprout/vphone-windows/issues)。 |
 
 运行后,程序每次启动会联系 GitHub 一次,检查有没有新版本(见[能做什么](#能做什么))。升级时先关掉手机,再直接运行新的安装包覆盖旧版本:程序会被替换,手机文件夹不会被改动,也不用重做(见 [Update](docs/guide/install.md#update))。模拟器和两个图形库的源码以 `<组件>-<版本>-source.tar.gz` 的形式附在每个发布里。
@@ -233,7 +231,7 @@ powershell -NoProfile -ExecutionPolicy Bypass -File installer\build.ps1
 
 | 路径 | 内容 |
 |---|---|
-| `app/` | Windows 启动器(`vphone.cmd`、`vphone.ps1`)、控制工具(`vphone-ctl.ps1`、`vphoned.py`)、打包脚本(`package.ps1`) |
+| `app/` | Windows 启动器(`vphone.cmd`、`vphone.ps1`)、窗口和菜单(`vphone-ctl.ps1`)、制作手机的窗口(`vphone-make.ps1`)、控制客户端(`vphoned.py`)、打包脚本(`package.ps1`) |
 | `installer/` | NSIS 安装包脚本和构建脚本 |
 | `build/` | 统一构建脚本和构建说明 |
 | `external/` | 固定版本的 atomsprout 分叉：QEMU、reims-vgpu、metal2vulkan |
@@ -242,7 +240,7 @@ powershell -NoProfile -ExecutionPolicy Bypass -File installer\build.ps1
 | `experiments/E-graphics-port` | 图形移植笔记 |
 | `experiments/F-native-build` | QEMU 原生构建和音频笔记 |
 | `experiments/G-vk-hostptr-probe` | 探针:把共享内存段导入 Vulkan |
-| `tools/` | 基准测试(`bench.py`)和按线程统计 CPU(`thread-cpu.ps1`) |
+| `tools/` | 基准测试(`bench.py`)、启动检查(`smoke.py`)、运行应用和游戏(`try-app.py`)、崩溃汇总、按线程统计 CPU(`thread-cpu.ps1`) |
 | `docs/experiment-log.md` | 实验记录:做法、数据和结论(英文) |
 | `docs/research-*.md` | 调研笔记和早期方案(英文) |
 | `docs/` | 指南、参考文档、路线图、许可证说明和图片；索引见 [docs/README.md](docs/README.md) |
